@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Obhoy: the right hospital, the first time</title>
+<meta name="description" content="Obhoy matches emergency patients in Bangladesh to the first hospital that can actually treat them. Round 1 static mockup with demo data.">
+<style>
+@font-face {
+  font-family: 'Anek';
+  src: url('fonts/anek-bangla.woff2') format('woff2-variations'), url('fonts/anek-bangla.woff2') format('woff2');
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0951-0952,U+0964-0965,U+0980-09FE,U+1CD0,U+1CD2,U+1CD5-1CD6,U+1CD8,U+1CE1,U+1CEA,U+1CED,U+1CF2,U+1CF5-1CF7,U+200C-200D,U+20B9,U+25CC,U+A8F1;
+}
+@font-face {
+  font-family: 'Anek';
+  src: url('fonts/anek-latin.woff2') format('woff2-variations'), url('fonts/anek-latin.woff2') format('woff2');
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+:root {
+  --ink: #2A1B20;
+  --ink-2: #4A3439;
+  --muted: #6E5A60;
+  --wine: #700124;
+  --wine-ink: #55001B;
+  --wine-tint: #F3E3E6;
+  --green: #2F7A55;
+  --green-ink: #1F5A3E;
+  --green-tint: #E3F0E8;
+  --red: #AF0A07;
+  --red-ink: #7A0705;
+  --red-tint: #FBE6E6;
+  --amber: #C98A12;
+  --amber-ink: #7E5300;
+  --amber-tint: #FBF3E1;
+  --yellow: #D9A21B;
+  --mist: #FAF5F5;
+  --paper: #FFFFFF;
+  --line: #E6D6DA;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--mist);
+  color: var(--ink);
+  font-family: 'Anek', 'Noto Sans Bengali', 'Hind Siliguri', system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid #2F7FD6; outline-offset: 2px; border-radius: 6px; }
+h1, h2, h3, p { margin: 0; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+svg { flex: none; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- top bar ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+  padding: 12px 28px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: baseline; gap: 8px; text-decoration: none; color: var(--ink); }
+.brand-bn { font-size: 30px; font-weight: 760; font-stretch: 84%; color: var(--wine); line-height: 1; }
+.brand-en { font-size: 15px; font-weight: 600; color: var(--ink-2); }
+.roles { display: flex; gap: 4px; padding: 4px; background: var(--mist); border-radius: 999px; }
+.roles button {
+  border: 0; background: transparent; padding: 8px 16px; border-radius: 999px;
+  font-weight: 600; color: var(--ink-2);
+}
+.roles button[aria-selected="true"] { background: var(--paper); color: var(--wine); box-shadow: 0 1px 2px rgba(42,27,32,.14); }
+.demo-flag {
+  margin-left: auto; font-size: 13.5px; color: var(--amber-ink);
+  background: var(--amber-tint); border: 1px dashed var(--amber);
+  padding: 6px 12px; border-radius: 999px;
+}
+
+.view { display: none; }
+.view.active { display: block; }
+
+/* ---------- family view ---------- */
+.family {
+  display: grid;
+  grid-template-columns: minmax(320px, 400px) minmax(260px, 360px);
+  gap: 56px;
+  justify-content: center;
+  padding: 36px 24px 56px;
+}
+.phone {
+  background: var(--ink);
+  border-radius: 40px;
+  padding: 10px;
+  box-shadow: 0 30px 60px -36px rgba(42,27,32,.55);
+}
+.screen {
+  background: var(--paper);
+  border-radius: 31px;
+  height: 780px;
+  overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.app-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.app-head .brand-bn { font-size: 26px; }
+.lang { display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.lang button { border: 0; background: var(--paper); padding: 5px 12px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.lang button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.app-body { flex: 1; overflow-y: auto; padding: 18px 18px 84px; scroll-behavior: smooth; }
+.sos { position: absolute; right: 14px; bottom: 14px; z-index: 15; }
+.sos a {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  background: var(--red); color: #fff; text-decoration: none;
+  border-radius: 999px; padding: 12px 18px 12px 15px; font-weight: 700; font-size: 19px;
+  box-shadow: 0 8px 22px rgba(175,10,7,.35);
+}
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+[data-lang="bn"] .L-en { display: none !important; }
+[data-lang="en"] .L-bn { display: none !important; }
+[data-lang="bn"] .app-body { font-size: 16.5px; }
+
+.step { display: none; }
+.step.active { display: block; }
+.step h1 { font-size: 30px; font-weight: 700; font-stretch: 88%; line-height: 1.1; }
+.lede { color: var(--ink-2); margin-top: 6px; }
+.label { font-weight: 650; margin: 20px 0 8px; }
+.view { scroll-margin-top: 600px; } /* deep links (#hospital, #planner) open at the top instead of under the sticky header */
+
+.mic {
+  margin-top: 16px; width: 100%; position: relative;
+  display: flex; align-items: center; gap: 12px;
+  border: 0; border-radius: 16px; padding: 13px 16px;
+  background: var(--wine); color: #fff;
+  font-size: 19px; font-weight: 700; text-align: left;
+  box-shadow: 0 8px 22px rgba(112,1,36,.28);
+  animation: micGlow 2.4s ease-out infinite;
+}
+.mic .mic-ic { flex: none; width: 42px; height: 42px; border-radius: 50%; background: #fff; color: var(--wine); display: grid; place-items: center; }
+.mic .mic-ic svg { width: 22px; height: 22px; }
+.mic .mic-text small { display: block; font-size: 13px; font-weight: 500; opacity: .85; margin-top: 1px; }
+.mic .wave { display: flex; gap: 3px; align-items: center; height: 22px; margin-left: auto; }
+.mic .wave i { width: 3px; height: 8px; background: rgba(255,255,255,.8); border-radius: 2px; }
+.mic.listening { animation: none; }
+.mic.listening .wave i { animation: wave .9s ease-in-out infinite; }
+.mic.listening .wave i:nth-child(2) { animation-delay: .1s; }
+.mic.listening .wave i:nth-child(3) { animation-delay: .2s; }
+.mic.listening .wave i:nth-child(4) { animation-delay: .3s; }
+.mic.listening .wave i:nth-child(5) { animation-delay: .4s; }
+@keyframes wave { 0%, 100% { height: 6px; } 50% { height: 22px; } }
+@keyframes micGlow { 0% { box-shadow: 0 8px 22px rgba(112,1,36,.28), 0 0 0 0 rgba(112,1,36,.45); } 70% { box-shadow: 0 8px 22px rgba(112,1,36,.28), 0 0 0 12px rgba(112,1,36,0); } 100% { box-shadow: 0 8px 22px rgba(112,1,36,.28), 0 0 0 0 rgba(112,1,36,0); } }
+
+.heard {
+  display: none; margin-top: 12px;
+  border-left: 3px solid var(--wine);
+  background: var(--wine-tint);
+  border-radius: 0 12px 12px 0;
+  padding: 10px 12px;
+}
+.heard.show { display: block; }
+.heard q { display: block; font-style: italic; color: var(--ink-2); quotes: none; }
+.heard strong { display: block; margin-top: 6px; }
+.heard-acts { display: flex; gap: 8px; margin-top: 10px; }
+.btn-s {
+  border: 1px solid var(--wine); background: var(--paper); color: var(--wine);
+  border-radius: 999px; padding: 6px 12px; font-weight: 600; font-size: 14.5px;
+}
+.btn-s.solid { background: var(--wine); color: #fff; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  border: 1px solid var(--line); background: var(--paper);
+  border-radius: 999px; padding: 7px 13px; font-weight: 600;
+}
+.chip[aria-pressed="true"] { background: var(--wine); border-color: var(--wine); color: #fff; }
+
+.egrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.etile {
+  text-align: left; border: 1px solid var(--line); background: var(--paper);
+  border-radius: 12px; padding: 10px 12px; min-height: 66px;
+  font-weight: 650; line-height: 1.25;
+}
+.etile small { display: block; font-weight: 400; color: var(--muted); font-size: 13.5px; margin-top: 3px; }
+.etile[aria-pressed="true"] { border: 2px solid var(--wine); background: var(--wine-tint); padding: 9px 11px; }
+.etile.other { border-style: dashed; }
+
+.loc { display: flex; align-items: center; gap: 8px; margin-top: 16px; color: var(--ink-2); font-size: 15px; }
+
+.cta {
+  margin-top: 18px; width: 100%;
+  border: 0; border-radius: 14px; padding: 14px 16px;
+  background: var(--ink); color: #fff; font-weight: 700; font-size: 18px;
+}
+.cta.green { background: var(--wine); }
+.cta svg { vertical-align: -5px; margin-right: 8px; }
+.cta.ghost { background: var(--paper); color: var(--ink); border: 1px solid var(--line); font-weight: 600; margin-top: 8px; }
+
+.speak {
+  display: inline-flex; align-items: center; gap: 8px; margin-top: 12px;
+  border: 1px solid var(--line); background: var(--paper);
+  border-radius: 999px; padding: 6px 12px; font-weight: 600; font-size: 14.5px;
+}
+.speak.playing { border-color: var(--wine); color: var(--wine); background: var(--wine-tint); }
+
+.q { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.q p { flex: 1; }
+.yn { display: flex; gap: 6px; }
+.yn > span { border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; font-weight: 600; font-size: 14.5px; white-space: nowrap; }
+.yn > span.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.yn > span.on.danger { background: var(--red); border-color: var(--red); }
+
+.verdict { margin-top: 16px; background: var(--red); color: #fff; border-radius: 16px; padding: 14px 16px; }
+.verdict strong { display: block; font-size: 26px; font-weight: 760; font-stretch: 86%; line-height: 1.1; }
+.verdict p { margin-top: 6px; }
+.aid { margin-top: 12px; background: var(--mist); border-radius: 12px; padding: 12px; }
+.aid .speak { margin-top: 8px; }
+.fine { margin-top: 12px; font-size: 13.5px; color: var(--muted); line-height: 1.4; }
+
+.callout { margin-top: 12px; display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--red-tint); color: var(--red-ink); font-weight: 600; }
+.legend { display: flex; gap: 16px; margin: 14px 0 10px; font-size: 14px; color: var(--muted); }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.dot.conf { background: var(--green); }
+.dot.fcst { border: 1.5px dashed var(--amber); background: var(--paper); }
+.redline { font-size: 14.5px; color: var(--ink-2); margin-top: 10px; }
+
+.match { border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+.match.best { border: 2px solid var(--wine); padding: 13px; }
+.match-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.match h3 { font-size: 19px; font-weight: 700; line-height: 1.2; margin-top: 6px; }
+.meta { color: var(--muted); font-size: 14.5px; margin-top: 2px; }
+.tag { display: inline-block; font-size: 13px; font-weight: 650; padding: 3px 10px; border-radius: 999px; background: var(--wine-tint); color: var(--wine-ink); }
+.tag.cheap { background: #ECEFF7; color: #2F3E66; }
+.score { text-align: right; line-height: 1; }
+.score b { display: block; font-size: 44px; font-weight: 780; font-stretch: 76%; color: var(--wine); }
+.score small { font-size: 12.5px; color: var(--muted); }
+.checks { margin-top: 10px; display: grid; gap: 5px; }
+.checks li { display: flex; gap: 8px; align-items: flex-start; font-size: 15px; }
+.checks li svg { margin-top: 2px; color: var(--green); }
+.checks .when { color: var(--muted); font-size: 13px; margin-left: 4px; }
+.checks li.fcst { border: 1px dashed var(--amber); background: var(--amber-tint); border-radius: 8px; padding: 5px 8px; color: var(--amber-ink); }
+.checks li.fcst svg { color: var(--amber); }
+.checks li.fcst small { display: block; color: var(--muted); font-size: 13px; }
+.cost { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14.5px; }
+.cost b { font-weight: 650; }
+.cost .est { width: 100%; font-size: 12.5px; color: var(--muted); }
+.more { font-size: 14.5px; color: var(--ink-2); padding: 4px 2px 6px; }
+
+.excluded { margin-top: 18px; }
+.excluded h2 { font-size: 16px; font-weight: 700; color: var(--red); margin-bottom: 4px; }
+.ex { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.ex .name { font-weight: 650; text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 2px; color: var(--ink-2); }
+.ex .why { display: block; font-size: 14px; color: var(--red); margin-top: 2px; }
+.ex .mins { white-space: nowrap; color: var(--muted); font-size: 14.5px; }
+
+.tl { margin-top: 16px; }
+.tl li { position: relative; padding: 0 0 16px 26px; }
+.tl li::before { content: ''; position: absolute; left: 4px; top: 6px; width: 11px; height: 11px; border-radius: 50%; background: var(--green); }
+.tl li::after { content: ''; position: absolute; left: 9px; top: 18px; bottom: 0; width: 1.5px; background: var(--line); }
+.tl li:last-child::after { display: none; }
+.tl li.muted::before { background: var(--line); }
+.tl b { display: block; }
+.tl small { color: var(--muted); font-size: 13.5px; }
+.tl.reveal li { opacity: 0; transform: translateY(6px); transition: opacity .35s ease, transform .35s ease; }
+.tl.reveal li.in { opacity: 1; transform: none; }
+
+.box { margin-top: 12px; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.box h2 { font-size: 16px; font-weight: 700; }
+.box p { color: var(--ink-2); margin-top: 2px; }
+.linkish { border: 0; background: none; color: var(--wine); font-weight: 600; padding: 0; margin-top: 16px; text-decoration: underline; text-underline-offset: 3px; }
+
+/* notes beside the phone */
+.notes { align-self: start; position: sticky; top: 96px; }
+.notes h2 { font-size: 27px; font-weight: 700; font-stretch: 86%; line-height: 1.12; }
+.notes > p { color: var(--ink-2); margin-top: 10px; }
+.stepper { margin-top: 22px; display: grid; gap: 6px; }
+.stepper button {
+  width: 100%; display: grid; grid-template-columns: 32px 1fr; gap: 12px;
+  text-align: left; border: 0; background: transparent; border-radius: 14px; padding: 12px;
+}
+.stepper button[aria-current="step"] { background: var(--paper); box-shadow: inset 3px 0 0 var(--wine); }
+.stepper .n { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--wine); color: var(--wine); display: grid; place-items: center; font-weight: 700; }
+.stepper button[aria-current="step"] .n { background: var(--wine); color: #fff; }
+.stepper b { display: block; font-weight: 700; }
+.stepper span.d { display: block; color: var(--ink-2); font-size: 15px; margin-top: 2px; }
+.notes .reach { margin-top: 18px; font-size: 14.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 14px; }
+
+/* ---------- hospital desk ---------- */
+.wrap { max-width: 1200px; margin: 0 auto; padding: 28px 24px 56px; }
+.page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+.page-head h1 { font-size: 34px; font-weight: 720; font-stretch: 86%; line-height: 1.05; }
+.page-head p { color: var(--ink-2); margin-top: 4px; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); }
+.desk { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 16px; align-items: start; }
+.panel { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.panel h2 { font-size: 18px; font-weight: 700; margin-bottom: 10px; }
+.panel .sub { color: var(--muted); font-size: 14px; margin: -6px 0 10px; }
+.col { display: grid; gap: 16px; }
+.req { border-left: 4px solid var(--red); background: var(--red-tint); border-radius: 0 12px 12px 0; padding: 12px 14px; margin-bottom: 12px; }
+.req.yellow { border-left-color: var(--yellow); background: #FDF5E1; }
+.req .top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.req .who { font-weight: 750; font-size: 19px; }
+.req .eta { font-weight: 650; white-space: nowrap; }
+.req p { margin-top: 4px; color: var(--ink-2); }
+.req .tri { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.req .acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.btn { border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 650; background: var(--ink); color: #fff; }
+.btn.green { background: var(--wine); }
+.btn.line { background: var(--paper); color: var(--ink); border: 1px solid var(--line); }
+.req .done { display: none; margin-top: 10px; font-weight: 600; color: var(--green-ink); background: var(--paper); border-radius: 10px; padding: 8px 10px; }
+.req.accepted .acts { display: none; }
+.req.accepted .done { display: block; }
+.redirect { display: none; margin-top: 8px; }
+.req.redirecting .redirect { display: block; }
+select { font: inherit; padding: 7px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); }
+
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; padding: 8px 4px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { font-weight: 600; color: var(--muted); font-size: 13.5px; }
+td.n { font-weight: 700; font-size: 17px; white-space: nowrap; }
+.bar { height: 6px; width: 100%; background: var(--mist); border-radius: 3px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--wine); }
+.stepbtns { display: inline-flex; gap: 4px; }
+.stepbtns button { width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); font-weight: 700; line-height: 1; }
+
+.duty li, .equip li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.duty li:last-child, .equip li:last-child { border-bottom: 0; }
+.duty .st { white-space: nowrap; font-weight: 600; }
+.on { color: var(--green); }
+.off { color: var(--red); }
+.blood { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.blood div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 4px; text-align: center; }
+.blood b { display: block; font-size: 20px; font-weight: 750; font-stretch: 85%; }
+.blood span { font-size: 13px; color: var(--muted); }
+.blood .bmatch { border: 2px solid var(--green); background: var(--green-tint); padding: 7px 3px; }
+.blood .zero b { color: var(--red); }
+.prices li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.prices li span:last-child { font-weight: 650; white-space: nowrap; }
+.prices .deposit { font-weight: 700; }
+.small { font-size: 13.5px; color: var(--muted); margin-top: 8px; }
+.fc { display: flex; align-items: flex-end; gap: 10px; height: 130px; margin-top: 8px; }
+.fc .b { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+.fc .b i { display: block; width: 100%; border: 1.5px dashed var(--amber); background: var(--amber-tint); border-radius: 6px 6px 0 0; }
+.fc .b span { font-size: 12.5px; color: var(--muted); }
+.fc .b em { font-style: normal; font-weight: 700; font-size: 14px; color: var(--amber-ink); }
+.warn { margin-top: 10px; font-weight: 600; color: var(--amber-ink); }
+
+/* ---------- planner ---------- */
+.modes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.plan { display: grid; grid-template-columns: minmax(300px, 430px) 1fr; gap: 16px; align-items: start; }
+.tiles {
+  display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, 96px); gap: 8px;
+  grid-template-areas:
+    "rangpur mymensingh sylhet"
+    "rajshahi dhaka chattogram"
+    "khulna barishal chattogram"
+    "key key chattogram";
+}
+.tile { border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between; border: 1.5px dashed rgba(126,83,0,.28); transition: background-color .3s ease; }
+.tile b { font-size: 15.5px; font-weight: 700; }
+.tile span { font-size: 15px; font-weight: 600; }
+.tile.l0 { background: #EFE6E8; }
+.tile.l1 { background: #F6EBC9; }
+.tile.l2 { background: #F0C691; }
+.tile.l3 { background: var(--red); color: #fff; border-color: transparent; }
+.key { grid-area: key; align-self: end; font-size: 13px; color: var(--muted); }
+.key .sw { display: flex; gap: 4px; margin-top: 4px; }
+.key .sw i { width: 34px; height: 10px; border-radius: 3px; }
+.alerts li { padding: 12px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 28px 1fr; gap: 10px; }
+.alerts li:last-child { border-bottom: 0; }
+.alerts .rank { width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+.alerts .where { font-weight: 700; }
+.alerts .what { color: var(--ink-2); margin-top: 2px; }
+.alerts .conf { font-size: 13px; color: var(--amber-ink); margin-top: 4px; }
+.unmet li { display: grid; grid-template-columns: 170px 1fr 36px; gap: 10px; align-items: center; padding: 5px 0; font-size: 15px; }
+.unmet .track { height: 10px; background: var(--mist); border-radius: 5px; overflow: hidden; }
+.unmet .track i { display: block; height: 100%; background: var(--red); }
+.unmet b { text-align: right; }
+.inputs li { padding: 5px 0; font-size: 15px; display: flex; gap: 8px; }
+.inputs li::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--wine); margin-top: 9px; flex: none; }
+.right { display: grid; gap: 16px; }
+
+footer { max-width: 1200px; margin: 0 auto; padding: 0 24px 36px; font-size: 13.5px; color: var(--muted); }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1080px) {
+  .desk { grid-template-columns: 1fr 1fr; }
+  .desk .incoming { grid-column: 1 / -1; }
+  .plan { grid-template-columns: 1fr; }
+}
+@media (max-width: 820px) {
+  .topbar { padding: 10px 14px; gap: 10px; }
+  .roles { order: 3; width: 100%; justify-content: space-between; }
+  .roles button { padding: 8px 10px; font-size: 14.5px; }
+  .demo-flag { font-size: 12.5px; }
+  .family { grid-template-columns: 1fr; padding: 0; gap: 0; }
+  .phone { background: none; padding: 0; border-radius: 0; box-shadow: none; }
+  .screen { border-radius: 0; height: auto; min-height: calc(100vh - 110px); }
+  .app-body { overflow: visible; }
+  .sos { position: fixed; right: 16px; bottom: 16px; }
+  .notes { position: static; padding: 24px 18px 8px; }
+  .desk { grid-template-columns: 1fr; }
+  .wrap { padding: 20px 14px 40px; }
+  .page-head h1 { font-size: 28px; }
+  .tiles { grid-template-rows: repeat(4, 84px); }
+  .unmet li { grid-template-columns: 130px 1fr 30px; }
+}
+/* ---- ambulance ---- */
+.redcall { margin-top: 10px; font-size: 14.5px; color: var(--ink-2); }
+.ambmap { margin-top: 14px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: #F1EBEC; position: relative; }
+.ambmap svg { display: block; width: 100%; height: auto; }
+.ambmap .eta { position: absolute; top: 10px; left: 10px; background: var(--paper); border-radius: 12px; padding: 6px 12px; box-shadow: 0 1px 4px rgba(42,27,32,.18); }
+.ambmap .eta b { display: block; font-size: 26px; font-weight: 760; font-stretch: 86%; line-height: 1; color: var(--wine); }
+.ambmap .eta small { font-size: 12.5px; color: var(--muted); }
+.ambpulse { transform-box: fill-box; transform-origin: center; animation: ambPulse 1.6s ease-out infinite; }
+@keyframes ambPulse { from { transform: scale(.6); opacity: .55; } to { transform: scale(1.6); opacity: 0; } }
+.ambcard { margin-top: 12px; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.ambcard h3 { font-size: 17px; font-weight: 700; display: flex; gap: 8px; align-items: center; }
+.ambcard h3 svg, .amb-h svg { color: var(--wine); flex: none; }
+.amb-h { display: flex; gap: 8px; align-items: center; }
+.ambcard p { color: var(--ink-2); margin-top: 2px; font-size: 15px; }
+.ambcard .fare { margin-top: 8px; font-size: 14.5px; color: var(--ink); }
+.ambalt { margin-top: 8px; font-size: 14px; color: var(--muted); }
+.ambbanner { margin-top: 12px; display: flex; gap: 10px; align-items: center; padding: 9px 12px; border-radius: 12px; background: var(--wine-tint); color: var(--wine-ink); font-weight: 650; font-size: 15px; }
+.ambbanner svg { flex: none; }
+.screen { position: relative; }
+.app-head .brand-en-app { font-size: 15px; font-weight: 650; color: var(--wine-ink); margin-left: 6px; }
+.loc .loc-change { margin-left: auto; flex: none; border: 1px solid var(--line); background: var(--paper); color: var(--wine); font-weight: 650; font-size: 14px; border-radius: 999px; padding: 5px 12px; }
+.sheet { position: absolute; inset: 0; z-index: 20; background: rgba(42,27,32,.45); display: flex; align-items: flex-end; }
+.sheet[hidden] { display: none; }
+.sheet-panel { width: 100%; background: var(--paper); border-radius: 20px 20px 0 0; padding: 16px 18px 20px; max-height: 82%; overflow-y: auto; }
+.sheet-panel h2 { font-size: 18px; font-weight: 700; }
+.sheet-panel input { width: 100%; margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font: inherit; }
+.sheet-gps { display: flex; gap: 8px; align-items: center; width: 100%; margin-top: 10px; border: 0; background: var(--wine-tint); color: var(--wine-ink); font-weight: 650; border-radius: 12px; padding: 10px 12px; text-align: left; }
+.sheet-list { margin-top: 6px; }
+.sheet-list button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 11px 4px; font: inherit; color: var(--ink); }
+.toast { position: absolute; left: 14px; right: 14px; bottom: 76px; z-index: 30; background: var(--ink); color: #fff; border-radius: 12px; padding: 10px 14px; font-size: 14.5px; box-shadow: 0 6px 18px rgba(42,27,32,.3); }
+.toast[hidden] { display: none; }
+.bghint { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.bghint[hidden] { display: none; }
+.yn > span[role="button"] { cursor: pointer; }
+.yn > span[role="button"]:focus-visible { outline: 3px solid var(--wine); outline-offset: 2px; }
+.bloodq { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.bloodq[hidden] { display: none; }
+.bpick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
+.bpick button { border: 1px solid var(--line); background: var(--paper); border-radius: 10px; padding: 7px 0; font-weight: 700; font-size: 14.5px; color: var(--ink); }
+.bpick button[aria-pressed="true"] { background: var(--wine); border-color: var(--wine); color: #fff; }
+.bpick .dk { grid-column: span 2; font-weight: 600; }
+.donor { display: flex; gap: 10px; align-items: center; width: 100%; margin-top: 10px; border: 1px dashed var(--wine); background: var(--wine-tint); color: var(--wine-ink); font-weight: 650; border-radius: 12px; padding: 10px 12px; text-align: left; }
+.donor svg { flex: none; }
+.donor small { display: block; font-weight: 450; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.donor.sent { border-style: solid; background: var(--green-tint); color: var(--green-ink); border-color: var(--green); }
+.demonote { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--amber-tint); border: 1px dashed var(--amber); color: var(--amber-ink); font-size: 14.5px; line-height: 1.4; }
+.demonote[hidden] { display: none; }
+.verdict.ok { background: var(--amber-tint); color: var(--ink); }
+.ambrows { margin-top: 8px; border-top: 1px solid var(--line); }
+.ambrow { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.ambrow > div { flex: 1; font-size: 14.5px; }
+.ambrow small { display: block; color: var(--muted); font-size: 13px; }
+.mini { flex: none; border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 5px 10px; font-weight: 650; font-size: 13.5px; color: var(--wine); }
+.mini.solid { background: var(--wine); border-color: var(--wine); color: #fff; }
+.pay { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+.pay button { border: 1px solid var(--line); background: var(--paper); border-radius: 10px; padding: 8px 6px; font-weight: 650; font-size: 14px; color: var(--ink); }
+.pay button[aria-pressed="true"] { border: 2px solid var(--wine); background: var(--wine-tint); padding: 7px 5px; }
+.paycta { margin-top: 8px; }
+@media (max-width: 820px) {
+  .toast { position: fixed; bottom: 84px; }
+  .sheet { position: fixed; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .tl.reveal li { opacity: 1; transform: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="#family" aria-label="Obhoy home"><span class="brand-bn" lang="bn">অভয়</span><span class="brand-en">Obhoy</span></a>
+  <nav class="roles" role="tablist" aria-label="Choose a view">
+    <button role="tab" id="tab-family" aria-controls="family" aria-selected="true" data-view="family">Family app</button>
+    <button role="tab" id="tab-hospital" aria-controls="hospital" aria-selected="false" data-view="hospital">Hospital desk</button>
+    <button role="tab" id="tab-planner" aria-controls="planner" aria-selected="false" data-view="planner">Health planner</button>
+  </nav>
+  <p class="demo-flag">Demo data: hospitals, doctors and forecasts are fictional</p>
+</header>
+
+<!-- ===================== FAMILY APP ===================== -->
+<main id="family" class="view active" role="tabpanel" aria-labelledby="tab-family">
+  <div class="family">
+    <div class="phone">
+      <div class="screen app" data-lang="bn">
+        <div class="app-head">
+          <span><span class="brand-bn" lang="bn">অভয়</span><span class="brand-en-app">Obhoy</span></span>
+          <div class="lang" role="group" aria-label="Language">
+            <button type="button" data-lang-set="bn" aria-pressed="true" lang="bn">বাং</button>
+            <button type="button" data-lang-set="en" aria-pressed="false">EN</button>
+          </div>
+        </div>
+
+        <div class="app-body" id="appBody">
+
+          <!-- Step 1 -->
+          <section class="step active" data-step="1" aria-label="What happened">
+            <h1><span class="L-bn" lang="bn">কী হয়েছে?</span><span class="L-en">What happened?</span></h1>
+            <p class="lede"><span class="L-bn" lang="bn">এক ট্যাপে বা মুখে বলুন। সঠিক হাসপাতাল আমরা খুঁজে দেব।</span><span class="L-en">Tap once or just say it. We'll find the right hospital.</span></p>
+
+            <button type="button" class="mic" id="mic" aria-describedby="heard">
+              <span class="mic-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
+              <span class="mic-text"><span class="L-bn" lang="bn">বলুন কী হয়েছে</span><span class="L-en">Say what happened</span><small><span class="L-bn" lang="bn">বাংলা, ইংরেজি বা বাংলিশে</span><span class="L-en">In Bangla, English or Banglish</span></small></span>
+              <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            </button>
+
+            <div class="heard" id="heard" aria-live="polite">
+              <q><span class="L-bn" lang="bn">“ডেলিভারির পর থেকে অনেক রক্ত যাচ্ছে, মাথা ঘুরছে”</span><span class="L-en">“She's been bleeding a lot since the delivery and feels dizzy”</span></q>
+              <strong><span class="L-bn" lang="bn">বুঝেছি: প্রসবের পর অতিরিক্ত রক্তক্ষরণ</span><span class="L-en">Understood: heavy bleeding after childbirth</span></strong>
+              <div class="heard-acts">
+                <button type="button" class="btn-s solid" id="heardYes"><span class="L-bn" lang="bn">হ্যাঁ, ঠিক আছে</span><span class="L-en">Yes, that's right</span></button>
+                <button type="button" class="btn-s" id="heardNo"><span class="L-bn" lang="bn">না, বদলাব</span><span class="L-en">No, change it</span></button>
+              </div>
+            </div>
+
+            <p class="label"><span class="L-bn" lang="bn">রোগী কে?</span><span class="L-en">Who is the patient?</span></p>
+            <div class="chips" role="group" data-single>
+              <button type="button" class="chip" aria-pressed="false"><span class="L-bn" lang="bn">প্রাপ্তবয়স্ক</span><span class="L-en">Adult</span></button>
+              <button type="button" class="chip" aria-pressed="false"><span class="L-bn" lang="bn">শিশু</span><span class="L-en">Child</span></button>
+              <button type="button" class="chip" aria-pressed="false"><span class="L-bn" lang="bn">নবজাতক</span><span class="L-en">Newborn</span></button>
+              <button type="button" class="chip" id="whoMother" aria-pressed="false"><span class="L-bn" lang="bn">প্রসূতি মা</span><span class="L-en">New mother</span></button>
+            </div>
+
+            <p class="label"><span class="L-bn" lang="bn">অথবা ট্যাপ করুন</span><span class="L-en">Or tap one</span></p>
+            <div class="egrid" role="group" data-single>
+              <button type="button" class="etile" id="tileMaternal" data-type="maternal" aria-pressed="false"><span class="L-bn" lang="bn">প্রসূতি জরুরি অবস্থা</span><span class="L-en">Maternal emergency</span><small><span class="L-bn" lang="bn">রক্তক্ষরণ, খিঁচুনি, প্রসব আটকে যাওয়া</span><span class="L-en">Bleeding, fits, obstructed labour</span></small></button>
+              <button type="button" class="etile" data-type="injury" aria-pressed="false"><span class="L-bn" lang="bn">সড়ক দুর্ঘটনা বা আঘাত</span><span class="L-en">Road crash or injury</span></button>
+              <button type="button" class="etile" data-type="child" aria-pressed="false"><span class="L-bn" lang="bn">গুরুতর অসুস্থ শিশু বা নবজাতক</span><span class="L-en">Very sick child or newborn</span></button>
+              <button type="button" class="etile" data-type="heart" aria-pressed="false"><span class="L-bn" lang="bn">হার্ট অ্যাটাক বা বুকে ব্যথা</span><span class="L-en">Heart attack or chest pain</span></button>
+              <button type="button" class="etile" data-type="stroke" aria-pressed="false"><span class="L-bn" lang="bn">স্ট্রোক</span><span class="L-en">Stroke</span><small><span class="L-bn" lang="bn">মুখ বেঁকে যাওয়া, কথা জড়ানো</span><span class="L-en">Face drooping, slurred speech</span></small></button>
+              <button type="button" class="etile" data-type="burns" aria-pressed="false"><span class="L-bn" lang="bn">পুড়ে যাওয়া</span><span class="L-en">Burns</span></button>
+              <button type="button" class="etile" data-type="dengue" aria-pressed="false"><span class="L-bn" lang="bn">ডেঙ্গু শক</span><span class="L-en">Dengue shock</span></button>
+              <button type="button" class="etile other" data-type="other" aria-pressed="false"><span class="L-bn" lang="bn">অন্য কিছু</span><span class="L-en">Something else</span><small><span class="L-bn" lang="bn">নিকটতম ইমার্জেন্সি</span><span class="L-en">Nearest emergency room</span></small></button>
+            </div>
+
+            <p class="loc">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+              <span><span class="L-bn" lang="bn">আপনার লোকেশন: <span class="locname-bn">আফতাবনগর, ঢাকা</span></span><span class="L-en">Your location: <span class="locname-en">Aftabnagar, Dhaka</span></span></span>
+              <button type="button" class="loc-change" id="locChange"><span class="L-bn" lang="bn">বদলান</span><span class="L-en">Change</span></button>
+            </p>
+            <button type="button" class="cta" data-go="2"><span class="L-bn" lang="bn">বিপদ-লক্ষণ দেখুন</span><span class="L-en">Check danger signs</span></button>
+          </section>
+
+          <!-- Step 2 -->
+          <section class="step" data-step="2" aria-label="Danger signs">
+            <h1><span class="L-bn" lang="bn">বিপদ-লক্ষণ</span><span class="L-en">Danger signs</span></h1>
+            <p class="lede" id="dangerLede"><span class="L-bn" lang="bn">চারটি প্রশ্ন। শুনতে চাইলে স্পিকারে ট্যাপ করুন।</span><span class="L-en">Four questions. Tap the speaker to hear them.</span></p>
+            <button type="button" class="speak" data-say="questions">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+              <span class="L-bn" lang="bn">প্রশ্নগুলো শুনুন</span><span class="L-en">Read them aloud</span>
+            </button>
+
+            <div id="dangerQs"></div>
+            <div class="bloodq" id="bloodQ">
+              <p class="bq"><span class="L-bn" lang="bn">রোগীর রক্তের গ্রুপ জানেন?</span><span class="L-en">Do you know the patient's blood group?</span></p>
+              <div class="bpick" role="group" data-single id="bPick">
+                <button type="button" aria-pressed="false">A+</button><button type="button" aria-pressed="false">A−</button><button type="button" aria-pressed="true">B+</button><button type="button" aria-pressed="false">B−</button><button type="button" aria-pressed="false">AB+</button><button type="button" aria-pressed="false">AB−</button><button type="button" aria-pressed="false">O+</button><button type="button" aria-pressed="false">O−</button><button type="button" class="dk" aria-pressed="false"><span class="L-bn" lang="bn">জানি না</span><span class="L-en">Don't know</span></button>
+              </div>
+              <p class="bghint" id="bgHint" hidden><span class="L-bn" lang="bn">নিশ্চিত না? জরুরি অবস্থায় O− রক্ত যে কাউকে দেওয়া যায়, তাই অভয় O− খুঁজবে।</span><span class="L-en">Not sure? Obhoy looks for O−, which can be given to anyone in an emergency.</span></p>
+              <button type="button" class="donor" id="donorBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/></svg><span><span class="L-bn" lang="bn"><span class="bgx">B+</span> রক্তের জন্য কাছের ডোনারদের অনুরোধ করুন</span><span class="L-en">Ask nearby donors for <span class="bgx">B+</span> blood</span><small><span class="L-bn" lang="bn">কাছের ডোনার গ্রুপ ও ব্লাড ব্যাংকে যাবে (পরিকল্পিত ফিচার)</span><span class="L-en">Goes to nearby donor groups and blood banks (planned feature)</span></small></span></button>
+            </div>
+
+            <div class="verdict" role="status" id="verdict">
+              <strong><span class="L-bn" lang="bn">লাল: এখনই রওনা দিন</span><span class="L-en">Red: leave now</span></strong>
+              <p><span class="L-bn" lang="bn">দরকার: ডিউটিতে প্রসূতি বিশেষজ্ঞ ও অ্যানেসথেটিস্ট, খালি অপারেশন থিয়েটার, B+ রক্ত, আর নবজাতকের জন্য NICU</span><span class="L-en">Needs: an obstetrician and anaesthetist on duty, a free operating theatre, B+ blood, and a NICU for the baby</span></p>
+            </div>
+
+            <div class="aid">
+              <p id="aidText"><span class="L-bn" lang="bn">অপেক্ষার সময়: তাঁকে শুইয়ে রাখুন, চাদর দিয়ে ঢেকে রাখুন, একা রাখবেন না।</span><span class="L-en">While you wait: keep her lying down, cover her with a sheet, and don't leave her alone.</span></p>
+              <button type="button" class="speak" data-say="aid">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+                <span class="L-bn" lang="bn">শুনুন</span><span class="L-en">Listen</span>
+              </button>
+            </div>
+
+            <p class="fine"><span class="L-bn" lang="bn">প্রশ্নগুলো WHO, ICRC ও MSF-এর ট্রায়াজ টুলের বিপদ-লক্ষণ থেকে নেওয়া। চূড়ান্ত ট্রায়াজ করবেন হাসপাতালের ইমার্জেন্সি ডাক্তার। অভয় কখনো বলবে না যে জরুরি চিকিৎসার দরকার নেই।</span><span class="L-en">These questions use the danger signs from the WHO, ICRC and MSF triage tool. The hospital's emergency doctor makes the final triage. Obhoy never tells anyone they don't need emergency care.</span></p>
+            <button type="button" class="cta green" data-go="3"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 17V7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v10"/><path d="M14 9h3.4a1 1 0 0 1 .8.4l3.1 4.1a1 1 0 0 1 .2.6V17h-2.5"/><path d="M2 17h3M9 17h6"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M8 8.5v5M5.5 11h5M6 6V4.5h4V6"/></svg><span class="L-bn" lang="bn">সবচেয়ে কাছের অ্যাম্বুলেন্স ডাকুন</span><span class="L-en">Call the nearest ambulance</span></button>
+            <p class="redcall"><span class="L-bn" lang="bn">অ্যাম্বুলেন্স আপনার দিকে রওনা দেবে, এর মধ্যে অভয় সঠিক হাসপাতাল খুঁজবে।</span><span class="L-en">The ambulance starts driving to you while Obhoy finds the right hospital.</span></p>
+            <button type="button" class="cta ghost" data-go="4"><span class="L-bn" lang="bn">নিজেরা যাব: হাসপাতাল দেখুন</span><span class="L-en">We'll go ourselves: see hospitals</span></button>
+          </section>
+
+          <!-- Step 3: ambulance first -->
+          <section class="step" data-step="3" aria-label="Ambulance on the way">
+            <h1><span class="L-bn" lang="bn">অ্যাম্বুলেন্স আসছে</span><span class="L-en">Ambulance on the way</span></h1>
+            <p class="lede"><span class="L-bn" lang="bn">সবচেয়ে কাছের অক্সিজেনসহ অ্যাম্বুলেন্স আপনার দিকে আসছে। কোনো হাসপাতাল গ্রহণ করলেই চালক গন্তব্য জানবেন।</span><span class="L-en">The nearest ambulance with oxygen is coming to you. The driver gets the destination as soon as a hospital accepts.</span></p>
+            <div class="ambmap" role="img" aria-label="Map: the ambulance is driving to the house in Aftabnagar">
+              <div class="eta"><b><span class="L-bn" lang="bn">৬ মিনিট</span><span class="L-en">6 min</span></b><small><span class="L-bn" lang="bn">আপনার দরজায়</span><span class="L-en">to your door</span></small></div>
+              <svg viewBox="0 0 360 240" aria-hidden="true">
+                <rect width="360" height="240" fill="#F1EBEC"/>
+                <g fill="#E6DCDF">
+                  <rect x="12" y="10" width="50" height="30" rx="5"/><rect x="86" y="10" width="92" height="30" rx="5"/><rect x="202" y="10" width="86" height="30" rx="5"/><rect x="312" y="10" width="40" height="30" rx="5"/>
+                  <rect x="12" y="64" width="50" height="44" rx="5"/><rect x="86" y="64" width="92" height="44" rx="5"/><rect x="202" y="64" width="86" height="44" rx="5"/><rect x="312" y="64" width="40" height="44" rx="5"/>
+                  <rect x="12" y="132" width="50" height="42" rx="5"/><rect x="86" y="132" width="92" height="42" rx="5"/><rect x="202" y="132" width="86" height="42" rx="5"/><rect x="312" y="132" width="40" height="42" rx="5"/>
+                  <rect x="12" y="198" width="50" height="34" rx="5"/><rect x="86" y="198" width="92" height="34" rx="5"/><rect x="202" y="198" width="86" height="34" rx="5"/><rect x="312" y="198" width="40" height="34" rx="5"/>
+                </g>
+                <path d="M0 52H360M0 120H360M0 186H360M74 0V240M190 0V240M300 0V240" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
+                <path d="M300 52 L300 120 L190 120 L190 186 L74 186" fill="none" stroke="#700124" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 9" opacity=".75"/>
+                <g transform="translate(74 186)">
+                  <circle r="14" fill="#C98A12"/>
+                  <path d="M-6 1 L0 -5 L6 1 V6 H-6 Z" fill="#fff"/>
+                </g>
+                <text class="L-bn" lang="bn" x="112" y="214" font-size="13" font-weight="700" fill="#2A1B20">আপনি, <tspan class="locshort-bn">আফতাবনগর</tspan></text>
+                <text class="L-en" x="104" y="214" font-size="13" font-weight="700" fill="#2A1B20">You, <tspan class="locshort-en">Aftabnagar</tspan></text>
+                <g transform="translate(300 52)">
+                  <circle class="ambpulse" r="18" fill="#700124"/>
+                  <circle r="14" fill="#700124" stroke="#fff" stroke-width="2.5"/>
+                  <g transform="translate(-8.4 -8.4) scale(.7)" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 17V7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v10"/><path d="M14 9h3.4a1 1 0 0 1 .8.4l3.1 4.1a1 1 0 0 1 .2.6V17h-2.5"/><path d="M2 17h3M9 17h6"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M8 8.5v5M5.5 11h5M6 6V4.5h4V6"/></g>
+                  <animateMotion id="ambMotion" begin="indefinite" dur="14s" fill="freeze" calcMode="linear" keyPoints="0;0.62" keyTimes="0;1" path="M0 0 L0 68 L-110 68 L-110 134 L-226 134"/>
+                </g>
+              </svg>
+            </div>
+            <div class="ambcard">
+              <h3><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 17V7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v10"/><path d="M14 9h3.4a1 1 0 0 1 .8.4l3.1 4.1a1 1 0 0 1 .2.6V17h-2.5"/><path d="M2 17h3M9 17h6"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M8 8.5v5M5.5 11h5M6 6V4.5h4V6"/></svg><span class="L-bn" lang="bn">অক্সিজেনসহ এসি অ্যাম্বুলেন্স</span><span class="L-en">AC ambulance with oxygen</span></h3>
+              <p><span class="L-bn" lang="bn">নম্বর ঢাকা মেট্রো-ছ ১৪-২২৮৭। চালক: রফিক উদ্দিন।</span><span class="L-en">Plate Dhaka Metro-Cha 14-2287. Driver: Rafiq Uddin.</span></p>
+              <p class="fare"><span class="L-bn" lang="bn">ভাড়া প্রকাশিত তালিকা থেকে নির্ধারিত, হাসপাতাল গ্রহণ করলেই নিশ্চিত হবে। অ্যাপে বিকাশ, নগদ, কার্ড বা ব্যাংক ট্রান্সফারে দিন, অথবা চালককে নগদে।</span><span class="L-en">Fixed fare from the published table, confirmed as soon as a hospital accepts. Pay in the app with bKash, Nagad, card or bank transfer, or in cash to the driver.</span></p>
+              <p class="ambalt"><span class="L-bn" lang="bn">৩টি খালি অ্যাম্বুলেন্সের মধ্যে সবচেয়ে কাছেরটি। চাইলে অন্যটিকে কল করুন বা বেছে নিন:</span><span class="L-en">Nearest of 3 free ambulances. You can call or choose another:</span></p>
+              <div class="ambrows"><div class="ambrow"><div><b><span class="L-bn" lang="bn">বেসিক অ্যাম্বুলেন্স</span><span class="L-en">Basic ambulance</span></b><small><span class="L-bn" lang="bn">১১ মিনিট দূরে, চালক জামাল হোসেন</span><span class="L-en">11 min away, driver Jamal Hossain</span></small></div><button type="button" class="mini" data-toast="call"><span class="L-bn" lang="bn">কল</span><span class="L-en">Call</span></button><button type="button" class="mini solid" data-toast="switch11"><span class="L-bn" lang="bn">এটি নিন</span><span class="L-en">Choose</span></button></div><div class="ambrow"><div><b><span class="L-bn" lang="bn">আইসিইউ অ্যাম্বুলেন্স</span><span class="L-en">ICU ambulance</span></b><small><span class="L-bn" lang="bn">১৪ মিনিট দূরে, চালক সেলিম মিয়া</span><span class="L-en">14 min away, driver Selim Mia</span></small></div><button type="button" class="mini" data-toast="call"><span class="L-bn" lang="bn">কল</span><span class="L-en">Call</span></button><button type="button" class="mini solid" data-toast="switch14"><span class="L-bn" lang="bn">এটি নিন</span><span class="L-en">Choose</span></button></div></div>
+            </div>
+            <button type="button" class="cta green" data-go="4"><span class="L-bn" lang="bn">উপযুক্ত হাসপাতাল দেখুন</span><span class="L-en">See suitable hospitals</span></button>
+            <button type="button" class="cta ghost"><span class="L-bn" lang="bn">চালককে কল করুন</span><span class="L-en">Call the driver</span></button>
+            <p class="fine"><span class="L-bn" lang="bn">পৌঁছানো পর্যন্ত আপনার লাইভ লোকেশন চালকের সাথে শেয়ার করা থাকবে।</span><span class="L-en">Your live location is shared with the driver until you arrive.</span></p>
+          </section>
+
+          <!-- Step 4 -->
+          <section class="step" data-step="4" aria-label="Suitable hospitals">
+            <h1><span class="L-bn" lang="bn">উপযুক্ত হাসপাতাল</span><span class="L-en">Suitable hospitals</span></h1>
+            <p class="demonote" id="demoNote" hidden></p>
+            <p class="callout">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 8l8 8"/></svg>
+              <span><span class="L-bn" lang="bn">সবচেয়ে কাছের হাসপাতাল (৫ মিনিট) উপযুক্ত নয়: আজ রাতে অ্যানেসথেটিস্ট নেই।</span><span class="L-en">The nearest hospital (5 min) can't treat her: no anaesthetist on duty tonight.</span></span>
+            </p>
+            <p class="ambbanner"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 17V7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v10"/><path d="M14 9h3.4a1 1 0 0 1 .8.4l3.1 4.1a1 1 0 0 1 .2.6V17h-2.5"/><path d="M2 17h3M9 17h6"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M8 8.5v5M5.5 11h5M6 6V4.5h4V6"/></svg><span><span class="L-bn" lang="bn">অ্যাম্বুলেন্স আসছে: ৬ মিনিট</span><span class="L-en">Ambulance on the way: 6 min</span></span></p>
+            <p class="redline"><span class="L-bn" lang="bn">লাল কেস: অনুরোধ একসাথে ৩টি হাসপাতালে যাবে। ৩ মিনিটে কেউ উত্তর না দিলে অভয় পরের হাসপাতালগুলোতে পাঠাবে।</span><span class="L-en">Red case: the request goes to 3 hospitals at once. If none replies in 3 minutes, Obhoy tries the next ones.</span></p>
+            <div class="legend">
+              <span><i class="dot conf"></i><span class="L-bn" lang="bn">নিশ্চিত</span><span class="L-en">Confirmed</span></span>
+              <span><i class="dot fcst"></i><span class="L-bn" lang="bn">পূর্বাভাস</span><span class="L-en">Forecast</span></span>
+            </div>
+
+            <article class="match best">
+              <div class="match-head">
+                <div>
+                  <span class="tag"><span class="L-bn" lang="bn">সবচেয়ে দ্রুত উপযুক্ত</span><span class="L-en">Fastest suitable</span></span>
+                  <h3><span class="L-bn" lang="bn">নীলাচল জেনারেল হাসপাতাল</span><span class="L-en">Nilachal General Hospital</span></h3>
+                  <p class="meta"><span class="L-bn" lang="bn">১২ মিনিট, বাড্ডা, বেসরকারি</span><span class="L-en">12 min, Badda, private</span></p>
+                </div>
+                <div class="score"><b><span class="L-bn" lang="bn">৯১</span><span class="L-en">91</span></b><small><span class="L-bn" lang="bn">উপযুক্ততা</span><span class="L-en">Suitability</span></small></div>
+              </div>
+              <ul class="checks">
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><span class="L-bn" lang="bn">প্রসূতি বিশেষজ্ঞ ডিউটিতে</span><span class="L-en">Obstetrician on duty</span></span></li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><span class="L-bn" lang="bn">অ্যানেসথেটিস্ট ডিউটিতে</span><span class="L-en">Anaesthetist on duty</span></span></li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><span class="L-bn" lang="bn">অপারেশন থিয়েটার খালি</span><span class="L-en">Operating theatre free</span></span></li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><i class="dot conf"></i><span class="L-bn" lang="bn"><span class="bgx">B+</span> রক্ত: ৪ ব্যাগ</span><span class="L-en"><span class="bgx">B+</span> blood: 4 bags</span><span class="when"><span class="L-bn" lang="bn">৬ মিনিট আগে</span><span class="L-en">6 min ago</span></span></span></li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><i class="dot conf"></i><span class="L-bn" lang="bn">NICU: ১টি খালি</span><span class="L-en">NICU: 1 cot free</span><span class="when"><span class="L-bn" lang="bn">৪ মিনিট আগে</span><span class="L-en">4 min ago</span></span></span></li>
+              </ul>
+              <div class="cost">
+                <span><span class="L-bn" lang="bn">আনুমানিক খরচ <b>৳২৫,০০০–৪৫,০০০</b></span><span class="L-en">Estimated cost <b>৳25,000–45,000</b></span></span>
+                <span><span class="L-bn" lang="bn">ভর্তির জমা <b>৳১০,০০০</b></span><span class="L-en">Admission deposit <b>৳10,000</b></span></span>
+                <span><span class="L-bn" lang="bn">বিকাশ চলে</span><span class="L-en">bKash accepted</span></span>
+                <span class="est"><span class="L-bn" lang="bn">অনুমান, বিল নয়</span><span class="L-en">Estimate, not a bill</span></span>
+              </div>
+            </article>
+
+            <article class="match">
+              <div class="match-head">
+                <div>
+                  <span class="tag cheap"><span class="L-bn" lang="bn">সবচেয়ে কম খরচে উপযুক্ত</span><span class="L-en">Cheapest suitable</span></span>
+                  <h3><span class="L-bn" lang="bn">শহীদ স্মৃতি সরকারি হাসপাতাল</span><span class="L-en">Shaheed Smriti Government Hospital</span></h3>
+                  <p class="meta"><span class="L-bn" lang="bn">২১ মিনিট, খিলগাঁও, সরকারি</span><span class="L-en">21 min, Khilgaon, government</span></p>
+                </div>
+                <div class="score"><b><span class="L-bn" lang="bn">৮৩</span><span class="L-en">83</span></b><small><span class="L-bn" lang="bn">উপযুক্ততা</span><span class="L-en">Suitability</span></small></div>
+              </div>
+              <ul class="checks">
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><span class="L-bn" lang="bn">প্রসূতি বিশেষজ্ঞ ও অ্যানেসথেটিস্ট ডিউটিতে</span><span class="L-en">Obstetrician and anaesthetist on duty</span></span></li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><span class="L-bn" lang="bn">অপারেশন থিয়েটার খালি</span><span class="L-en">Operating theatre free</span></span></li>
+                <li class="fcst"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/></svg><span><span class="L-bn" lang="bn"><span class="bgx">B+</span> রক্ত থাকার সম্ভাবনা ৭৫%</span><span class="L-en"><span class="bgx">B+</span> blood likely in stock (75%)</span><small><span class="L-bn" lang="bn">রক্তব্যাংক ৩ ঘণ্টা আপডেট হয়নি</span><span class="L-en">Blood bank not updated for 3 hours</span></small></span></li>
+                <li class="fcst"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/></svg><span><span class="L-bn" lang="bn">NICU খালি থাকার সম্ভাবনা ৬০%</span><span class="L-en">60% chance a NICU cot is free</span></span></li>
+              </ul>
+              <div class="cost">
+                <span><span class="L-bn" lang="bn">আনুমানিক খরচ <b>৳২,০০০–৬,০০০</b></span><span class="L-en">Estimated cost <b>৳2,000–6,000</b></span></span>
+                <span><span class="L-bn" lang="bn">জমা লাগে না</span><span class="L-en">No deposit</span></span>
+                <span class="est"><span class="L-bn" lang="bn">অনুমান, বিল নয়</span><span class="L-en">Estimate, not a bill</span></span>
+              </div>
+            </article>
+
+            <p class="more"><span class="L-bn" lang="bn">আরও ১টি উপযুক্ত: মেঘনা মাদার কেয়ার, ২৬ মিনিট, স্কোর ৭৪</span><span class="L-en">1 more suitable: Meghna Mother Care, 26 min, score 74</span></p>
+
+            <button type="button" class="cta green" id="sendReq"><span class="L-bn" lang="bn">৩টি হাসপাতালে ভর্তির অনুরোধ পাঠান</span><span class="L-en">Send admission request to 3 hospitals</span></button>
+
+            <div class="excluded">
+              <h2><span class="L-bn" lang="bn">কাছে, কিন্তু উপযুক্ত নয়</span><span class="L-en">Nearby, but can't treat her</span></h2>
+              <div class="ex">
+                <div><span class="name"><span class="L-bn" lang="bn">রূপসী ক্লিনিক</span><span class="L-en">Rupshi Clinic</span></span>
+                  <span class="why"><span class="L-bn" lang="bn">আজ রাতে অ্যানেসথেটিস্ট নেই; রক্তব্যাংক নেই</span><span class="L-en">No anaesthetist tonight; no blood bank</span></span></div>
+                <span class="mins"><span class="L-bn" lang="bn">৫ মিনিট</span><span class="L-en">5 min</span></span>
+              </div>
+              <div class="ex">
+                <div><span class="name"><span class="L-bn" lang="bn">সিটি কেয়ার হাসপাতাল</span><span class="L-en">City Care Hospital</span></span>
+                  <span class="why"><span class="L-bn" lang="bn">দুটি অপারেশন থিয়েটারই ভোর ৪:৩০ পর্যন্ত ব্যস্ত</span><span class="L-en">Both operating theatres busy until 4:30 AM</span></span></div>
+                <span class="mins"><span class="L-bn" lang="bn">৯ মিনিট</span><span class="L-en">9 min</span></span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Step 5 -->
+          <section class="step" data-step="5" aria-label="Admission confirmed">
+            <h1><span class="L-bn" lang="bn">ভর্তি নিশ্চিত</span><span class="L-en">Admission confirmed</span></h1>
+            <ol class="tl reveal" id="timeline">
+              <li><b><span class="L-bn" lang="bn">৩টি হাসপাতালে অনুরোধ গেছে</span><span class="L-en">Request sent to 3 hospitals</span></b><small><span class="L-bn" lang="bn">রাত ৩:১২</span><span class="L-en">3:12 AM</span></small></li>
+              <li><b><span class="L-bn" lang="bn">নীলাচল জেনারেল গ্রহণ করেছে</span><span class="L-en">Nilachal General accepted</span></b><small><span class="L-bn" lang="bn">ইমার্জেন্সির ডা. ফারহানা ইসলাম কেসটি দেখে লাল নিশ্চিত করেছেন, রাত ৩:১৩</span><span class="L-en">Dr Farhana Islam (emergency) reviewed the case and confirmed red, 3:13 AM</span></small></li>
+              <li><b><span class="L-bn" lang="bn">ইমার্জেন্সি টিম ও <span class="bgx">B+</span> রক্ত প্রস্তুত</span><span class="L-en">Emergency team and <span class="bgx">B+</span> blood ready</span></b><small><span class="L-bn" lang="bn">বেড ৩০ মিনিট ধরে রাখা হবে</span><span class="L-en">Bed held for 30 minutes</span></small></li>
+              <li><b><span class="L-bn" lang="bn">চালককে গন্তব্য পাঠানো হয়েছে</span><span class="L-en">Destination sent to the driver</span></b><small><span class="L-bn" lang="bn">নীলাচল জেনারেল, আপনার দরজা থেকে ১২ মিনিট। নির্ধারিত ভাড়া ৳৯০০।</span><span class="L-en">Nilachal General, 12 min from your door. Fixed fare ৳900.</span></small></li>
+              <li class="muted"><b><span class="L-bn" lang="bn">বাকি ২টি অনুরোধ বাতিল করা হয়েছে</span><span class="L-en">The other 2 requests were cancelled</span></b></li>
+            </ol>
+
+            <div class="box">
+              <h2 class="amb-h"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 17V7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v10"/><path d="M14 9h3.4a1 1 0 0 1 .8.4l3.1 4.1a1 1 0 0 1 .2.6V17h-2.5"/><path d="M2 17h3M9 17h6"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M8 8.5v5M5.5 11h5M6 6V4.5h4V6"/></svg><span class="L-bn" lang="bn">অ্যাম্বুলেন্স</span><span class="L-en">Ambulance</span></h2>
+              <p><span class="L-bn" lang="bn">৪ মিনিটে আপনার দরজায়, তারপর নীলাচল জেনারেল ১২ মিনিট। নির্ধারিত ভাড়া ৳৯০০।</span><span class="L-en">At your door in 4 min, then 12 min to Nilachal General. Fixed fare ৳900.</span></p>
+              <button type="button" class="cta green" data-go="3"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 17V7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v10"/><path d="M14 9h3.4a1 1 0 0 1 .8.4l3.1 4.1a1 1 0 0 1 .2.6V17h-2.5"/><path d="M2 17h3M9 17h6"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M8 8.5v5M5.5 11h5M6 6V4.5h4V6"/></svg><span class="L-bn" lang="bn">অ্যাম্বুলেন্স ট্র্যাক করুন</span><span class="L-en">Track the ambulance</span></button>
+              <button type="button" class="cta ghost"><span class="L-bn" lang="bn">চালককে কল করুন</span><span class="L-en">Call the driver</span></button>
+              <div class="pay" role="group" data-single aria-label="Pay the fare"><button type="button" aria-pressed="true"><span class="L-bn" lang="bn">বিকাশ</span><span class="L-en">bKash</span></button><button type="button" aria-pressed="false"><span class="L-bn" lang="bn">নগদ</span><span class="L-en">Nagad</span></button><button type="button" aria-pressed="false"><span class="L-bn" lang="bn">কার্ড</span><span class="L-en">Card</span></button><button type="button" aria-pressed="false"><span class="L-bn" lang="bn">ব্যাংক ট্রান্সফার</span><span class="L-en">Bank transfer</span></button></div>
+              <button type="button" class="cta ghost paycta" data-pay="fare"><span class="L-bn" lang="bn">অ্যাপে ৳৯০০ ভাড়া দিন</span><span class="L-en">Pay the ৳900 fare in the app</span></button>
+            </div>
+
+            <div class="box">
+              <h2><span class="L-bn" lang="bn">খরচ</span><span class="L-en">Cost</span></h2>
+              <p><span class="L-bn" lang="bn">আনুমানিক ৳২৫,০০০–৪৫,০০০। ভর্তির জমা ৳১০,০০০, এখনই অ্যাপে দিতে পারেন।</span><span class="L-en">Estimated ৳25,000–45,000. Admission deposit ৳10,000, which you can pay now in the app.</span></p>
+              <div class="pay" role="group" data-single aria-label="Pay the deposit"><button type="button" aria-pressed="true"><span class="L-bn" lang="bn">বিকাশ</span><span class="L-en">bKash</span></button><button type="button" aria-pressed="false"><span class="L-bn" lang="bn">নগদ</span><span class="L-en">Nagad</span></button><button type="button" aria-pressed="false"><span class="L-bn" lang="bn">কার্ড</span><span class="L-en">Card</span></button><button type="button" aria-pressed="false"><span class="L-bn" lang="bn">ব্যাংক ট্রান্সফার</span><span class="L-en">Bank transfer</span></button></div>
+              <button type="button" class="cta green paycta" data-pay="deposit"><span class="L-bn" lang="bn">৳১০,০০০ জমা দিন</span><span class="L-en">Pay the ৳10,000 deposit</span></button>
+            </div>
+
+            <button type="button" class="cta ghost"><span class="L-bn" lang="bn">পরিবারকে লোকেশন পাঠান</span><span class="L-en">Send location to family</span></button>
+            <button type="button" class="linkish" data-go="1"><span class="L-bn" lang="bn">আবার শুরু করুন</span><span class="L-en">Start again</span></button>
+          </section>
+        </div>
+
+        <div class="sheet" id="locSheet" hidden>
+          <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="locTitle">
+            <h2 id="locTitle"><span class="L-bn" lang="bn">লোকেশন বদলান</span><span class="L-en">Change location</span></h2>
+            <button type="button" class="sheet-gps" id="locGps"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span class="L-bn" lang="bn">আমার বর্তমান লোকেশন ব্যবহার করুন</span><span class="L-en">Use my current location</span></button>
+            <input type="search" id="locSearch" placeholder="এলাকা খুঁজুন / Search area" aria-label="Search area or district">
+            <div class="sheet-list" id="locList"><button type="button" data-bn="আফতাবনগর, ঢাকা" data-en="Aftabnagar, Dhaka"><span class="L-bn" lang="bn">আফতাবনগর, ঢাকা</span><span class="L-en">Aftabnagar, Dhaka</span></button><button type="button" data-bn="বাড্ডা, ঢাকা" data-en="Badda, Dhaka"><span class="L-bn" lang="bn">বাড্ডা, ঢাকা</span><span class="L-en">Badda, Dhaka</span></button><button type="button" data-bn="মিরপুর ১০, ঢাকা" data-en="Mirpur 10, Dhaka"><span class="L-bn" lang="bn">মিরপুর ১০, ঢাকা</span><span class="L-en">Mirpur 10, Dhaka</span></button><button type="button" data-bn="ধানমন্ডি, ঢাকা" data-en="Dhanmondi, Dhaka"><span class="L-bn" lang="bn">ধানমন্ডি, ঢাকা</span><span class="L-en">Dhanmondi, Dhaka</span></button><button type="button" data-bn="উত্তরা, ঢাকা" data-en="Uttara, Dhaka"><span class="L-bn" lang="bn">উত্তরা, ঢাকা</span><span class="L-en">Uttara, Dhaka</span></button><button type="button" data-bn="যাত্রাবাড়ী, ঢাকা" data-en="Jatrabari, Dhaka"><span class="L-bn" lang="bn">যাত্রাবাড়ী, ঢাকা</span><span class="L-en">Jatrabari, Dhaka</span></button><button type="button" data-bn="নারায়ণগঞ্জ সদর" data-en="Narayanganj Sadar"><span class="L-bn" lang="bn">নারায়ণগঞ্জ সদর</span><span class="L-en">Narayanganj Sadar</span></button><button type="button" data-bn="গাজীপুর সদর" data-en="Gazipur Sadar"><span class="L-bn" lang="bn">গাজীপুর সদর</span><span class="L-en">Gazipur Sadar</span></button><button type="button" data-bn="শরীয়তপুর সদর" data-en="Shariatpur Sadar"><span class="L-bn" lang="bn">শরীয়তপুর সদর</span><span class="L-en">Shariatpur Sadar</span></button><button type="button" data-bn="আগ্রাবাদ, চট্টগ্রাম" data-en="Agrabad, Chattogram"><span class="L-bn" lang="bn">আগ্রাবাদ, চট্টগ্রাম</span><span class="L-en">Agrabad, Chattogram</span></button></div>
+            <button type="button" class="cta ghost" id="locClose"><span class="L-bn" lang="bn">বাতিল</span><span class="L-en">Cancel</span></button>
+          </div>
+        </div>
+        <div class="toast" id="toast" role="status" hidden></div>
+
+        <div class="sos">
+          <a href="tel:999"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg><span class="L-bn" lang="bn"><span class="vh">কল </span>৯৯৯</span><span class="L-en"><span class="vh">Call </span>999</span></a>
+        </div>
+      </div>
+    </div>
+
+    <aside class="notes" aria-label="About this demo">
+      <h2>The right hospital, the first time.</h2>
+      <p>Demo case: a new mother bleeding heavily after a home birth in Aftabnagar, Dhaka, at 3 AM.</p>
+      <ol class="stepper">
+        <li><button type="button" data-go="1" aria-current="step"><span class="n">1</span><span><b>What happened</b><span class="d">One tap, or a voice note in Bangla, English or Banglish. Obhoy's own classifier turns words into an emergency type, and the family confirms it.</span></span></button></li>
+        <li><button type="button" data-go="2"><span class="n">2</span><span><b>Danger signs</b><span class="d">Questions from the WHO, ICRC and MSF triage tool. Any danger sign makes the case red.</span></span></button></li>
+        <li><button type="button" data-go="3"><span class="n">3</span><span><b>Ambulance first</b><span class="d">Red cases get the nearest suitable ambulance straight away. It drives to the patient while Obhoy finds the hospital, and the family tracks it live.</span></span></button></li>
+        <li><button type="button" data-go="4"><span class="n">4</span><span><b>Suitable hospitals</b><span class="d">Each hospital must pass a medical checklist before it is ranked. Cost is shown so families can choose, but it never changes the medical ranking.</span></span></button></li>
+        <li><button type="button" data-go="5"><span class="n">5</span><span><b>Accepted before arrival</b><span class="d">The ER doctor reviews and accepts while the ambulance is on the way. The driver gets the destination, and the fare is fixed.</span></span></button></li>
+      </ol>
+      <p class="reach">Covers all 64 districts from day one, using what each hospital can treat. Live bed counts are added as hospitals join.</p>
+    </aside>
+  </div>
+</main>
+
+<!-- ===================== HOSPITAL DESK ===================== -->
+<main id="hospital" class="view" role="tabpanel" aria-labelledby="tab-hospital">
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <h1>Nilachal General Hospital</h1>
+        <p>Badda, Dhaka. Private, 180 beds.</p>
+      </div>
+      <div class="pills">
+        <span class="pill"><i class="dot conf"></i>Synced from hospital system 2 min ago</span>
+        <span class="pill">Prices published</span>
+      </div>
+    </div>
+
+    <div class="desk">
+      <section class="panel incoming" aria-label="Incoming patients">
+        <h2>Incoming patients</h2>
+        <p class="sub">Accept or redirect. Accepting holds the bed for 30 minutes.</p>
+
+        <article class="req" id="reqRed">
+          <div class="top"><span class="who">New mother, 26</span><span class="eta">Arriving in 12 min</span></div>
+          <p>Heavy bleeding after a home birth an hour ago. Fainting.</p>
+          <p><b>Needs</b> obstetric surgery, B+ blood, a NICU cot.</p>
+          <p class="tri">Family reported 2 danger signs: red. Your review is needed.</p>
+          <div class="acts">
+            <button type="button" class="btn green" data-accept="reqRed">Accept and prepare</button>
+            <button type="button" class="btn line" data-redirect="reqRed">Redirect</button>
+          </div>
+          <div class="redirect">
+            <label>Reason <select><option>No operating theatre free</option><option>No matching blood</option><option>Specialist not on duty</option><option>ICU full</option></select></label>
+          </div>
+          <p class="done">Accepted by Dr Farhana Islam at 3:13 AM. Team and B+ blood being prepared. Bed held until 3:43 AM.</p>
+        </article>
+
+        <article class="req yellow" id="reqYellow">
+          <div class="top"><span class="who">Man, 58</span><span class="eta">Arriving in 25 min</span></div>
+          <p>Chest pain for 40 minutes, sweating.</p>
+          <p><b>Needs</b> cath lab and a cardiologist.</p>
+          <p class="tri">Family reported 1 danger sign: yellow.</p>
+          <div class="acts">
+            <button type="button" class="btn green" data-accept="reqYellow">Accept and prepare</button>
+            <button type="button" class="btn line" data-redirect="reqYellow">Redirect</button>
+          </div>
+          <div class="redirect">
+            <label>Reason <select><option>Cath lab busy</option><option>Cardiologist not on duty</option><option>ICU full</option></select></label>
+          </div>
+          <p class="done">Accepted. Cath lab team notified.</p>
+        </article>
+
+        <h2 style="margin-top:18px">Next 6 hours (forecast)</h2>
+        <div class="fc" aria-label="Forecast of emergency arrivals by hour">
+          <div class="b"><em>3</em><i style="height:30%"></i><span>4 AM</span></div>
+          <div class="b"><em>2</em><i style="height:20%"></i><span>5 AM</span></div>
+          <div class="b"><em>2</em><i style="height:20%"></i><span>6 AM</span></div>
+          <div class="b"><em>4</em><i style="height:40%"></i><span>7 AM</span></div>
+          <div class="b"><em>6</em><i style="height:60%"></i><span>8 AM</span></div>
+          <div class="b"><em>7</em><i style="height:70%"></i><span>9 AM</span></div>
+        </div>
+        <p class="warn">ICU likely full by 8 AM (70% chance).</p>
+        <p class="small">Expected emergency arrivals, forecast from your past arrivals, current occupancy and the patients Obhoy is sending you. Dashed means forecast, not confirmed.</p>
+      </section>
+
+      <div class="col">
+        <section class="panel" aria-label="Beds right now">
+          <h2>Beds right now</h2>
+          <table>
+            <thead><tr><th>Unit</th><th>Free</th><th>Of</th><th style="width:34%"></th><th><span class="visually-hidden">Update</span></th></tr></thead>
+            <tbody>
+              <tr><td>ICU</td><td class="n" data-bed>2</td><td>12</td><td><div class="bar"><i style="width:83%"></i></div></td><td><span class="stepbtns"><button type="button" data-bump="-1" aria-label="One less free ICU bed">−</button><button type="button" data-bump="1" aria-label="One more free ICU bed">+</button></span></td></tr>
+              <tr><td>HDU</td><td class="n" data-bed>1</td><td>6</td><td><div class="bar"><i style="width:83%"></i></div></td><td><span class="stepbtns"><button type="button" data-bump="-1" aria-label="One less free HDU bed">−</button><button type="button" data-bump="1" aria-label="One more free HDU bed">+</button></span></td></tr>
+              <tr><td>NICU</td><td class="n" data-bed>1</td><td>8</td><td><div class="bar"><i style="width:88%"></i></div></td><td><span class="stepbtns"><button type="button" data-bump="-1" aria-label="One less free NICU cot">−</button><button type="button" data-bump="1" aria-label="One more free NICU cot">+</button></span></td></tr>
+              <tr><td>Maternity</td><td class="n" data-bed>4</td><td>20</td><td><div class="bar"><i style="width:80%"></i></div></td><td><span class="stepbtns"><button type="button" data-bump="-1" aria-label="One less free maternity bed">−</button><button type="button" data-bump="1" aria-label="One more free maternity bed">+</button></span></td></tr>
+              <tr><td>General ward</td><td class="n" data-bed>23</td><td>140</td><td><div class="bar"><i style="width:84%"></i></div></td><td><span class="stepbtns"><button type="button" data-bump="-1" aria-label="One less free ward bed">−</button><button type="button" data-bump="1" aria-label="One more free ward bed">+</button></span></td></tr>
+            </tbody>
+          </table>
+          <p class="small">Bars show how full each unit is.</p>
+        </section>
+
+        <section class="panel" aria-label="On duty now">
+          <h2>On duty now</h2>
+          <ul class="duty">
+            <li><span>Obstetrics: Dr Farhana Islam</span><span class="st on">Until 8 AM</span></li>
+            <li><span>Anaesthesia: Dr Rakib Hasan</span><span class="st on">Until 8 AM</span></li>
+            <li><span>Cardiology: Dr Nusrat Jahan</span><span class="st on">On call</span></li>
+            <li><span>Paediatrics: Dr Tanvir Ahmed</span><span class="st on">Until 8 AM</span></li>
+            <li><span>Neurosurgery</span><span class="st off">None until 8 AM</span></li>
+          </ul>
+        </section>
+      </div>
+
+      <div class="col">
+        <section class="panel" aria-label="Equipment">
+          <h2>Equipment</h2>
+          <ul class="equip">
+            <li><span>Operating theatres</span><span class="on">1 of 2 free</span></li>
+            <li><span>CT scanner</span><span class="on">Working</span></li>
+            <li><span>Cath lab</span><span class="on">Working</span></li>
+            <li><span>Ventilators</span><span class="on">3 of 8 free</span></li>
+            <li><span>MRI</span><span class="off">Under maintenance</span></li>
+          </ul>
+          <p class="small">Theatre 2 is busy until 4:30 AM.</p>
+        </section>
+
+        <section class="panel" aria-label="Blood bank">
+          <h2>Blood bank</h2>
+          <div class="blood">
+            <div><b>3</b><span>A+</span></div>
+            <div class="bmatch"><b>4</b><span>B+</span></div>
+            <div><b>6</b><span>O+</span></div>
+            <div><b>1</b><span>AB+</span></div>
+            <div class="zero"><b>0</b><span>A−</span></div>
+            <div><b>1</b><span>B−</span></div>
+            <div class="zero"><b>0</b><span>O−</span></div>
+            <div class="zero"><b>0</b><span>AB−</span></div>
+          </div>
+          <p class="small">Bags in stock. B+ is highlighted for the incoming patient.</p>
+        </section>
+
+        <section class="panel" aria-label="Prices families see">
+          <h2>Prices families see</h2>
+          <ul class="prices">
+            <li><span>Normal delivery</span><span>৳18,000–25,000</span></li>
+            <li><span>C-section</span><span>৳45,000–70,000</span></li>
+            <li><span>Emergency care, bleeding after birth</span><span>৳25,000–45,000</span></li>
+            <li><span>ICU, per day</span><span>৳18,000–30,000</span></li>
+            <li><span>CT scan, head</span><span>৳4,500–6,000</span></li>
+            <li class="deposit"><span>Admission deposit</span><span>৳10,000</span></li>
+          </ul>
+          <p class="small">Payment: bKash, Nagad, card, cash. Families' final bills came within 9% of these estimates over the last 90 days.</p>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ===================== HEALTH PLANNER ===================== -->
+<main id="planner" class="view" role="tabpanel" aria-labelledby="tab-planner">
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <h1>Where Bangladesh will run short next</h1>
+        <p>Forecast for the next 4 weeks, by division. Demo data.</p>
+      </div>
+    </div>
+
+    <div class="modes chips" role="group" aria-label="What to forecast">
+      <button type="button" class="chip" aria-pressed="true" data-mode="icu">ICU beds</button>
+      <button type="button" class="chip" aria-pressed="false" data-mode="obs">Obstetric surgery</button>
+      <button type="button" class="chip" aria-pressed="false" data-mode="doc">Doctors on duty</button>
+      <button type="button" class="chip" aria-pressed="false" data-mode="amb">Ambulances</button>
+    </div>
+
+    <div class="plan">
+      <section class="panel" aria-label="Forecast map by division">
+        <h2 id="mapTitle">Shortfall in ICU beds</h2>
+        <div class="tiles" id="tiles">
+          <div class="tile" style="grid-area:rangpur" data-div="rangpur"><b>Rangpur</b><span></span></div>
+          <div class="tile" style="grid-area:mymensingh" data-div="mymensingh"><b>Mymensingh</b><span></span></div>
+          <div class="tile" style="grid-area:sylhet" data-div="sylhet"><b>Sylhet</b><span></span></div>
+          <div class="tile" style="grid-area:rajshahi" data-div="rajshahi"><b>Rajshahi</b><span></span></div>
+          <div class="tile" style="grid-area:dhaka" data-div="dhaka"><b>Dhaka</b><span></span></div>
+          <div class="tile" style="grid-area:chattogram" data-div="chattogram"><b>Chattogram</b><span></span></div>
+          <div class="tile" style="grid-area:khulna" data-div="khulna"><b>Khulna</b><span></span></div>
+          <div class="tile" style="grid-area:barishal" data-div="barishal"><b>Barishal</b><span></span></div>
+          <div class="key">Forecast shortfall, low to high
+            <div class="sw"><i style="background:#EFE6E8"></i><i style="background:#F6EBC9"></i><i style="background:#F0C691"></i><i style="background:#AF0A07"></i></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="right">
+        <section class="panel" aria-label="Where to add support">
+          <h2>Where to add support</h2>
+          <ol class="alerts" id="alerts"></ol>
+        </section>
+
+        <section class="panel" aria-label="Emergencies Obhoy could not place">
+          <h2>Emergencies Obhoy couldn't place</h2>
+          <p class="sub">No suitable hospital within a safe travel time, last 30 days. Every one of these is logged, so planners can see unmet need by district.</p>
+          <ul class="unmet">
+            <li><span>Very sick child or newborn</span><span class="track"><i style="width:100%"></i></span><b>46</b></li>
+            <li><span>Maternal emergency</span><span class="track"><i style="width:67%"></i></span><b>31</b></li>
+            <li><span>Burns</span><span class="track"><i style="width:39%"></i></span><b>18</b></li>
+            <li><span>Stroke</span><span class="track"><i style="width:26%"></i></span><b>12</b></li>
+            <li><span>Road crash</span><span class="track"><i style="width:20%"></i></span><b>9</b></li>
+            <li><span>Heart attack</span><span class="track"><i style="width:15%"></i></span><b>7</b></li>
+          </ul>
+        </section>
+
+        <section class="panel" aria-label="What the forecast learns from">
+          <h2>What the forecast learns from</h2>
+          <ul class="inputs">
+            <li>DGHS daily dengue bulletins</li>
+            <li>Road Safety Foundation crash reports</li>
+            <li>Obhoy's own requests, acceptances and refusals</li>
+            <li>Weather, Eid and other public holidays</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  Obhoy Round 1 mockup for Aethermind 2026. A static front end with demo data: hospitals, doctors and forecasts are fictional. No backend, database or AI code is included before the build phase.
+</footer>
+
+<script>
+(function () {
+  // ---- views ----
+  var tabs = document.querySelectorAll('.roles button');
+  var views = document.querySelectorAll('.view');
+  function showView(id) {
+    if (!document.getElementById(id)) id = 'family';
+    views.forEach(function (v) { v.classList.toggle('active', v.id === id); });
+    tabs.forEach(function (t) { t.setAttribute('aria-selected', String(t.dataset.view === id)); });
+  }
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () { showView(t.dataset.view); history.replaceState(null, '', '#' + t.dataset.view); });
+  });
+  showView((location.hash || '#family').slice(1).split('-')[0]);
+
+  // ---- language ----
+  var app = document.querySelector('.app');
+  document.querySelectorAll('[data-lang-set]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      app.dataset.lang = b.dataset.langSet;
+      document.querySelectorAll('[data-lang-set]').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+    });
+  });
+
+  // ---- steps ----
+  var steps = document.querySelectorAll('.step');
+  var body = document.getElementById('appBody');
+  var stepBtns = document.querySelectorAll('.stepper button');
+  function go(n) {
+    steps.forEach(function (s) { s.classList.toggle('active', s.dataset.step === String(n)); });
+    stepBtns.forEach(function (b) {
+      if (b.dataset.go === String(n)) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    });
+    body.scrollTop = 0;
+    if (n === 1) resetStep1();
+    if (n === 2) renderDanger();
+    if (n === 4) renderDemoNote();
+    if (n === 3) startAmbulance();
+    if (n === 5) revealTimeline();
+  }
+
+  // ---- danger signs per emergency ----
+  var DANGER = {
+    maternal: { blood: true, qs: [['রক্তক্ষরণ কি থামছে না, বা কাপড় ভিজে যাচ্ছে?', 'Is the bleeding not stopping, or soaking through cloth?', 1], ['মা কি অজ্ঞান হয়ে যাচ্ছেন, বা খুব দুর্বল?', 'Is she fainting, or very weak?', 1], ['খিঁচুনি হচ্ছে?', 'Is she having fits?', 0]],
+      needs: ['দরকার: ডিউটিতে প্রসূতি বিশেষজ্ঞ ও অ্যানেসথেটিস্ট, খালি অপারেশন থিয়েটার, {bg}রক্ত, আর নবজাতকের জন্য NICU', 'Needs: an obstetrician and anaesthetist on duty, a free operating theatre, {bg}blood, and a NICU for the baby'],
+      aid: ['অপেক্ষার সময়: তাঁকে শুইয়ে রাখুন, চাদর দিয়ে ঢেকে রাখুন, একা রাখবেন না।', "While you wait: keep her lying down, cover her with a sheet, and don't leave her alone."] },
+    injury: { blood: true, qs: [['রক্তক্ষরণ কি খুব বেশি এবং থামছে না?', "Is there heavy bleeding that won't stop?", 1], ['রোগী কি অজ্ঞান, বিভ্রান্ত, বা জাগানো যাচ্ছে না?', 'Is the person unconscious, confused, or hard to wake?', 0], ['শ্বাস নিতে কষ্ট হচ্ছে, বা বুকে আঘাত লেগেছে?', 'Trouble breathing, or an injury to the chest?', 0], ['মাথা, ঘাড় বা পিঠে আঘাত, বা হাত-পা নাড়াতে পারছে না?', "A head, neck or back injury, or can't move arms or legs?", 1]],
+      needs: ['দরকার: ডিউটিতে ইমার্জেন্সি সার্জন, সিটি স্ক্যান, {bg}রক্ত, আর খালি ICU বা অপারেশন থিয়েটার', 'Needs: an emergency surgeon on duty, a CT scanner, {bg}blood, and a free ICU bed or operating theatre'],
+      aid: ['অপেক্ষার সময়: ক্ষতস্থানে পরিষ্কার কাপড় দিয়ে জোরে চেপে ধরুন। ঘাড়ে আঘাতের সন্দেহ হলে রোগীকে নাড়াবেন না।', "While you wait: press hard on the wound with a clean cloth. If the neck may be hurt, don't move the person."] },
+    child: { blood: false, qs: [['শিশুর কি শ্বাস নিতে কষ্ট হচ্ছে, খুব দ্রুত শ্বাস নিচ্ছে, বা বুক দেবে যাচ্ছে?', 'Is the child struggling to breathe, breathing very fast, or is the chest pulling in?', 1], ['শিশু কি খুব ঘুমঘুম, জাগানো যাচ্ছে না, বা খিঁচুনি হচ্ছে?', 'Is the child very sleepy, hard to wake, or having fits?', 0], ['কিছু খেতে বা বুকের দুধ টানতে পারছে না, বা সব বমি করে দিচ্ছে?', 'Unable to drink or breastfeed, or vomiting everything?', 1], ['হাত-পা ঠান্ডা আর নাড়ি দুর্বল?', 'Cold hands and feet with a weak pulse?', 0]],
+      needs: ['দরকার: ডিউটিতে শিশু বিশেষজ্ঞ, অক্সিজেন, আর খালি PICU বা NICU বেড', "Needs: a children's doctor on duty, oxygen, and a free PICU or NICU bed"],
+      aid: ['অপেক্ষার সময়: শিশুকে উষ্ণ রাখুন, পারলে বুকের দুধ খাওয়াতে থাকুন, আর একা রাখবেন না।', 'While you wait: keep the child warm, keep breastfeeding if possible, and stay with them.'] },
+    heart: { blood: false, qs: [['বুকে ব্যথা, চাপ বা টানটান ভাব কি কয়েক মিনিটের বেশি সময় ধরে?', 'Chest pain, pressure or tightness lasting more than a few minutes?', 1], ['ব্যথা কি হাত, চোয়াল বা পিঠে ছড়াচ্ছে, সাথে ঘাম বা বমি?', 'Pain spreading to the arm, jaw or back, with sweating or vomiting?', 1], ['শ্বাসকষ্ট, মাথা ঘোরা, বা অজ্ঞান হয়ে যাওয়া?', 'Short of breath, dizzy, or fainting?', 0]],
+      needs: ['দরকার: ২৪ ঘণ্টার কার্ডিয়াক ইমার্জেন্সি, ইসিজি, ক্যাথ ল্যাব বা জমাট ভাঙার ওষুধ, আর খালি CCU বেড', 'Needs: 24-hour cardiac emergency care, an ECG, a cath lab or clot-busting medicine, and a free CCU bed'],
+      aid: ['অপেক্ষার সময়: রোগীকে বসিয়ে বিশ্রামে রাখুন, আঁটসাঁট কাপড় ঢিলা করুন, আর একা রাখবেন না।', 'While you wait: keep the person seated and resting, loosen tight clothing, and stay with them.'] },
+    stroke: { blood: false, qs: [['মুখের এক পাশ কি বেঁকে গেছে?', 'Is one side of the face drooping?', 1], ['এক পাশের হাত বা পা কি দুর্বল বা অবশ?', 'Is an arm or leg weak or numb on one side?', 1], ['কথা জড়িয়ে যাচ্ছে, বা কথা বুঝতে পারছে না?', "Is speech slurred, or can't they understand you?", 0], ['হঠাৎ ভারসাম্য হারানো, বা চোখে দেখতে সমস্যা?', 'Sudden loss of balance, or trouble seeing?', 0]],
+      needs: ['দরকার: সিটি স্ক্যান, ডিউটিতে নিউরোলজিস্ট, আর স্ট্রোকের চিকিৎসা', 'Needs: a CT scanner, a neurologist on duty, and stroke treatment'],
+      aid: ['অপেক্ষার সময়: লক্ষণ কখন শুরু হয়েছে তা মনে রাখুন। কিছু খেতে বা পান করতে দেবেন না।', "While you wait: note the time the signs started. Don't give food or drink."] },
+    burns: { blood: false, qs: [['মুখ, গলা, হাত বা পায়ে পুড়েছে?', 'Burns on the face, neck, hands or feet?', 1], ['পোড়া জায়গা কি রোগীর পুরো এক হাতের চেয়ে বড়?', "Is the burn bigger than the person's whole arm?", 0], ['শ্বাসকষ্ট, গলা ভাঙা, বা নাক-মুখে কালি?', 'Trouble breathing, a hoarse voice, or soot around the nose or mouth?', 0], ['বিদ্যুৎ বা রাসায়নিকে পুড়েছে?', 'An electrical or chemical burn?', 0]],
+      needs: ['দরকার: বার্ন ইউনিট বা বার্ন সার্জন, অক্সিজেন, আর খালি বেড', 'Needs: a burn unit or burn surgeon, oxygen, and a free bed'],
+      aid: ['অপেক্ষার সময়: পোড়া জায়গায় ২০ মিনিট ঠান্ডা চলমান পানি দিন। বরফ, টুথপেস্ট বা তেল দেবেন না।', 'While you wait: cool the burn under cool running water for 20 minutes. No ice, toothpaste or oil.'] },
+    dengue: { blood: true, qs: [['পেটে তীব্র ব্যথা, বা বারবার বমি?', 'Severe belly pain, or vomiting again and again?', 1], ['মাড়ি বা নাক থেকে রক্ত, বা বমি বা পায়খানায় রক্ত?', 'Bleeding from the gums or nose, or blood in vomit or stool?', 0], ['খুব দুর্বল, অস্থির বা ঘুমঘুম, সাথে ঠান্ডা ঘামে ভেজা ত্বক?', 'Very weak, restless or drowsy, with cold, clammy skin?', 1], ['৬ ঘণ্টায় প্রস্রাব খুব কম বা একদম হয়নি?', 'Little or no urine in 6 hours?', 0]],
+      needs: ['দরকার: ডেঙ্গু ওয়ার্ড বা HDU, প্লাটিলেট ও {bg}রক্ত, আর খালি বেড', 'Needs: a dengue ward or high-dependency unit, platelets and {bg}blood, and a free bed'],
+      aid: ['অপেক্ষার সময়: পান করতে পারলে অল্প অল্প করে পানি বা স্যালাইন দিন। প্যারাসিটামল ছাড়া অন্য ব্যথার ওষুধ দেবেন না।', 'While you wait: if they can drink, give small sips of water or oral saline. No painkillers other than paracetamol.'] },
+    other: { blood: false, qs: [['রোগী কি অজ্ঞান, বা স্বাভাবিকভাবে শ্বাস নিচ্ছে না?', 'Is the person unconscious, or not breathing normally?', 0], ['খুব বেশি রক্তক্ষরণ হচ্ছে?', 'Is there heavy bleeding?', 0], ['তীব্র ব্যথা, খিঁচুনি, বা হঠাৎ খুব অসুস্থ?', 'Severe pain, fits, or suddenly very unwell?', 1]],
+      needs: ['দরকার: নিকটতম ২৪ ঘণ্টার ইমার্জেন্সি বিভাগ', 'Needs: the nearest 24-hour emergency department'],
+      aid: ['অপেক্ষার সময়: রোগীর সাথে থাকুন। শ্বাস বন্ধ হলে এখনই ৯৯৯-এ কল করুন।', 'While you wait: stay with the person. If breathing stops, call 999 now.'] }
+  };
+  var BG = 'B+';
+  function eg() { return BG || 'O−'; }
+  function bnNum(n) { return String(n).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }); }
+  function LL(bn, en) { return '<span class="L-bn" lang="bn">' + bn + '</span><span class="L-en">' + en + '</span>'; }
+  function currentType() { var t = document.querySelector('.egrid [aria-pressed="true"]'); return (t && t.dataset.type) || 'maternal'; }
+  function renderDanger() {
+    var d = DANGER[currentType()];
+    document.getElementById('dangerQs').innerHTML = d.qs.map(function (q, i) {
+      return '<div class="q"><p>' + LL(q[0], q[1]) + '</p><div class="yn"><span role="button" tabindex="0" aria-pressed="' + !!q[2] + '"' + (q[2] ? ' class="on danger"' : '') + '>' + LL('হ্যাঁ', 'Yes') + '</span><span role="button" tabindex="0" aria-pressed="' + !q[2] + '"' + (q[2] ? '' : ' class="on"') + '>' + LL('না', 'No') + '</span></div></div>';
+    }).join('');
+    var n = d.qs.length + (d.blood ? 1 : 0);
+    document.getElementById('dangerLede').innerHTML = LL(bnNum(n) + 'টি প্রশ্ন। শুনতে চাইলে স্পিকারে ট্যাপ করুন।', ['', '', 'Two', 'Three', 'Four', 'Five'][n] + ' questions. Tap the speaker to hear them.');
+    document.getElementById('bloodQ').hidden = !d.blood;
+    document.querySelector('#bloodQ > .bq').innerHTML = currentType() === 'maternal' ? LL('মায়ের রক্তের গ্রুপ জানেন?', 'Do you know her blood group?') : LL('রোগীর রক্তের গ্রুপ জানেন?', "Do you know the patient's blood group?");
+    updateVerdict();
+  }
+  function updateVerdict() {
+    var d = DANGER[currentType()], red = !!document.querySelector('#dangerQs .yn > span.on.danger'), v = document.getElementById('verdict');
+    var bg = eg() + ' ';
+    v.classList.toggle('ok', !red);
+    v.innerHTML = red ? '<strong>' + LL('লাল: এখনই রওনা দিন', 'Red: leave now') + '</strong><p>' + LL(d.needs[0].replace('{bg}', bg), d.needs[1].replace('{bg}', bg)) + '</p>'
+      : '<strong>' + LL('লাল নয়, তবে দেরি করবেন না', "Not red, but don't wait") + '</strong><p>' + LL('কাছের উপযুক্ত হাসপাতালে যান। অবস্থা খারাপ হলে ৯৯৯-এ কল করুন।', 'Go to the nearest suitable hospital. If it gets worse, call 999.') + '</p>';
+    document.getElementById('aidText').innerHTML = LL(d.aid[0], d.aid[1]);
+  }
+  document.getElementById('dangerQs').addEventListener('click', function (e) {
+    var sp = e.target.closest('.yn > span'); if (!sp) return;
+    var kids = sp.parentElement.children, yes = sp === kids[0];
+    kids[0].className = yes ? 'on danger' : ''; kids[1].className = yes ? '' : 'on';
+    kids[0].setAttribute('aria-pressed', yes); kids[1].setAttribute('aria-pressed', !yes);
+    updateVerdict();
+  });
+  document.getElementById('dangerQs').addEventListener('keydown', function (e) {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.yn > span')) { e.preventDefault(); e.target.click(); }
+  });
+  document.getElementById('bPick').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    BG = b.classList.contains('dk') ? '' : b.textContent.trim();
+    document.querySelectorAll('.bgx').forEach(function (x) { x.textContent = eg(); });
+    document.getElementById('bgHint').hidden = !!BG;
+    var donor = document.getElementById('donorBtn'); donor.classList.remove('sent');
+    updateVerdict();
+  });
+  // ---- step 4 shows the maternal example; say so for other emergencies ----
+  var TYPE_NAME = { injury: ['সড়ক দুর্ঘটনা বা আঘাতের', 'a road crash or injury'], child: ['গুরুতর অসুস্থ শিশু বা নবজাতকের', 'a very sick child or newborn'], heart: ['হার্ট অ্যাটাকের', 'a heart attack'], stroke: ['স্ট্রোকের', 'a stroke'], burns: ['পুড়ে যাওয়ার', 'burns'], dengue: ['ডেঙ্গু শকের', 'dengue shock'], other: ['অন্য জরুরি অবস্থার', 'other emergencies'] };
+  function renderDemoNote() {
+    var t = currentType(), note = document.getElementById('demoNote');
+    if (t === 'maternal') { note.hidden = true; return; }
+    var d = DANGER[t], bg = eg() + ' ';
+    var nbn = d.needs[0].replace('{bg}', bg).replace(/^দরকার:\s*/, ''), nen = d.needs[1].replace('{bg}', bg).replace(/^Needs:\s*/, '');
+    note.innerHTML = LL('এই ডেমোতে প্রসূতি রোগীর উদাহরণ দেখানো হয়েছে। ' + TYPE_NAME[t][0] + ' ক্ষেত্রে অভয় খুঁজবে: ' + nbn + '।', 'This demo walks through the maternal example. For ' + TYPE_NAME[t][1] + ', Obhoy would look for ' + nen + '.');
+    note.hidden = false;
+  }
+  // ---- toast ----
+  var toastEl = document.getElementById('toast'), toastTimer;
+  function toast(html) { toastEl.innerHTML = html; toastEl.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.hidden = true; }, 2800); }
+  document.getElementById('donorBtn').addEventListener('click', function () {
+    this.classList.add('sent');
+    toast(LL('অনুরোধ গেছে: কাছের ডোনার গ্রুপ ও ব্লাড ব্যাংকে (ডেমো)।', 'Request sent to nearby donor groups and blood banks (demo).'));
+  });
+  document.querySelectorAll('[data-toast]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var k = b.dataset.toast;
+      if (k === 'call') toast(LL('ডেমো: আসল অ্যাপে চালককে সরাসরি কল যাবে।', 'Demo: in the real app this calls the driver directly.'));
+      else toast(k === 'switch11' ? LL('আপনি ১১ মিনিট দূরের অ্যাম্বুলেন্সটি বেছে নিয়েছেন (ডেমো)।', 'You chose the ambulance 11 minutes away (demo).') : LL('আপনি ১৪ মিনিট দূরের অ্যাম্বুলেন্সটি বেছে নিয়েছেন (ডেমো)।', 'You chose the ambulance 14 minutes away (demo).'));
+    });
+  });
+  document.querySelectorAll('[data-pay]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var g = b.previousElementSibling, m = g && g.querySelector('[aria-pressed="true"]');
+      var bn = m ? m.querySelector('.L-bn').textContent : 'বিকাশ', en = m ? m.querySelector('.L-en').textContent : 'bKash';
+      toast(LL('পরিকল্পিত ফিচার: আসল অ্যাপে ' + bn + '-এ নিশ্চিত করবেন। এখানে কোনো টাকা কাটা হবে না।', "Planned feature: in the real app you'd confirm in " + en + '. Nothing is charged here.'));
+    });
+  });
+  // ---- location ----
+  var locSheet = document.getElementById('locSheet');
+  function setLoc(bn, en) {
+    document.querySelectorAll('.locname-bn').forEach(function (x) { x.textContent = bn; });
+    document.querySelectorAll('.locname-en').forEach(function (x) { x.textContent = en; });
+    document.querySelectorAll('.locshort-bn').forEach(function (x) { x.textContent = bn.split(',')[0]; });
+    document.querySelectorAll('.locshort-en').forEach(function (x) { x.textContent = en.split(',')[0]; });
+    locSheet.hidden = true;
+  }
+  document.getElementById('locChange').addEventListener('click', function () { locSheet.hidden = false; document.getElementById('locSearch').value = ''; filterLoc(''); });
+  document.getElementById('locClose').addEventListener('click', function () { locSheet.hidden = true; });
+  locSheet.addEventListener('click', function (e) { if (e.target === locSheet) locSheet.hidden = true; });
+  document.getElementById('locList').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    setLoc(b.dataset.bn, b.dataset.en); toast(LL('লোকেশন: ' + b.dataset.bn, 'Location set to ' + b.dataset.en));
+  });
+  document.getElementById('locGps').addEventListener('click', function () {
+    setLoc('আফতাবনগর, ঢাকা', 'Aftabnagar, Dhaka'); toast(LL('জিপিএস দিয়ে লোকেশন পাওয়া গেছে: আফতাবনগর, ঢাকা (ডেমো)', 'GPS found you in Aftabnagar, Dhaka (demo)'));
+  });
+  function filterLoc(q) {
+    q = q.trim().toLowerCase();
+    document.querySelectorAll('#locList button').forEach(function (b) { b.hidden = q && (b.dataset.en.toLowerCase().indexOf(q) < 0 && b.dataset.bn.indexOf(q) < 0); });
+  }
+  document.getElementById('locSearch').addEventListener('input', function () { filterLoc(this.value); });
+
+  function startAmbulance() {
+    var m = document.getElementById('ambMotion');
+    if (!m || typeof m.beginElement !== 'function') return;
+    if (reduce) { m.setAttribute('dur', '0.01s'); m.setAttribute('keyPoints', '0.4;0.4'); }
+    try { m.beginElement(); } catch (e) {}
+  }
+  document.querySelectorAll('[data-go]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var n = Number(b.dataset.go);
+      if (n > 1 && !document.querySelector('.egrid [aria-pressed="true"]')) selectMaternal();
+      go(n);
+    });
+  });
+  document.getElementById('sendReq').addEventListener('click', function () { go(5); });
+
+  // single-select groups
+  document.querySelectorAll('[data-single]').forEach(function (group) {
+    group.addEventListener('click', function (e) {
+      var btn = e.target.closest('button');
+      if (!btn) return;
+      group.querySelectorAll('button').forEach(function (o) { o.setAttribute('aria-pressed', String(o === btn)); });
+    });
+  });
+
+  // ---- voice demo ----
+  var mic = document.getElementById('mic');
+  var heard = document.getElementById('heard');
+  function selectMaternal() {
+    ['tileMaternal', 'whoMother'].forEach(function (id) {
+      var el = document.getElementById(id);
+      el.parentElement.querySelectorAll('button').forEach(function (o) { o.setAttribute('aria-pressed', String(o === el)); });
+    });
+  }
+  function resetStep1() {
+    heard.classList.remove('show');
+    mic.classList.remove('listening');
+    document.querySelectorAll('.step[data-step="1"] [aria-pressed]').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+  }
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  mic.addEventListener('click', function () {
+    mic.classList.add('listening');
+    setTimeout(function () {
+      mic.classList.remove('listening');
+      heard.classList.add('show');
+    }, reduce ? 0 : 1400);
+  });
+  document.getElementById('heardYes').addEventListener('click', selectMaternal);
+  document.getElementById('heardNo').addEventListener('click', function () { heard.classList.remove('show'); });
+
+  // ---- read aloud (uses a Bangla voice only if the device has one) ----
+  document.querySelectorAll('.speak').forEach(function (b) {
+    b.addEventListener('click', function () {
+      b.classList.add('playing');
+      setTimeout(function () { b.classList.remove('playing'); }, 2200);
+      if (!('speechSynthesis' in window)) return;
+      var lang = app.dataset.lang === 'bn' ? 'bn' : 'en';
+      var voice = speechSynthesis.getVoices().find(function (v) { return v.lang.toLowerCase().indexOf(lang) === 0; });
+      if (!voice) return;
+      var scope = b.dataset.say === 'aid' ? b.parentElement : b.closest('.step');
+      var sel = scope.querySelectorAll(b.dataset.say === 'aid' ? 'p .L-' + lang : '.q p .L-' + lang + ', .bloodq:not([hidden]) > .bq .L-' + lang);
+      var text = Array.prototype.map.call(sel, function (s) { return s.textContent; }).join('. ');
+      var u = new SpeechSynthesisUtterance(text);
+      u.voice = voice; u.lang = voice.lang;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    });
+  });
+
+  // ---- timeline reveal ----
+  function revealTimeline() {
+    var items = document.querySelectorAll('#timeline li');
+    items.forEach(function (li) { li.classList.remove('in'); });
+    items.forEach(function (li, i) { setTimeout(function () { li.classList.add('in'); }, reduce ? 0 : 150 + i * 650); });
+  }
+
+  // ---- hospital desk ----
+  document.querySelectorAll('[data-accept]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var card = document.getElementById(b.dataset.accept);
+      card.classList.remove('redirecting'); card.classList.add('accepted');
+    });
+  });
+  document.querySelectorAll('[data-redirect]').forEach(function (b) {
+    b.addEventListener('click', function () { document.getElementById(b.dataset.redirect).classList.toggle('redirecting'); });
+  });
+  document.querySelectorAll('[data-bump]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var cell = b.closest('tr').querySelector('[data-bed]');
+      var v = Math.max(0, Number(cell.textContent) + Number(b.dataset.bump));
+      cell.textContent = v;
+    });
+  });
+
+  // ---- planner (static demo forecasts) ----
+  var modes = {
+    icu: { title: 'Shortfall in ICU beds',
+      tiles: { rangpur: [3, 'Short 14 beds'], mymensingh: [2, 'Short 6'], sylhet: [1, 'Short 3'], rajshahi: [2, 'Short 7'], dhaka: [1, 'Short 2'], chattogram: [2, 'Short 5'], khulna: [1, 'Short 4'], barishal: [3, 'Short 9'] },
+      alerts: [
+        ['Rangpur division', 'Demand for children’s ICU beds forecast to rise 38% over the next 3 weeks. Last month 9 children had no suitable ICU within 90 minutes.', 'Forecast, medium confidence'],
+        ['Barishal division', 'ICU forecast to be over 90% full on most nights. The nearest alternative is more than 3 hours away.', 'Forecast, high confidence'],
+        ['Rajshahi division', 'Dengue admissions are rising. Plan 7 more ICU beds or a transfer agreement with a neighbouring district.', 'Forecast, medium confidence']
+      ] },
+    obs: { title: 'Gaps in emergency obstetric surgery',
+      tiles: { rangpur: [2, '2 upazilas over 90 min'], mymensingh: [1, '1 upazila'], sylhet: [3, '3 upazilas over 90 min'], rajshahi: [0, 'Covered'], dhaka: [0, 'Covered'], chattogram: [1, '1 upazila'], khulna: [0, 'Covered'], barishal: [2, '2 upazilas'] },
+      alerts: [
+        ['Sunamganj, Sylhet', '3 upazilas have no obstetric surgery within 90 minutes at night.', 'From Obhoy logs and travel times'],
+        ['Shariatpur to Dhaka', '41 maternal transfers last month; 6 took longer than 2 hours.', 'From Obhoy logs'],
+        ['Barishal division', 'O+ blood forecast to run short on weekends.', 'Forecast, medium confidence']
+      ] },
+    doc: { title: 'Nights without key specialists',
+      tiles: { rangpur: [3, '11 nights'], mymensingh: [2, '5 nights'], sylhet: [2, '6 nights'], rajshahi: [2, '6 nights'], dhaka: [0, '1 night'], chattogram: [1, '3 nights'], khulna: [1, '4 nights'], barishal: [3, '9 nights'] },
+      alerts: [
+        ['Rangpur division', 'No anaesthetist available on 11 of the last 30 nights in at least one district hospital.', 'From hospital rotas'],
+        ['Barishal division', 'Paediatric cover gaps on Fridays.', 'From hospital rotas'],
+        ['Sylhet division', 'Obstetrician rotas thin out during Eid weeks.', 'Forecast, medium confidence']
+      ] },
+    amb: { title: 'Extra ambulances needed at peak hours',
+      tiles: { rangpur: [1, 'Add 2'], mymensingh: [0, 'Enough'], sylhet: [0, 'Enough'], rajshahi: [1, 'Add 1'], dhaka: [3, 'Add 6'], chattogram: [2, 'Add 3'], khulna: [0, 'Enough'], barishal: [1, 'Add 2'] },
+      alerts: [
+        ['Jatrabari, Dhaka', 'Add 3 ambulances from 6 to 10 PM. A known crash hotspot.', 'Forecast, high confidence'],
+        ['Kuril and Airport Road, Dhaka', 'Add 2 ambulances overnight.', 'Forecast, medium confidence'],
+        ['Chattogram port road', 'Add 2 ambulances around shift changes.', 'Forecast, medium confidence']
+      ] }
+  };
+  function setMode(key) {
+    var m = modes[key];
+    document.getElementById('mapTitle').textContent = m.title;
+    document.querySelectorAll('#tiles .tile').forEach(function (t) {
+      var d = m.tiles[t.dataset.div];
+      t.className = 'tile l' + d[0];
+      t.querySelector('span').textContent = d[1];
+    });
+    var ol = document.getElementById('alerts');
+    ol.innerHTML = '';
+    m.alerts.forEach(function (a, i) {
+      var li = document.createElement('li');
+      li.innerHTML = '<span class="rank">' + (i + 1) + '</span><div><p class="where"></p><p class="what"></p><p class="conf"></p></div>';
+      li.querySelector('.where').textContent = a[0];
+      li.querySelector('.what').textContent = a[1];
+      li.querySelector('.conf').textContent = a[2];
+      ol.appendChild(li);
+    });
+    document.querySelectorAll('[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === key)); });
+  }
+  document.querySelectorAll('[data-mode]').forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.mode); }); });
+  setMode('icu');
+
+  // deep links for recording the video, e.g. #family-3, #hospital, #planner
+  function fromHash() {
+    var h = (location.hash || '#family').slice(1);
+    showView(h.split('-')[0]);
+    var m = h.match(/^family-(\d)$/);
+    if (m) go(Number(m[1]));
+  }
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
+})();
+</script>
+</body>
+</html>
