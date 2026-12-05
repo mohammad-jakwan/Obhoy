@@ -42,11 +42,6 @@ Next.js, Supabase (Postgres and realtime), Python with FastAPI for the models, L
 - **Anek Bangla and Anek Latin** fonts by Ek Type, SIL Open Font License 1.1, packaged by Fontsource.
 - Planned for the build phase: Chrome's built-in speech recognition for Bangla voice input, Hugging Face models (BanglaBERT, XLM-R) and OpenStreetMap map data. We will add each one here when we start using it.
 
-## Deploy the mockup with GitHub Pages
-
-1. Push these files to the `main` branch of this public repository.
-2. Open **Settings**, then **Pages**. Under *Build and deployment*, choose **Deploy from a branch**, branch `main`, folder `/ (root)`, and save.
-3. After a minute the site appears at https://mohammad-jakwan.github.io/Obhoy/.
 
 ## Licence
 
