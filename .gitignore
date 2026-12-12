@@ -1,0 +1,20 @@
+# Keys and passwords never go into Git (this repo is public).
+# Each app keeps its keys in a local .env file; .env.example shows the names.
+.env
+.env.*
+!.env.example
+
+# Installed packages and build output
+node_modules/
+.next/
+.vercel/
+
+# Python (the /ai service)
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Editor and system files
+.DS_Store
+Thumbs.db
