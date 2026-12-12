@@ -10,8 +10,14 @@ export const bn = {
   "app.nameLatin": "Obhoy",
   "app.tagline": "সঠিক হাসপাতাল, প্রথমবারেই।",
   "app.home": "অভয় হোম",
+  "app.demoData": "ডেমো তথ্য: হাসপাতাল ও ডাক্তার কাল্পনিক",
 
   "lang.label": "ভাষা",
   "lang.bn": "বাং",
   "lang.en": "EN",
+
+  "nav.forHospitals": "হাসপাতালের জন্য: হাসপাতাল ডেস্ক",
+
+  "sos.call": "৯৯৯-এ কল করুন",
+  "sos.short": "৯৯৯",
 } as const;

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { LangSwitch } from "@/components/LangSwitch";
+import { FamilyFrame } from "@/components/FamilyFrame";
 import { isLang, translate } from "@/i18n";
 
 export default async function FamilyHome({ params }: PageProps<"/[lang]">) {
@@ -7,10 +7,8 @@ export default async function FamilyHome({ params }: PageProps<"/[lang]">) {
   if (!isLang(lang)) notFound();
 
   return (
-    <main style={{ padding: 24 }}>
-      <LangSwitch />
-      <h1>{translate(lang, "app.name")}</h1>
-      <p>{translate(lang, "app.tagline")}</p>
-    </main>
+    <FamilyFrame lang={lang}>
+      <h1>{translate(lang, "app.tagline")}</h1>
+    </FamilyFrame>
   );
 }
