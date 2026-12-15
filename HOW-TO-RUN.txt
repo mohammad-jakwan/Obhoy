@@ -1,0 +1,140 @@
+OBHOY v2: HOW TO RUN IT ON WINDOWS
+==================================
+
+Everything below runs on your own laptop, with no accounts and no internet
+(after the first install). All the data is fictional.
+
+
+1. INSTALL (once)
+-----------------
+- Node.js LTS (version 20.9 or newer): https://nodejs.org  ->  "LTS" installer.
+- Python 3.11 or newer, only if you want the AI service: https://www.python.org
+  On the first installer screen, tick "Add python.exe to PATH".
+- Git is optional (only to look at the commit history).
+
+Unzip obhoy-v2.zip somewhere simple, for example C:\obhoy-v2
+
+
+2. RUN OBHOY OFFLINE (one command)
+----------------------------------
+Open PowerShell in the unzipped folder and type:
+
+    cd C:\obhoy-v2\web
+    npm install                (first time only; takes a few minutes)
+    npm run offline
+
+The first run builds the app (1 to 3 minutes). Then it prints the addresses and
+the sign-in list. Open in Chrome:
+
+    Obhoy Help    (families)          http://localhost:3000/bn     (English: /en)
+    Obhoy Triage  (hospitals)         http://localhost:3000/bn/desk
+    Obhoy Radar   (health officials)  http://localhost:3000/bn/planner
+
+Press Ctrl+C in PowerShell to stop.
+
+
+3. LOGINS (offline mode)
+------------------------
+The password for every account is:   obhoy-demo
+
+    Triage   nilachal@obhoy.test        Nilachal General Hospital
+    Triage   rupshi@obhoy.test          Rupshi Clinic
+    Triage   mayerachol@obhoy.test      Mayer Achol Mother and Child Hospital
+    Triage   kishalay@obhoy.test        Kishalay Children's Hospital
+    Triage   hridoy@obhoy.test          Hridoy Heart Centre
+    Triage   prantik@obhoy.test         Prantik Neuro Hospital
+    Triage   buriganga@obhoy.test       Buriganga Government Hospital
+    Triage   shitalakshya@obhoy.test    Shitalakshya Government Hospital
+    Triage   bhawal@obhoy.test          Bhawal Government Hospital
+    Triage   crescent@obhoy.test        Uttara Crescent Hospital
+    Radar    radar@obhoy.test           Health officials
+
+Tip: use two browser windows (or one normal + one Incognito) so the family
+and the hospital can be signed in side by side.
+
+
+4. RUN IT WITH THE AI SERVICE
+-----------------------------
+Once, set up Python for the AI:
+
+    cd C:\obhoy-v2\ai
+    python -m venv .venv
+    .venv\Scripts\activate
+    pip install -r requirements.txt
+    python train.py            (optional: trains now; takes about 5 seconds)
+    deactivate
+
+Then, every time:
+
+    cd C:\obhoy-v2\web
+    npm run offline -- --ai
+
+The terminal says "AI service: on". Without --ai (or if the AI is slow or
+off), Obhoy uses its own estimates and the screens say so.
+
+
+5. OTHER OPTIONS
+----------------
+    npm run offline -- --lan         phones on the same Wi-Fi can open it
+                                     (Windows may ask to allow Node.js on private networks: allow)
+    npm run offline -- --keep        keep the data between runs (deleting web\.offline-db resets it)
+    npm run offline -- --port 3001   use another port (for example to run v1 and v2 side by side)
+
+Demo mode (hospitals get 20 seconds instead of 3 minutes) is on by default.
+Switch it on Obhoy Radar.
+
+
+6. THE DEMO STORY (2 minutes)
+-----------------------------
+ 1. Obhoy Help (/bn): tap "প্রসব বা গর্ভাবস্থা". Tick "রক্তপাত থামছে না...",
+    choose B+, type any real-format mobile number (013-019), press send.
+    -> RED case. Ambulance AMB-01 (Rafiq Uddin, about 5 min away) is sent at once.
+    -> Rupshi Clinic is skipped (no anaesthetist) and Mayer Achol too (no blood bank).
+    -> Nilachal, Buriganga and Uttara Crescent are asked; each shows its bed chance
+       and whether that came from the AI forecast or Obhoy's estimate.
+ 2. Obhoy Triage: sign in as nilachal@obhoy.test, press Accept, write
+    "Dr Farhana Islam", confirm. The family's screen turns green by itself.
+ 3. Press "Patient arrived".
+ 4. Try a time-out: report again and don't answer; after 20 seconds round 2 is asked.
+ 5. Try Shariatpur (change the area): no hospital within 40 km -> 999 and the
+    nearest emergency room; Radar logs it.
+ 6. Try "no full match": on Buriganga's Triage, untick the burn surgeon and save;
+    then report a burn. The 3 closest hospitals are asked, each labelled with what it lacks.
+ 7. Obhoy Radar: sign in as radar@obhoy.test.
+ 8. Type instead of tapping, for example "বাবার বুকে প্রচণ্ড ব্যথা, ঘামছেন", to see the AI
+    suggestion, how sure it is and the words that led to it.
+
+
+7. CHECKS
+---------
+    cd C:\obhoy-v2\web
+    npm test              unit tests
+    npm run db:check      database checks
+    npm run typecheck
+    npm run lint
+    npm run build
+
+    cd C:\obhoy-v2\ai
+    .venv\Scripts\activate
+    pytest
+
+    Browser tests (need the app running with: npm run offline -- --ai):
+    pip install pytest playwright
+    python -m playwright install chromium
+    cd C:\obhoy-v2\e2e
+    pytest
+
+
+8. IF SOMETHING GOES WRONG
+--------------------------
+- "npm is not recognized": install Node.js, then open a NEW PowerShell window.
+- The build failed after you changed code: delete the folder web\.next and run again.
+- "AI service: not started": do step 4 first; the .venv folder must be inside ai\.
+- The map shows a plain grid: that is the offline map (street tiles need internet).
+- Port 3000 is busy: offline mode picks the next free port and prints it.
+
+
+9. GIT
+------
+The zip includes the .git folder: "git log" shows every commit, all under
+Mohammad Jakwan with their real times. Nothing has been pushed anywhere.
