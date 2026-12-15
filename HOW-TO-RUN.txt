@@ -27,8 +27,8 @@ The first run builds the app (1 to 3 minutes). Then it prints the addresses and
 the sign-in list. Open in Chrome:
 
     Obhoy Help    (families)          http://localhost:3000/bn     (English: /en)
-    Obhoy Triage  (hospitals)         http://localhost:3000/bn/desk
-    Obhoy Radar   (health officials)  http://localhost:3000/bn/planner
+    Obhoy Triage  (hospitals)         http://localhost:3000/bn/triage
+    Obhoy Radar   (health officials)  http://localhost:3000/bn/radar
 
 Press Ctrl+C in PowerShell to stop.
 

@@ -113,7 +113,7 @@ def report(page: Page, lang: str, etype: str, *, danger: tuple[str, ...] = (), b
 
 
 def sign_in(page: Page, lang: str, app: str, email: str) -> None:
-    page.goto(f"{BASE}/{lang}/{'desk' if app == 'triage' else 'planner'}")
+    page.goto(f"{BASE}/{lang}/{'triage' if app == 'triage' else 'radar'}")
     page.fill("[data-testid=email]", email)
     page.fill("[data-testid=password]", PASSWORD)
     page.click("[data-testid=sign-in]")

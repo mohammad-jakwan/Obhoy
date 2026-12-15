@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   return { title: isLang(lang) ? DICTS[lang]['title.radar'] : 'Obhoy Radar' };
 }
 
-export default async function PlannerPage({ params }: { params: Promise<{ lang: string }> }) {
+export default async function RadarPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   if (!isLang(lang)) notFound();
   const session = await currentSession();

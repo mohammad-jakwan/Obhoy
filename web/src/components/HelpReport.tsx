@@ -436,8 +436,8 @@ export default function HelpReport({ areas, districts, offline }: { areas: Area[
 
         <nav className="footer-links" aria-label="Obhoy">
           <a href={`/${lang}/privacy`}>{t('common.privacy')}</a>
-          <a href={`/${lang}/desk`}>{t('app.triage')}</a>
-          <a href={`/${lang}/planner`}>{t('app.radar')}</a>
+          <a href={`/${lang}/triage`}>{t('app.triage')}</a>
+          <a href={`/${lang}/radar`}>{t('app.radar')}</a>
           {offline ? <span className="muted">offline</span> : null}
         </nav>
       </main>

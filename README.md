@@ -7,8 +7,8 @@ Obhoy matches an emergency patient in Bangladesh to the first hospital that can 
 | Product | For | Address |
 |---|---|---|
 | **Obhoy Help** | Families: পরিবারের জন্য জরুরি সাহায্য | `/bn`, `/en`, live status at `/[lang]/status/[id]` |
-| **Obhoy Triage** | Hospital emergency desks: হাসপাতালের জরুরি বিভাগের জন্য | `/[lang]/desk` |
-| **Obhoy Radar** | Health officials: স্বাস্থ্য কর্মকর্তাদের জন্য | `/[lang]/planner` |
+| **Obhoy Triage** | Hospital emergency desks: হাসপাতালের জরুরি বিভাগের জন্য | `/[lang]/triage` |
+| **Obhoy Radar** | Health officials: স্বাস্থ্য কর্মকর্তাদের জন্য | `/[lang]/radar` |
 
 Plus a privacy page at `/[lang]/privacy`, the simulated ambulance, Obhoy's own AI service (`ai/`) and an offline mode. `/` opens Obhoy Help in Bangla.
 

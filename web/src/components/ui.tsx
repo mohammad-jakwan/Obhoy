@@ -139,7 +139,7 @@ export function TopBar({ app, end }: { app: 'help' | 'triage' | 'radar'; end?: R
   const path = usePathname() ?? `/${lang}`;
   const other = lang === 'bn' ? 'en' : 'bn';
   const switched = path.replace(/^\/(bn|en)(?=\/|$)/, `/${other}`);
-  const home = app === 'help' ? `/${lang}` : app === 'triage' ? `/${lang}/desk` : `/${lang}/planner`;
+  const home = app === 'help' ? `/${lang}` : app === 'triage' ? `/${lang}/triage` : `/${lang}/radar`;
   return (
     <header className="topbar">
       <a className="topbar__mark" href={home} aria-label={t(`app.${app}`)}>

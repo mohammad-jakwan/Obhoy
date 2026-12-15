@@ -249,6 +249,15 @@ def test_privacy_page_and_language_switch(browser, errors):
     assert page.url.rstrip("/").endswith("/bn")
 
 
+def test_old_staff_addresses_still_work(browser, errors):
+    page = new_page(browser, errors, DESKTOP, "family")
+    for old, new in [("/bn/desk", "/bn/triage"), ("/en/planner", "/en/radar")]:
+        page.goto(BASE + old)
+        assert page.url.rstrip("/").endswith(new), page.url
+    # the desk's own data address must not be caught by the old-address rule
+    assert page.request.get(BASE + "/api/desk", max_redirects=0).status != 308
+
+
 def test_only_real_mobile_numbers(browser, errors):
     page = new_page(browser, errors, PHONE, "family")
     page.goto(f"{BASE}/en")
@@ -263,7 +272,7 @@ def test_only_real_mobile_numbers(browser, errors):
 
 def test_sign_in_rules(browser, errors):
     page = new_page(browser, errors, PHONE, "desk")
-    page.goto(f"{BASE}/en/desk")
+    page.goto(f"{BASE}/en/triage")
     page.fill("[data-testid=email]", "nilachal@obhoy.test")
     page.fill("[data-testid=password]", "wrong-password")
     page.click("[data-testid=sign-in]")

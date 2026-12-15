@@ -5,7 +5,12 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   async redirects() {
     // Obhoy Help in Bangla is the front door.
-    return [{ source: '/', destination: '/bn', permanent: false }];
+    return [
+      { source: '/', destination: '/bn', permanent: false },
+      // Old staff addresses, kept working because they were already shared.
+      { source: '/:lang(bn|en)/desk', destination: '/:lang/triage', permanent: true },
+      { source: '/:lang(bn|en)/planner', destination: '/:lang/radar', permanent: true },
+    ];
   },
   async headers() {
     return [
