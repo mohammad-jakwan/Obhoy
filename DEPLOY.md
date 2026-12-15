@@ -94,10 +94,10 @@ Do all of this in PowerShell, in the `web` folder. You need the Vercel command-l
 ## 4. Check it
 - `https://<site>/api/health` should answer `{"ok":true,"mode":"online","db":true,"ai":true,"realtime":true}`.
 - **The full loop:**
-  1. On a phone, open `https://<site>/bn` and report a case with your own mobile number.
-  2. On a laptop, sign in at `https://<site>/bn/triage` with the hospital the case went to, and accept it.
+  1. On a phone, open `https://<site>/en` (Bangla: `/bn`) and report a case with your own mobile number.
+  2. On a laptop, sign in at `https://<site>/en/triage` with the hospital the case went to, and accept it.
   3. The phone should show "accepted" within a few seconds.
-- **Radar:** `https://<site>/bn/radar`, with the Radar login.
+- **Radar:** `https://<site>/en/radar`, with the Radar login.
 
 ## Later
 - **New code:** in `web`, run `vercel deploy --prod` again.

@@ -26,9 +26,9 @@ Open PowerShell in the unzipped folder and type:
 The first run builds the app (1 to 3 minutes). Then it prints the addresses and
 the sign-in list. Open in Chrome:
 
-    Obhoy Help    (families)          http://localhost:3000/bn     (English: /en)
-    Obhoy Triage  (hospitals)         http://localhost:3000/bn/triage
-    Obhoy Radar   (health officials)  http://localhost:3000/bn/radar
+    Obhoy Help    (families)          http://localhost:3000/en     (Bangla: /bn)
+    Obhoy Triage  (hospitals)         http://localhost:3000/en/triage
+    Obhoy Radar   (health officials)  http://localhost:3000/en/radar
 
 Press Ctrl+C in PowerShell to stop.
 
@@ -86,7 +86,7 @@ Switch it on Obhoy Radar.
 
 6. THE DEMO STORY (2 minutes)
 -----------------------------
- 1. Obhoy Help (/bn): tap "প্রসব বা গর্ভাবস্থা". Tick "রক্তপাত থামছে না...",
+ 1. Obhoy Help (/en): tap "Pregnancy or birth". Tick "Is the bleeding not stopping...",
     choose B+, type any real-format mobile number (013-019), press send.
     -> RED case. Ambulance AMB-01 (Rafiq Uddin, about 5 min away) is sent at once.
     -> Rupshi Clinic is skipped (no anaesthetist) and Mayer Achol too (no blood bank).
@@ -101,7 +101,7 @@ Switch it on Obhoy Radar.
  6. Try "no full match": on Buriganga's Triage, untick the burn surgeon and save;
     then report a burn. The 3 closest hospitals are asked, each labelled with what it lacks.
  7. Obhoy Radar: sign in as radar@obhoy.test.
- 8. Type instead of tapping, for example "বাবার বুকে প্রচণ্ড ব্যথা, ঘামছেন", to see the AI
+ 8. Type instead of tapping, for example in Bangla at /bn "বাবার বুকে প্রচণ্ড ব্যথা, ঘামছেন", to see the AI
     suggestion, how sure it is and the words that led to it.
 
 

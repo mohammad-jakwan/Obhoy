@@ -6,11 +6,11 @@ Obhoy matches an emergency patient in Bangladesh to the first hospital that can 
 
 | Product | For | Address |
 |---|---|---|
-| **Obhoy Help** | Families: পরিবারের জন্য জরুরি সাহায্য | `/bn`, `/en`, live status at `/[lang]/status/[id]` |
+| **Obhoy Help** | Families: পরিবারের জন্য জরুরি সাহায্য | `/en` (Bangla: `/bn`), live status at `/[lang]/status/[id]` |
 | **Obhoy Triage** | Hospital emergency desks: হাসপাতালের জরুরি বিভাগের জন্য | `/[lang]/triage` |
 | **Obhoy Radar** | Health officials: স্বাস্থ্য কর্মকর্তাদের জন্য | `/[lang]/radar` |
 
-Plus a privacy page at `/[lang]/privacy`, the simulated ambulance, Obhoy's own AI service (`ai/`) and an offline mode. `/` opens Obhoy Help in Bangla.
+Plus a privacy page at `/[lang]/privacy`, the simulated ambulance, Obhoy's own AI service (`ai/`) and an offline mode. `/` opens Obhoy Help in English; Bangla is at `/bn`.
 
 Team ROsquared (Mohammad Jakwan and Mst. Homaira Zaman Roshni, Brac University) for Aethermind 2026, category 2.2 Medical and Healthcare. Lead SDG target 3.8; supporting 11.2, 3.1 and 3.6.
 
@@ -93,9 +93,9 @@ Hospitals get 20 seconds to answer instead of 3 minutes (demo mode). Flags:
 | `supabase/migrations/` | Postgres tables, with row-level security on every table and no policies, so the browser's keys can read nothing. All reads and writes go through `api_*` SQL functions that only the server's service role may call. |
 | `supabase/seed.sql` | The fictional demo data: 10 hospitals in Dhaka, Narayanganj and Gazipur, 8 ambulances, 10 areas and 30 days of past emergencies. |
 | `supabase/tests/obhoy_checks.sql` | 33 database checks that roll themselves back. |
-| `web/` | Next.js (App Router), TypeScript and plain CSS. Bangla and English text lists are in `web/messages/`. |
+| `web/` | Next.js (App Router), TypeScript and plain CSS. English and Bangla text lists are in `web/messages/`. |
 | `ai/` | Obhoy's own AI: a FastAPI service with models trained here with scikit-learn. See [`ai/README.md`](ai/README.md). |
-| `e2e/` | Browser tests (Playwright, Python) that play the whole demo story at phone and desktop size, in Bangla and English. |
+| `e2e/` | Browser tests (Playwright, Python) that play the whole demo story at phone and desktop size, in English and Bangla. |
 | `.github/workflows/checks.yml` | Runs the database, unit, type, lint, build and AI checks on GitHub Actions after a push. It hasn't run yet, because nothing has been pushed. |
 
 **Live updates.** After each change, the server sends an empty "changed" message on Supabase Realtime broadcast; screens that hear it fetch fresh data through the server. The messages carry no data. Screens also poll, so offline mode (which has no realtime) and missed messages still work. Timers (round time-outs, bed holds) move forward whenever anyone looks, so no background worker is needed; `/api/cron/tick` exists for a scheduler too.

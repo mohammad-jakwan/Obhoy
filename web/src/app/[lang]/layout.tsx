@@ -8,7 +8,7 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1, them
 export const metadata: Metadata = { icons: { icon: '/favicon.svg' }, robots: { index: false } };
 
 export function generateStaticParams() {
-  return [{ lang: 'bn' }, { lang: 'en' }];
+  return [{ lang: 'en' }, { lang: 'bn' }];
 }
 
 export default async function LangLayout({ children, params }: { children: React.ReactNode; params: Promise<{ lang: string }> }) {

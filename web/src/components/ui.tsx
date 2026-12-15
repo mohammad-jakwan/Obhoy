@@ -6,9 +6,9 @@ import { usePathname } from 'next/navigation';
 import { format, type Dict } from '@/lib/i18n-core';
 import type { Missing } from '@/lib/types';
 
-type Lang = 'bn' | 'en';
+type Lang = 'en' | 'bn';
 type T = (key: string, vars?: Record<string, string | number>) => string;
-const Ctx = createContext<{ lang: Lang; t: T }>({ lang: 'bn', t: (k) => k });
+const Ctx = createContext<{ lang: Lang; t: T }>({ lang: 'en', t: (k) => k });
 
 export function I18nProvider({ lang, dict, children }: { lang: Lang; dict: Dict; children: ReactNode }) {
   const value = useMemo(() => ({ lang, t: ((k, v) => format(dict, k, v)) as T }), [lang, dict]);
@@ -137,8 +137,8 @@ export function TopBar({ app, end }: { app: 'help' | 'triage' | 'radar'; end?: R
   const t = useT();
   const lang = useLang();
   const path = usePathname() ?? `/${lang}`;
-  const other = lang === 'bn' ? 'en' : 'bn';
-  const switched = path.replace(/^\/(bn|en)(?=\/|$)/, `/${other}`);
+  const other = lang === 'en' ? 'bn' : 'en';
+  const switched = path.replace(/^\/(en|bn)(?=\/|$)/, `/${other}`);
   const home = app === 'help' ? `/${lang}` : app === 'triage' ? `/${lang}/triage` : `/${lang}/radar`;
   return (
     <header className="topbar">

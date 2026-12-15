@@ -159,10 +159,10 @@ console.log(`
 ────────────────────────────────────────────────────────────────
  Obhoy is running (offline). All data is fictional.
 
- Obhoy Help   (families)          ${base}/bn      English: ${base}/en
- Obhoy Triage (hospitals)         ${base}/bn/triage
- Obhoy Radar  (health officials)  ${base}/bn/radar
-${lan.map((ip) => ` On a phone on the same Wi-Fi:     http://${ip}:${port}/bn`).join('\n')}
+ Obhoy Help   (families)          ${base}/en      Bangla: ${base}/bn
+ Obhoy Triage (hospitals)         ${base}/en/triage
+ Obhoy Radar  (health officials)  ${base}/en/radar
+${lan.map((ip) => ` On a phone on the same Wi-Fi:     http://${ip}:${port}/en`).join('\n')}
  AI service: ${aiUrl ? `on (${aiUrl})` : 'off — the app uses its own estimates (start with --ai)'}
  Demo mode: hospitals get 20 seconds to answer instead of 3 minutes.
 

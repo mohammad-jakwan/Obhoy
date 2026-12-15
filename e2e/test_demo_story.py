@@ -246,12 +246,13 @@ def test_privacy_page_and_language_switch(browser, errors):
     page.wait_for_url(re.compile(r".*/en/privacy$"))
     assert "We never ask for the patient's name" in page.inner_text("main")
     page.goto(f"{BASE}/")
-    assert page.url.rstrip("/").endswith("/bn")
+    assert page.url.rstrip("/").endswith("/en")
 
 
 def test_old_staff_addresses_still_work(browser, errors):
     page = new_page(browser, errors, DESKTOP, "family")
-    for old, new in [("/bn/desk", "/bn/triage"), ("/en/planner", "/en/radar")]:
+    for old, new in [("/bn/desk", "/bn/triage"), ("/en/planner", "/en/radar"), ("/desk", "/en/triage"),
+                     ("/triage", "/en/triage"), ("/radar", "/en/radar"), ("/privacy", "/en/privacy")]:
         page.goto(BASE + old)
         assert page.url.rstrip("/").endswith(new), page.url
     # the desk's own data address must not be caught by the old-address rule
