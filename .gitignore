@@ -1,20 +1,25 @@
-# Keys and passwords never go into Git (this repo is public).
-# Each app keeps its keys in a local .env file; .env.example shows the names.
+# Dependencies and builds
+node_modules/
+.next/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+next-env.d.ts
+*.tsbuildinfo
+
+# Secrets: never commit real keys
 .env
 .env.*
 !.env.example
 
-# Installed packages and build output
-node_modules/
-.next/
-.vercel/
-
-# Python (the /ai service)
-__pycache__/
-*.pyc
-.venv/
-venv/
-
-# Editor and system files
+# Generated locally
+web/.offline-db/
+ai/models/
+e2e/artifacts/
+supabase/deploy/
+test-results/
 .DS_Store
-Thumbs.db
+
+# Vercel project links (made by `vercel link`)
+.vercel/
