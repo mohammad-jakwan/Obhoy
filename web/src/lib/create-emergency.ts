@@ -52,6 +52,10 @@ function cleanAi(x: unknown): Classification | null {
     suggested_type: a.suggested_type,
     urgency: a.urgency,
     confidence: Math.round(confidence * 100) / 100,
+    ...(typeof a.lead === 'number' && a.lead >= 0 && a.lead <= 1 ? { lead: Math.round(a.lead * 100) / 100 } : {}),
+    ...(typeof a.urgency_confidence === 'number' && a.urgency_confidence >= 0 && a.urgency_confidence <= 1
+      ? { urgency_confidence: Math.round(a.urgency_confidence * 100) / 100 }
+      : {}),
     reasons,
     source: a.source === 'ai' ? 'ai' : 'rules',
     model: typeof a.model === 'string' ? a.model.slice(0, 80) : '',

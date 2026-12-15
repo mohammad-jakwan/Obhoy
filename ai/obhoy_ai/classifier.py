@@ -28,7 +28,12 @@ from .text import STOPWORDS, TOKEN, normalise
 TYPES = ["maternal", "injury", "child", "heart", "stroke", "burns", "dengue", "other"]
 URGENCY = {"E": "emergency", "U": "urgent", "R": "routine", "G": "general"}
 URGENCIES = ["emergency", "urgent", "routine", "general"]
-MODEL_NAME = "obhoy-classifier-2 (tf-idf + logistic regression)"
+MODEL_NAME = "obhoy-classifier-3 (tf-idf + logistic regression)"
+# Safety first for urgency: a description gets "emergency" when the model gives
+# emergency at least this chance, even if another level scores higher ...
+EMERGENCY_FLOOR = 0.3
+# ... and is never called routine or general when emergency plus urgent reach this.
+URGENT_FLOOR = 0.45
 DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "examples"
 
 
@@ -101,20 +106,35 @@ class Classifier:
         self.char_names = list(char.get_feature_names_out())
         return self
 
+    def _urgency(self, p) -> tuple[str, float]:
+        """Urgency level and its chance, leaning towards the more urgent level."""
+        classes = [str(c) for c in self.urgency_model.classes_]
+        chance = dict(zip(classes, (float(v) for v in p)))
+        level = max(classes, key=lambda c: chance[c])
+        if chance["emergency"] >= EMERGENCY_FLOOR:
+            level = "emergency"
+        elif level in ("routine", "general") and chance["emergency"] + chance["urgent"] >= URGENT_FLOOR:
+            level = "urgent"
+        return level, chance[level]
+
     def predict_many(self, texts: list[str]) -> tuple[list[str], list[str]]:
         X = self.vec.transform(texts)
-        return list(self.type_model.predict(X)), list(self.urgency_model.predict(X))
+        return list(self.type_model.predict(X)), [self._urgency(p)[0] for p in self.urgency_model.predict_proba(X)]
 
     def predict(self, text: str, k: int = 3) -> dict:
         X = self.vec.transform([text])
         probs = self.type_model.predict_proba(X)[0]
-        best = int(np.argmax(probs))
+        order = np.argsort(probs)[::-1]
+        best = int(order[0])
         etype = str(self.type_model.classes_[best])
-        urgency = str(self.urgency_model.predict(X)[0])
+        urgency, urgency_chance = self._urgency(self.urgency_model.predict_proba(X)[0])
         return {
             "type": etype,
             "urgency": urgency,
             "confidence": round(float(probs[best]), 3),
+            # how far the chosen type is ahead of the runner-up; small means the model is torn
+            "lead": round(float(probs[best] - probs[int(order[1])]), 3),
+            "urgency_confidence": round(urgency_chance, 3),
             "reasons": self._reasons(text, X, best, k),
             "model": MODEL_NAME,
         }

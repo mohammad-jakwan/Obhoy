@@ -16,6 +16,7 @@ import {
 } from '@/lib/catalog';
 import { isFamilyPhone, normalisePhone } from '@/lib/phone';
 import { pct, phoneGroups } from '@/lib/format';
+import { aiIsSure, aiUrgencyIsSure, aiWarns } from '@/lib/ai-confidence';
 import type { Area, Classification, District } from '@/lib/types';
 import { Call999, DemoBanner, Icon, TopBar, useLang, useT } from './ui';
 
@@ -226,7 +227,7 @@ export default function HelpReport({ areas, districts, offline }: { areas: Area[
     }
   }
 
-  const aiConfident = ai && ai.confidence >= 0.35;
+  const aiConfident = aiIsSure(ai);
 
   return (
     <>
@@ -291,7 +292,7 @@ export default function HelpReport({ areas, districts, offline }: { areas: Area[
                 <p className="muted small" style={{ marginTop: 8 }}>{t('help.blood.note')}</p>
               </fieldset>
             ) : null}
-            {ai?.urgency === 'emergency' && !danger.red && text.trim().length >= 3 ? <p className="notice notice--red" style={{ marginTop: 12 }}>{t('help.aiWarn')}</p> : null}
+            {aiWarns(ai) && !danger.red && text.trim().length >= 3 ? <p className="notice notice--red" style={{ marginTop: 12 }}>{t('help.aiWarn')}</p> : null}
             <p className="tip" style={{ marginTop: 12 }}>
               <strong>{t('tip.title')}</strong>
               {t(`tip.${type}`)}
@@ -338,7 +339,7 @@ export default function HelpReport({ areas, districts, offline }: { areas: Area[
                       </p>
                     </>
                   ) : null}
-                  <p style={{ marginTop: 6 }}>{t('help.ai.urgency', { urgency: t(`urgency.${ai.urgency}`) })}</p>
+                  {aiUrgencyIsSure(ai) ? <p style={{ marginTop: 6 }}>{t('help.ai.urgency', { urgency: t(`urgency.${ai.urgency}`) })}</p> : null}
                   <div className="btn-row" style={{ marginTop: 10 }}>
                     {type === ai.suggested_type ? (
                       <span className="chip chip--green">✓ {t('help.ai.using')}</span>

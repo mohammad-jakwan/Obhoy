@@ -145,7 +145,7 @@ cd ../e2e && pytest
 - **Commits.** Commits are under Mohammad Jakwan's name, with their real times, as the team member responsible for this version. The history shows exactly when each part was written.
 - **The AI is Obhoy's own.** The emergency classifier, the bed forecast and the district forecast are trained in this repo with scikit-learn on CPU. The app never sends anything to an outside AI service; Claude was used to write code, not inside the product.
 - **AI-written content.**
-  - The 819 classifier examples in `ai/data/examples/` were written by Claude and are marked as awaiting doctor review.
+  - The 939 classifier examples in `ai/data/examples/` were written by Claude (819 on 15 December 2026, and 120 everyday complaints on 16 December 2026) and are marked as awaiting doctor review.
   - The danger-sign questions were drafted with AI help from the WHO/ICRC/MSF Interagency Integrated Triage Tool, WHO child danger signs, BE-FAST and WHO dengue warning signs. They are shown as drafts until the team's doctors check them.
   - The bed and district models train on synthetic (made-up) history.
 

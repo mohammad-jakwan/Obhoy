@@ -1,7 +1,7 @@
 """Obhoy AI service.
 
 GET  /                    {"ok": true}
-POST /classify            {"text"} -> {"type", "urgency", "confidence", "reasons", "model"}
+POST /classify            {"text"} -> {"type", "urgency", "confidence", "lead", "urgency_confidence", "reasons", "model"}
 POST /forecast/beds       {"items": [...]} -> {"model", "p_free": [...]}
 POST /forecast/districts  {"history": [...], "start"?, "days"?} -> {"model", "forecasts": [...]}
 

@@ -37,41 +37,43 @@ Each answer takes a few milliseconds. A test checks that each one comes back in 
 
 ## Classifier
 
-**Data:** `data/examples/<type>.txt` holds 819 examples, about 102 per type, in Bangla, English and Banglish, each labelled with an urgency. **All of them were written by AI (Claude) on 15 December 2026 and are awaiting review by the team's doctors.** None are real patients. Real descriptions (the Google Form in the build plan) should become the test set.
+**Data:** `data/examples/<type>.txt` holds 939 examples in Bangla, English and Banglish, each labelled with an urgency: about 102 per type, plus 120 everyday complaints in `other.txt` (headaches, colds, mild fever, stomach aches, small cuts) labelled routine, so the model learns that most of these are not emergencies. **All of them were written by AI (Claude), 819 on 15 December 2026 and the 120 everyday complaints on 16 December 2026, and are awaiting review by the team's doctors.** None are real patients. Real descriptions (the Google Form in the build plan) should become the test set.
 
-**Held-out test:** 20% of every type in every language is held out with a fixed seed: 651 examples for training, 168 for testing. The settings were chosen by 5-fold cross-validation on the training part only. The model that's served is then retrained on all 819 examples.
+**Held-out test:** 20% of every type in every language is held out with a fixed seed: 747 examples for training, 192 for testing. The settings were chosen by 5-fold cross-validation on the training part only. The model that's served is then retrained on all 939 examples.
 
-- Type accuracy: **80.4%**. Bangla 75.0%, English 91.1%, Banglish 75.0%.
-- Urgency accuracy: **72.6%**.
-- True emergencies called routine or general: **0 of 80**. The urgency mistakes are emergency ↔ urgent.
+- Type accuracy: **80.2%**. Bangla 78.1%, English 81.2%, Banglish 81.2%.
+- Urgency accuracy: **72.9%**.
+- True emergencies called routine or general: **0 of 77**. Urgency leans towards safety: a description is called an emergency when the model gives emergency at least a 30% chance, and never routine or general when emergency and urgent together reach 45%.
+- Before the 120 everyday complaints were added (16 December), everyday words were called emergencies: "im having a headache" came back as stroke, "cough and cold" as a sick child emergency.
 
 Type confusion matrix (rows are the true type, columns the predicted type):
 
 | true \ predicted | maternal | injury | child | heart | stroke | burns | dengue | other |
 |---|---|---|---|---|---|---|---|---|
-| **maternal** | 16 | 1 | 1 | 0 | 1 | 0 | 0 | 2 |
-| **injury** | 1 | 19 | 0 | 0 | 0 | 0 | 0 | 1 |
-| **child** | 0 | 1 | 16 | 0 | 0 | 1 | 0 | 3 |
-| **heart** | 0 | 0 | 1 | 18 | 1 | 0 | 0 | 1 |
-| **stroke** | 0 | 1 | 0 | 1 | 19 | 0 | 0 | 0 |
-| **burns** | 0 | 1 | 1 | 0 | 0 | 19 | 0 | 0 |
-| **dengue** | 0 | 0 | 1 | 0 | 0 | 1 | 18 | 1 |
-| **other** | 0 | 2 | 3 | 3 | 0 | 2 | 1 | 10 |
+| **maternal** | 18 | 1 | 1 | 0 | 0 | 0 | 0 | 1 |
+| **injury** | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 7 |
+| **child** | 0 | 1 | 14 | 0 | 0 | 0 | 0 | 6 |
+| **heart** | 0 | 0 | 0 | 18 | 2 | 0 | 0 | 1 |
+| **stroke** | 0 | 0 | 0 | 0 | 15 | 0 | 0 | 6 |
+| **burns** | 0 | 1 | 1 | 0 | 0 | 17 | 0 | 2 |
+| **dengue** | 0 | 0 | 1 | 0 | 0 | 0 | 18 | 2 |
+| **other** | 3 | 1 | 0 | 1 | 0 | 0 | 0 | 40 |
 
 Urgency confusion matrix:
 
 | true \ predicted | emergency | urgent | routine | general |
 |---|---|---|---|---|
-| **emergency** | 64 | 16 | 0 | 0 |
-| **urgent** | 17 | 27 | 5 | 0 |
-| **routine** | 1 | 5 | 8 | 0 |
-| **general** | 1 | 0 | 1 | 23 |
+| **emergency** | 70 | 7 | 0 | 0 |
+| **urgent** | 25 | 27 | 0 | 0 |
+| **routine** | 3 | 11 | 27 | 0 |
+| **general** | 1 | 2 | 3 | 16 |
 
 `python train.py` rewrites these numbers into `reports/classifier.md` and `reports/metrics.json`.
 
 **Limits, said plainly:**
 - The test examples were written by the same AI as the training examples, so 80% is an upper bound. Real people will word things differently.
-- "Other" is the weakest type, because it covers many different situations.
+- "Other" covers many different situations. Since the everyday complaints went in, some milder injuries, stroke follow-ups and child questions are now called "other".
+- **When the app shows the guess:** only at 55% sure or more and at least 20 points ahead of the next type. Otherwise the family sees "Not sure", with no type, urgency or warning. The urgency line also needs the model to give that urgency at least a 50% chance. The "may be life-threatening" note also shows when the type is unclear but the model gives emergency an 80% chance or more.
 - The family always confirms or overrides the type, and the danger-sign questions, not the AI, decide whether a case is red.
 
 **Reasons:** for the type it picked, each feature's weight for that type, minus its average weight across all types, is multiplied by how strongly the feature appears in the text. These scores are added up per word; letter pieces are shared among the words they belong to. The 3 strongest words that aren't filler (for example "the", "আর" or "ar") are returned, and the app highlights them in the family's own text.

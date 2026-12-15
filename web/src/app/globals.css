@@ -157,7 +157,7 @@ button { cursor: pointer; }
 .chip--green { background: var(--green-tint); color: var(--green-ink); border-color: #b9d8c6; }
 .chip--amber { background: var(--amber-tint); color: var(--amber-ink); border-color: #ecd9ad; }
 .chip--wine { background: var(--wine-tint); color: var(--wine-ink); border-color: #e3c4cb; }
-.chip--ai { background: var(--wine); color: #fff; border-color: var(--wine); }
+.chip--ai { background: #eceaea; color: var(--ink-2); border-color: #d6d2d3; }
 .chip--estimate { background: var(--paper); color: var(--ink-2); border: 1px dashed var(--muted); }
 .notice { border-radius: 12px; padding: 12px 14px; font-size: 16px; font-weight: 550; }
 .notice--amber { background: var(--amber-tint); color: var(--amber-ink); border: 1px solid #ecd9ad; }
@@ -221,7 +221,7 @@ button { cursor: pointer; }
 }
 .mic svg { width: 28px; height: 28px; }
 .mic.is-on { background: var(--wine); color: #fff; }
-.ai { margin-top: 12px; border-left: 6px solid var(--wine); }
+.ai { margin-top: 12px; border-left: 6px solid #c9c4c5; }
 .ai__head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 700; }
 .ai__type { font-size: 21px; font-weight: 800; margin-top: 6px; }
 .ai mark { background: #ffe58a; color: inherit; border-radius: 4px; padding: 0 2px; }

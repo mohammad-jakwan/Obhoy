@@ -51,6 +51,59 @@ def test_classify_flags_life_threatening(client):
     assert j["urgency"] == "emergency"
 
 
+# Everyday complaints, none of them in the training examples word for word.
+MILD = [
+    "im having a headache", "my head is aching", "i have a cold", "slight fever", "tummy ache",
+    "আমার মাথা ধরেছে", "ঠান্ডা লেগেছে", "জ্বর জ্বর লাগছে", "পেটে একটু ব্যথা", "গলা খুসখুস আর কাশি",
+    "amar matha dhoreche", "thanda legeche", "jor jor lagche", "pete ektu betha", "gola khushkhush ar kashi",
+]
+
+
+def shown(j):
+    """What the web app shows: a guess only at 55% sure and 20 points ahead of the runner-up."""
+    return j["confidence"] >= 0.55 and j["lead"] >= 0.2
+
+
+@pytest.mark.parametrize("text", MILD)
+def test_everyday_complaints_never_look_like_emergencies(client, text):
+    j = client.post("/classify", json={"text": text}).json()
+    if shown(j):
+        assert j["type"] == "other", j
+        assert j["urgency"] != "emergency", j
+    # the "may be life-threatening" note also shows for a torn type at 80% emergency
+    assert not (j["urgency"] == "emergency" and j["urgency_confidence"] >= 0.8), j
+
+
+def test_most_everyday_complaints_are_not_called_emergencies(client):
+    called = [t for t in MILD if client.post("/classify", json={"text": t}).json()["urgency"] == "emergency"]
+    assert len(called) <= 2, called  # safety first: when torn, the urgency leans towards emergency
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("sudden worst headache of my life and now vomiting", "stroke"),
+        ("headache with face drooping and slurred speech", "stroke"),
+        ("baby has very high fever and fits", "child"),
+    ],
+)
+def test_danger_words_still_win(client, text, expected):
+    j = client.post("/classify", json={"text": text}).json()
+    assert j["type"] == expected, j
+
+
+def test_no_true_emergency_called_routine():
+    from obhoy_ai.store import load_or_train
+
+    assert load_or_train()["metrics"]["classifier"]["emergencies_called_routine_or_general"] == 0
+
+
+def test_answer_has_lead_and_urgency_chance(client):
+    j = client.post("/classify", json={"text": "my father has chest pain and is sweating"}).json()
+    assert 0 <= j["lead"] <= j["confidence"]
+    assert 0 <= j["urgency_confidence"] <= 1
+
+
 def test_classify_rejects_empty(client):
     assert client.post("/classify", json={"text": ""}).status_code == 422
     assert client.post("/classify", json={}).status_code == 422

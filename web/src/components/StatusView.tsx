@@ -7,6 +7,7 @@ import dynamic from 'next/dynamic';
 import { ambulancePosition } from '@/lib/geo';
 import { clock, countdown, km, minutes, money, num, pct } from '@/lib/format';
 import type { AmbulanceView, FamilyRequest, FamilyView, HospitalBrief, TimelineEvent } from '@/lib/types';
+import { aiUrgencyIsSure } from '@/lib/ai-confidence';
 import { Call999, DemoBanner, Icon, TopBar, useLang, useMissingText, useMounted, useNow, useT } from './ui';
 import { useLive, type RealtimeConfig } from './useLive';
 import type { MapPoint } from './MapView';
@@ -279,7 +280,7 @@ export default function StatusView({ initial, realtime }: { initial: FamilyView;
                 })}{' '}
                 {e.ai.source === 'rules' ? t('status.ai.rules') : null}
               </p>
-              <p>{t('status.ai.urgency', { urgency: t(`urgency.${e.ai.urgency}`) })}</p>
+              {aiUrgencyIsSure(e.ai) ? <p>{t('status.ai.urgency', { urgency: t(`urgency.${e.ai.urgency}`) })}</p> : null}
               <p style={{ fontWeight: 700 }}>{e.ai.suggested_type === e.type ? t('status.ai.followed') : t('status.ai.overridden', { type: t(`type.${e.type}`) })}</p>
             </>
           ) : (

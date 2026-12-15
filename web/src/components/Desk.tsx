@@ -8,6 +8,7 @@ import { BLOOD_GROUPS, EMERGENCY_TYPES, EQUIPMENT, SPECIALTIES, UNITS, type Unit
 import { ambulancePosition } from '@/lib/geo';
 import { clock, countdown, km, minutes, num, pct, phoneGroups } from '@/lib/format';
 import type { DeskItem, DeskView, Hospital } from '@/lib/types';
+import { aiIsSure } from '@/lib/ai-confidence';
 import { DemoBanner, Icon, TopBar, useLang, useMissingText, useNow, useT } from './ui';
 import { useLive, type RealtimeConfig } from './useLive';
 
@@ -147,7 +148,9 @@ function RequestFacts({ item }: { item: DeskItem }) {
       {e.ai ? (
         <p className="small">
           <span className="chip chip--ai">AI</span>{' '}
-          {t('triage.ai', { type: t(`type.${e.ai.suggested_type}`), urgency: t(`urgency.${e.ai.urgency}`), pct: pct(lang, e.ai.confidence) })}
+          {aiIsSure(e.ai)
+            ? t('triage.ai', { type: t(`type.${e.ai.suggested_type}`), urgency: t(`urgency.${e.ai.urgency}`), pct: pct(lang, e.ai.confidence) })
+            : t('triage.aiUnsure')}
         </p>
       ) : null}
       {yes.length ? (

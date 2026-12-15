@@ -37,6 +37,8 @@ export async function classifyText(text: string, fetchImpl?: typeof fetch): Prom
       suggested_type: j.type,
       urgency: j.urgency,
       confidence: Math.round(j.confidence * 100) / 100,
+      ...(isProb(j.lead) ? { lead: Math.round(j.lead * 100) / 100 } : {}),
+      ...(isProb(j.urgency_confidence) ? { urgency_confidence: Math.round(j.urgency_confidence * 100) / 100 } : {}),
       reasons,
       source: 'ai',
       model: typeof j.model === 'string' ? j.model.slice(0, 80) : 'obhoy-classifier',

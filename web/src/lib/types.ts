@@ -58,6 +58,10 @@ export interface Classification {
   suggested_type: EmergencyType;
   urgency: Urgency;
   confidence: number;
+  /** How far the suggested type is ahead of the runner-up (AI only). */
+  lead?: number;
+  /** The chance the AI gave the urgency it chose (AI only). */
+  urgency_confidence?: number;
   reasons: string[];
   source: 'ai' | 'rules';
   model: string;

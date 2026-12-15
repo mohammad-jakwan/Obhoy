@@ -261,6 +261,7 @@
   "triage.lacks": "You lack: {items}",
   "triage.lacks.note": "No hospital nearby has everything; you were asked as one of the 3 closest.",
   "triage.ai": "AI from the family's words: {type}, {urgency} ({pct} sure)",
+  "triage.aiUnsure": "AI from the family's words: not sure",
   "triage.phone": "Family's number",
   "triage.accept": "Accept",
   "triage.doctor": "Doctor who accepts",

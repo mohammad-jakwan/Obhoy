@@ -103,3 +103,126 @@ banglish|G|baddar kache kon hospital 24 ghonta khola?
 banglish|G|dhakay ambulance kivabe dakbo?
 banglish|G|bangladesh e joruri number koto?
 banglish|G|dhakay ambulance er bhara koto?
+
+# Everyday complaints that are not emergencies, added 16 Dec 2026 so the model learns that most
+# headaches, colds and stomach aches are routine. WRITTEN BY AI (Claude). AWAITING DOCTOR REVIEW.
+en|R|I have a headache
+en|R|My head hurts a little
+en|R|Mild headache after working on the computer all day
+en|R|Eyes strained from too much phone use
+en|R|Cough and cold for three days
+en|R|Runny nose and sneezing
+en|R|Sore throat, no fever
+en|R|Mild fever, eating and drinking normally
+en|R|Slight fever and body ache, can walk around fine
+en|R|Stomach ache after eating outside food
+en|R|Gas and acidity after meals
+en|R|Mild stomach upset, loose motion once
+en|R|Constipation for two days
+en|R|Feeling tired lately
+en|R|Can't sleep well at night
+en|R|Small cut on my finger while cutting vegetables, bleeding stopped
+en|R|Minor scratch on the knee from falling off a cycle, walking fine
+en|R|Itchy rash on the arm
+en|R|Mosquito bites itching a lot
+en|R|Pimples on the face
+en|R|Toothache for a few days
+en|R|Mild ear pain
+en|R|Eyes are itchy and watery
+en|R|Muscle pain after exercise
+en|R|Old knee pain when climbing stairs
+en|R|Neck pain from sleeping wrong
+en|R|Mild back pain from sitting all day
+en|R|Dizzy for a moment when standing up quickly, fine now
+en|R|Mouth ulcer, painful to eat spicy food
+en|R|Dry skin and cracked heels
+en|R|Hair falling a lot
+en|R|Feeling a bit nauseous after a long bus ride
+en|R|Allergy, sneezing in the morning
+en|R|Hiccups that won't stop for ten minutes
+en|R|Period cramps, the usual pain
+en|R|Hoarse voice after shouting at a match
+en|R|Bloated stomach after dinner
+en|R|Cold sore on the lip
+en|R|Leg cramp at night, gone now
+en|R|Blocked nose from a cold
+bn|R|আমার মাথা ব্যথা করছে
+bn|R|মাথা একটু ব্যথা করছে
+bn|R|সারাদিন কম্পিউটারে কাজ করে হালকা মাথা ব্যথা
+bn|R|বেশি ফোন দেখে চোখে চাপ লাগছে
+bn|R|তিন দিন ধরে সর্দি কাশি
+bn|R|নাক দিয়ে পানি পড়ছে আর হাঁচি
+bn|R|গলা ব্যথা, জ্বর নেই
+bn|R|হালকা জ্বর, খাওয়াদাওয়া স্বাভাবিক
+bn|R|অল্প জ্বর আর গা ব্যথা, ঠিকমতো হাঁটাচলা করতে পারছি
+bn|R|বাইরের খাবার খেয়ে পেট ব্যথা
+bn|R|খাওয়ার পর গ্যাস আর অ্যাসিডিটি
+bn|R|পেট একটু খারাপ, একবার পাতলা পায়খানা
+bn|R|দুই দিন ধরে কোষ্ঠকাঠিন্য
+bn|R|কিছুদিন ধরে ক্লান্ত লাগছে
+bn|R|রাতে ভালো ঘুম হচ্ছে না
+bn|R|সবজি কাটতে গিয়ে আঙুলে ছোট কাটা, রক্ত বন্ধ হয়ে গেছে
+bn|R|সাইকেল থেকে পড়ে হাঁটুতে হালকা ছড়ে গেছে, হাঁটতে পারছি
+bn|R|হাতে চুলকানি আর র‍্যাশ
+bn|R|মশার কামড়ে খুব চুলকাচ্ছে
+bn|R|মুখে ব্রণ
+bn|R|কয়েক দিন ধরে দাঁত ব্যথা
+bn|R|কানে হালকা ব্যথা
+bn|R|চোখ চুলকাচ্ছে আর পানি পড়ছে
+bn|R|ব্যায়ামের পর পেশিতে ব্যথা
+bn|R|সিঁড়ি ভাঙতে গেলে পুরনো হাঁটু ব্যথা
+bn|R|বাঁকা হয়ে ঘুমিয়ে ঘাড় ব্যথা
+bn|R|সারাদিন বসে থেকে হালকা কোমর ব্যথা
+bn|R|হঠাৎ উঠে দাঁড়ালে একটু মাথা ঘোরে, এখন ঠিক আছি
+bn|R|মুখে ঘা, ঝাল খেলে ব্যথা করে
+bn|R|ত্বক শুষ্ক আর গোড়ালি ফাটা
+bn|R|অনেক চুল পড়ছে
+bn|R|লম্বা বাস জার্নির পর একটু বমি বমি লাগছে
+bn|R|অ্যালার্জি, সকালে হাঁচি হয়
+bn|R|দশ মিনিট ধরে হেঁচকি থামছে না
+bn|R|পিরিয়ডের সময়ের স্বাভাবিক পেট ব্যথা
+bn|R|খেলা দেখতে গিয়ে চিৎকার করে গলা বসে গেছে
+bn|R|রাতের খাবারের পর পেট ফাঁপা
+bn|R|ঠোঁটে জ্বরঠোসা
+bn|R|রাতে পায়ে টান ধরেছিল, এখন ঠিক
+bn|R|সর্দির জন্য নাক বন্ধ
+banglish|R|amar matha betha korche
+banglish|R|matha ektu betha korche
+banglish|R|shara din computer e kaj kore halka matha betha
+banglish|R|beshi phone dekhe chokhe chap lagche
+banglish|R|3 din dhore shordi kashi
+banglish|R|nak diye pani porche ar hachi
+banglish|R|gola betha, jor nai
+banglish|R|halka jor, khawa dawa normal
+banglish|R|olpo jor ar ga betha, thikmoto hatachola korte parchi
+banglish|R|bairer khabar kheye pet betha
+banglish|R|khawar por gas ar acidity
+banglish|R|pet ektu kharap, ekbar patla paykhana
+banglish|R|2 din dhore kosthokathinno
+banglish|R|kichudin dhore klanto lagche
+banglish|R|rate bhalo ghum hocche na
+banglish|R|shobji katte giye angule choto kata, rokto bondho hoye geche
+banglish|R|cycle theke pore hatute halka chhore geche, hatte parchi
+banglish|R|hate chulkani ar rash
+banglish|R|moshar kamore khub chulkacche
+banglish|R|mukhe bron
+banglish|R|koyek din dhore dat betha
+banglish|R|kane halka betha
+banglish|R|chokh chulkacche ar pani porche
+banglish|R|exercise er por peshite betha
+banglish|R|shiri bhangte gele purono hatu betha
+banglish|R|baka hoye ghumiye ghar betha
+banglish|R|shara din boshe theke halka komor betha
+banglish|R|hothat uthe dariale ektu matha ghore, ekhon thik achi
+banglish|R|mukhe gha, jhal khele betha kore
+banglish|R|skin shukno ar gorali fata
+banglish|R|onek chul porche
+banglish|R|lomba bus journey r por ektu bomi bomi lagche
+banglish|R|allergy, shokale hachi hoy
+banglish|R|10 minute dhore hechki thamche na
+banglish|R|period er shomoyer normal pet betha
+banglish|R|khela dekhte giye chitkar kore gola boshe geche
+banglish|R|rater khabar er por pet fapa
+banglish|R|thote jorthosa
+banglish|R|rate paye tan dhorechilo, ekhon thik
+banglish|R|shordir jonno nak bondho
