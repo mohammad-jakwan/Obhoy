@@ -2,7 +2,7 @@
 // hospitals (medical check, Suitability Score, bed chances from the AI or
 // Obhoy's estimate), and save the case; the database then sends the nearest
 // free ambulance for a red case and asks round 1.
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import {
   DANGER_QUESTIONS,
   assessDanger,
@@ -16,6 +16,7 @@ import { haversineKm } from './geo';
 import { isFamilyPhone, normalisePhone } from './phone';
 import { buildPlan } from './plan';
 import { rpc } from './db';
+import { secretKey } from './supabase-keys';
 import { broadcast, topic } from './realtime';
 import type { Area, Classification, District, Hospital } from './types';
 
@@ -23,6 +24,19 @@ const ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789';
 export function newCode(): string {
   const bytes = randomBytes(12);
   return [...bytes].map((b) => ALPHABET[b % ALPHABET.length]).join('');
+}
+
+/**
+ * A one-way key for the sender, so the database can limit how many reports one
+ * sender makes (30 in 10 minutes, off in demo mode). It is a salted hash of
+ * the address the request came from, never the address itself, and is kept
+ * for one day. Vercel sets x-forwarded-for itself. Offline mode has no limit.
+ */
+export function senderKey(headers: Headers): string | null {
+  if (process.env.OBHOY_MODE === 'offline') return null;
+  const ip = (headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || (headers.get('x-real-ip') ?? '').trim();
+  if (!ip) return null;
+  return createHash('sha256').update(`obhoy-sender:${secretKey() ?? ''}:${ip}`).digest('hex');
 }
 
 export type CreateResult = { ok: true; code: string } | { ok: false; status: number; error: string };
@@ -44,7 +58,7 @@ function cleanAi(x: unknown): Classification | null {
   };
 }
 
-export async function createEmergency(input: unknown): Promise<CreateResult> {
+export async function createEmergency(input: unknown, client: string | null = null): Promise<CreateResult> {
   const b = (input ?? {}) as Record<string, unknown>;
   const lang = b.lang === 'en' ? 'en' : b.lang === 'bn' ? 'bn' : null;
   if (!lang) return { ok: false, status: 400, error: 'lang' };
@@ -115,7 +129,9 @@ export async function createEmergency(input: unknown): Promise<CreateResult> {
     skipped: plan.skipped,
     nearest_er: plan.nearestEr,
     t_max: plan.tMax,
+    ...(client ? { client } : {}),
   });
+  if (!res.ok && (res as { error?: string }).error === 'too_many') return { ok: false, status: 429, error: 'too_many' };
   if (!res.ok) return { ok: false, status: 500, error: 'save' };
   await broadcast([topic.emergency(code), topic.radar(), ...(res.asked ?? []).map((h) => topic.hospital(h))]);
   return { ok: true, code };

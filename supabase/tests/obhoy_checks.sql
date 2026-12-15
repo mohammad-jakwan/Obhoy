@@ -282,7 +282,9 @@ begin
   v_e := pg_temp.em(v_code);
   perform pg_temp.check('accepted', v_e.status = 'accepted' and v_e.accepted_hospital_id = 'nilachal'
     and v_e.doctor_name = 'Dr Farhana Islam');
-  perform pg_temp.check('hold_30_min', v_e.hold_until = now() + interval '30 minutes');
+  -- At least 30 minutes, and never shorter than the ambulance's trip plus 15 minutes (review fix 2).
+  perform pg_temp.check('hold_30_min_or_trip', v_e.hold_until = greatest(now() + interval '30 minutes',
+    (select (trip->>'arrive_at')::timestamptz + interval '15 minutes' from ambulances where id = v_e.ambulance_id)));
   perform pg_temp.check('others_withdrawn',
     (select count(*) from requests where emergency_id = v_e.id and status = 'withdrawn') = 2);
   perform pg_temp.check('bed_taken',
@@ -610,6 +612,104 @@ begin
   perform pg_temp.check('ambulance', v_view->'ambulance'->>'driver_name' = 'Rafiq Uddin');
   perform pg_temp.check('other_ambulances', jsonb_array_length(v_view->'other_ambulances') between 1 and 3);
   perform pg_temp.check('unknown_code', api_family_view('{"code": "nosuchcode1"}'::jsonb)->>'error' = 'not_found');
+end $$;
+
+-- check: review_1_no_phantom_bed_after_hold
+-- A hospital that accepts with no free bed in that unit must not gain a bed when the hold runs out.
+do $$
+declare v_code text; v_free int;
+begin
+  perform pg_temp.reset();
+  update hospital_units set free_beds = 0 where hospital_id = 'nilachal' and unit = 'emergency';
+  v_code := pg_temp.new_case('badda', array['nilachal'], false, 'partial', 'emergency');
+  perform api_desk_accept(jsonb_build_object('hospital_id', 'nilachal',
+            'request_id', pg_temp.req(v_code, 'nilachal'), 'doctor_name', 'Dr Rahman'));
+  perform pg_temp.at(60 * 60 * 3);
+  perform api_family_view(jsonb_build_object('code', v_code));
+  perform pg_temp.check('status_hold_expired', (pg_temp.em(v_code)).status = 'hold_expired', (pg_temp.em(v_code)).status);
+  select free_beds into v_free from hospital_units where hospital_id = 'nilachal' and unit = 'emergency';
+  perform pg_temp.check('still_zero_free_beds', v_free = 0, v_free::text);
+end $$;
+
+-- check: review_2_hold_lasts_until_the_ambulance_arrives
+-- A red case far from the accepting hospital: the bed hold must not run out while the ambulance is still driving there.
+do $$
+declare v_code text; v_e emergencies; v_arrive timestamptz;
+begin
+  perform pg_temp.reset();
+  v_code := pg_temp.new_case('aftabnagar', array['bhawal'], true);
+  perform api_desk_accept(jsonb_build_object('hospital_id', 'bhawal',
+            'request_id', pg_temp.req(v_code, 'bhawal'), 'doctor_name', 'Dr Karim'));
+  v_e := pg_temp.em(v_code);
+  select (trip->>'arrive_at')::timestamptz into v_arrive from ambulances where id = v_e.ambulance_id;
+  perform pg_temp.check('trip_has_arrival', v_arrive is not null);
+  perform pg_temp.check('hold_covers_trip', v_e.hold_until >= v_arrive,
+    format('hold %s, ambulance arrives %s', v_e.hold_until, v_arrive));
+end $$;
+
+-- check: review_3_second_ambulance_request_keeps_the_first
+-- Asking again (no ambulance chosen) must not swap away the ambulance already coming.
+do $$
+declare v_code text; v_first text; v_res jsonb; v_now_amb text;
+begin
+  perform pg_temp.reset();
+  v_code := pg_temp.new_case('aftabnagar', array['nilachal'], true);
+  select a.code into v_first from ambulances a join emergencies e on e.ambulance_id = a.id where e.code = v_code;
+  v_res := api_request_ambulance(jsonb_build_object('code', v_code));
+  select a.code into v_now_amb from ambulances a join emergencies e on e.ambulance_id = a.id where e.code = v_code;
+  perform pg_temp.check('same_ambulance', v_now_amb = v_first, format('%s -> %s (%s)', v_first, v_now_amb, v_res));
+  perform pg_temp.check('first_still_busy',
+    (select busy_until > obhoy_now() and emergency_id is not null from ambulances where code = v_first));
+end $$;
+
+-- check: review_4_old_numbers_wiped_without_radar
+-- The privacy page promises numbers go after 30 days; that must not depend on someone opening Radar.
+do $$
+declare v_code text;
+begin
+  perform pg_temp.reset();
+  v_code := pg_temp.new_case('badda', array['nilachal'], false);
+  update emergencies set created_at = now() - interval '31 days', phone = '01712345678' where code = v_code;
+  perform pg_temp.new_case('badda', array['nilachal'], false);
+  perform pg_temp.check('old_number_gone', (pg_temp.em(v_code)).phone is null, (pg_temp.em(v_code)).phone);
+end $$;
+
+-- check: review_5_report_flood_is_limited
+-- One sender (same phone) cannot open case after case; real numbers only, the made-up 0100 demo range is exempt.
+do $$
+declare v_res jsonb; v_i int; v_refused int := 0;
+begin
+  perform pg_temp.reset();
+  for v_i in 1..6 loop
+    v_res := api_create_emergency(jsonb_build_object(
+      'lang', 'en', 'type', 'maternal', 'danger', '{}'::jsonb, 'red', true, 'bleeding', false,
+      'area_id', 'badda', 'phone', '01712345678', 'consent', true, 'match', 'full',
+      'plan', '[{"hospital_id":"nilachal","unit":"maternity"}]'::jsonb));
+    if (v_res->>'ok')::boolean is not true then v_refused := v_refused + 1; end if;
+  end loop;
+  perform pg_temp.check('some_refused', v_refused > 0, v_refused::text);
+  perform pg_temp.check('ambulances_left', exists (select 1 from ambulances where busy_until is null));
+end $$;
+
+
+-- check: review_5b_sender_limit_off_in_demo_mode
+-- Real use: one sender can't make more than 30 reports in 10 minutes. Demo mode (everyone on the venue Wi-Fi) has no sender limit.
+do $$
+declare v_res jsonb; v_i int; v_refused int;
+begin
+  perform pg_temp.reset();
+  foreach v_res in array array['{"on": false}', '{"on": true}']::jsonb[] loop
+    perform api_set_demo_mode(v_res);
+    v_refused := 0;
+    for v_i in 1..32 loop
+      if (api_create_emergency(jsonb_build_object('lang', 'en', 'type', 'maternal', 'red', false, 'area_id', 'badda',
+            'phone', '01009' || lpad(v_i::text, 6, '0'), 'consent', true, 'match', 'none',
+            'client', repeat(case when (v_res->>'on')::boolean then 'b' else 'a' end, 64)))->>'ok')::boolean is not true then
+        v_refused := v_refused + 1;
+      end if;
+    end loop;
+    perform pg_temp.check('refused_when_demo_' || (v_res->>'on'), v_refused = case when (v_res->>'on')::boolean then 0 else 2 end, v_refused::text);
+  end loop;
 end $$;
 
 rollback;

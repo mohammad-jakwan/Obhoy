@@ -207,6 +207,11 @@ export default function HelpReport({ areas, districts, offline }: { areas: Area[
     try {
       const r = await fetch('/api/help/emergencies', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       const j = (await r.json()) as { code?: string };
+      if (r.status === 429) {
+        setError(t('help.tooMany'));
+        setSending(false);
+        return;
+      }
       if (!r.ok || !j.code) throw new Error('send failed');
       try {
         localStorage.setItem('obhoy.phone', normalisePhone(phone));

@@ -13,7 +13,13 @@ export function json(data: unknown, status = 200) {
 }
 
 export function failure(err: unknown) {
-  if (err instanceof DbError) return json({ ok: false, error: 'database', message: err.message }, err.status === 400 ? 400 : 503);
+  if (err instanceof DbError) {
+    // Only the app's own "bad_input: ..." messages go to the browser; raw
+    // database errors stay in the server log.
+    if (!err.message.startsWith('bad_input:')) console.error(err);
+    const message = err.message.startsWith('bad_input:') ? err.message : undefined;
+    return json({ ok: false, error: 'database', ...(message ? { message } : {}) }, err.status === 400 ? 400 : 503);
+  }
   console.error(err);
   return json({ ok: false, error: 'server' }, 500);
 }
