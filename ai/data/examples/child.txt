@@ -1,0 +1,105 @@
+# Obhoy classifier examples: child (sick child).
+# WRITTEN BY AI (Claude, for team ROsquared) on 15 Dec 2026. AWAITING DOCTOR REVIEW. Not real patients.
+# Columns: language (en, bn, banglish) | urgency (E=emergency, U=urgent, R=routine, G=general) | text
+en|E|My baby has a very high fever and is having a fit
+en|E|Two month old is breathing very fast and the chest is pulling in
+en|E|My child is unconscious after vomiting all day
+en|E|Baby is not feeding at all and is very sleepy, hard to wake
+en|E|Child has diarrhoea and vomiting, eyes sunken, not passing urine
+en|E|Newborn turned blue while feeding
+en|E|My son swallowed a coin and is choking
+en|E|One year old with fever, cold hands and feet, very weak pulse
+en|E|Baby's whole body is yellow and he won't wake up to feed
+en|E|Five year old girl struggling to breathe, lips look bluish
+en|E|Toddler fell into a pond and was pulled out, coughing and drowsy
+en|E|My daughter has fits again and again with high fever
+en|E|Newborn has a very high temperature and is not crying
+en|E|Child is vomiting everything, even water, and is listless
+en|E|Infant breathing with grunting sounds
+en|E|Baby born early at home, very small and cold
+en|U|My child has had fever for three days, now very weak
+en|U|Baby has diarrhoea six times today but still drinking
+en|U|Three year old with cough and fast breathing at night
+en|U|Newborn looks yellow on the face and chest
+en|U|Child has ear pain and fever, crying a lot
+en|U|My son has a rash with fever
+en|U|Baby vomited twice and has a mild fever, feeding less
+en|U|Toddler has been coughing hard, sounds like barking
+en|U|Child has blood in stool and stomach pain
+en|U|Six month old has a high fever since last night
+en|U|My daughter's tonsils are swollen, she can't swallow
+en|R|My child has a runny nose and mild cough for two days
+en|R|Baby has a little nappy rash
+en|R|Child is eating less than usual but playing normally
+en|G|When should a baby get the measles vaccine?
+en|G|How much water should I give a child with diarrhoea?
+en|G|What is the normal temperature for a baby?
+en|G|How do I make oral saline for a child?
+bn|E|বাচ্চার অনেক জ্বর, খিঁচুনি হচ্ছে
+bn|E|দুই মাসের বাচ্চা খুব দ্রুত শ্বাস নিচ্ছে, বুক ভেতরে দেবে যাচ্ছে
+bn|E|সারাদিন বমির পর আমার শিশু অজ্ঞান হয়ে গেছে
+bn|E|বাচ্চা একদম দুধ খাচ্ছে না, খুব ঘুমঘুম, জাগানো যাচ্ছে না
+bn|E|শিশুর পাতলা পায়খানা আর বমি, চোখ বসে গেছে, প্রস্রাব হচ্ছে না
+bn|E|দুধ খাওয়ানোর সময় নবজাতক নীল হয়ে গেছে
+bn|E|ছেলে কয়েন গিলে ফেলেছে, দম আটকে যাচ্ছে
+bn|E|এক বছরের বাচ্চার জ্বর, হাত-পা ঠান্ডা, নাড়ি খুব দুর্বল
+bn|E|বাচ্চার সারা শরীর হলুদ, খাওয়ার জন্যও জাগছে না
+bn|E|পাঁচ বছরের মেয়ে শ্বাস নিতে পারছে না, ঠোঁট নীলচে
+bn|E|ছোট বাচ্চা পুকুরে পড়ে গিয়েছিল, তুলেছি, কাশছে আর ঝিমাচ্ছে
+bn|E|জ্বরের সাথে মেয়ের বারবার খিঁচুনি হচ্ছে
+bn|E|নবজাতকের অনেক জ্বর, কাঁদছেও না
+bn|E|শিশু সব বমি করে দিচ্ছে, পানিও না, নিস্তেজ হয়ে আছে
+bn|E|ছোট্ট বাচ্চা ঘোঁৎ ঘোঁৎ শব্দ করে শ্বাস নিচ্ছে
+bn|E|বাড়িতে সময়ের আগে বাচ্চা জন্ম নিয়েছে, খুব ছোট আর ঠান্ডা
+bn|U|তিন দিন ধরে বাচ্চার জ্বর, এখন খুব দুর্বল
+bn|U|আজ বাচ্চার ছয়বার পাতলা পায়খানা, তবে খাচ্ছে
+bn|U|তিন বছরের বাচ্চার কাশি, রাতে দ্রুত শ্বাস
+bn|U|নবজাতকের মুখ আর বুক হলুদ দেখাচ্ছে
+bn|U|বাচ্চার কানে ব্যথা আর জ্বর, খুব কাঁদছে
+bn|U|ছেলের জ্বরের সাথে গায়ে র‍্যাশ
+bn|U|বাচ্চা দুবার বমি করেছে, হালকা জ্বর, কম খাচ্ছে
+bn|U|ছোট বাচ্চার জোরে কাশি, ঘেউ ঘেউ শব্দের মতো
+bn|U|বাচ্চার পায়খানায় রক্ত, পেটে ব্যথা
+bn|U|ছয় মাসের বাচ্চার কাল রাত থেকে অনেক জ্বর
+bn|U|মেয়ের টনসিল ফুলে গেছে, গিলতে পারছে না
+bn|R|দুই দিন ধরে বাচ্চার নাক দিয়ে পানি আর হালকা কাশি
+bn|R|বাচ্চার ডায়াপারের জায়গায় একটু র‍্যাশ
+bn|R|বাচ্চা অন্য দিনের চেয়ে কম খাচ্ছে, তবে খেলছে
+bn|G|বাচ্চাকে হামের টিকা কখন দিতে হয়?
+bn|G|ডায়রিয়া হলে বাচ্চাকে কতটুকু পানি দেব?
+bn|G|শিশুর স্বাভাবিক তাপমাত্রা কত?
+bn|G|বাচ্চার জন্য খাবার স্যালাইন কীভাবে বানাব?
+banglish|E|bacchar onek jor, khichuni hocche
+banglish|E|2 masher baccha khub druto shash nicche, buk vitore debe jacche
+banglish|E|sharadin bomir por amar baccha oggan hoye gese
+banglish|E|baccha ekdom dudh khacche na, khub ghum ghum, jagano jacche na
+banglish|E|baccha r patla paikhana ar bomi, chokh bose gese, proshrab hocche na
+banglish|E|dudh khawanor shomoy nobojatok nil hoye gese
+banglish|E|chele coin gile felse, dom atke jacche
+banglish|E|1 bochorer bacchar jor, hat pa thanda, nari khub durbol
+banglish|E|bacchar shara shorir holud, khawar jonno o jagche na
+banglish|E|5 bochorer meye shash nite parche na, thot nilche
+banglish|E|choto baccha pukure pore giyechilo, tulsi, kashche ar jhimacche
+banglish|E|jorer sathe meyer barbar khichuni hocche
+banglish|E|nobojatoker onek jor, kandche o na
+banglish|E|baccha shob bomi kore dicche, pani o na, nistej
+banglish|E|choto baccha ghot ghot shobdo kore shash nicche
+banglish|E|basay shomoyer age baccha hoise, khub choto ar thanda
+banglish|U|3 din dhore bacchar jor, ekhon khub durbol
+banglish|U|aj bacchar 6 bar patla paikhana, tobe khacche
+banglish|U|3 bochorer bacchar kashi, rate druto shash
+banglish|U|nobojatoker mukh ar buk holud dekhacche
+banglish|U|bacchar kane betha ar jor, khub kandche
+banglish|U|cheler jorer sathe gaye rash
+banglish|U|baccha 2 bar bomi korse, halka jor, kom khacche
+banglish|U|choto bacchar jore kashi, gheu gheu shobder moto
+banglish|U|bacchar paikhanay rokto, pete betha
+banglish|U|6 masher bacchar kal rat theke onek jor
+banglish|U|meyer tonsil fule gese, gilte parche na
+banglish|R|2 din dhore bacchar nak diye pani ar halka kashi
+banglish|R|bacchar diaper er jaygay ektu rash
+banglish|R|baccha onno diner cheye kom khacche, tobe khelche
+banglish|G|bacchake hamer tika kokhon dite hoy?
+banglish|G|diarrhoea hole bacchake kotokhani pani dibo?
+banglish|G|shishur shabhabik temperature koto?
+banglish|G|bacchar jonno khabar saline kivabe banabo?

@@ -1,0 +1,105 @@
+# Obhoy classifier examples: injury (accident or injury).
+# WRITTEN BY AI (Claude, for team ROsquared) on 15 Dec 2026. AWAITING DOCTOR REVIEW. Not real patients.
+# Columns: language (en, bn, banglish) | urgency (E=emergency, U=urgent, R=routine, G=general) | text
+en|E|Road accident, a man is bleeding heavily from the head
+en|E|My brother fell from the roof and is not responding
+en|E|Bus hit a rickshaw, the passenger's leg is broken and bleeding
+en|E|Motorbike crash, he is unconscious and blood from the ear
+en|E|Construction worker fell from the fourth floor
+en|E|Stabbed in the stomach, bleeding a lot
+en|E|CNG accident, chest injury and he can't breathe properly
+en|E|Hit by a truck, can't move his legs
+en|E|Deep cut on the arm from glass, blood spurting
+en|E|Fell down the stairs, hit her head, now confused and vomiting
+en|E|Car crash on the highway, two people trapped and bleeding
+en|E|A wall collapsed on a worker, crushed legs
+en|E|Bike accident, his thigh bone is sticking out
+en|E|Fell from a tree, neck pain and cannot feel his hands
+en|E|Machine cut his hand at the factory, heavy bleeding
+en|E|He was beaten with sticks, head injury and drowsy
+en|U|Fell off the bicycle, wrist is swollen and very painful, maybe broken
+en|U|Twisted ankle badly, cannot put weight on it
+en|U|Small accident on the road, cut on the forehead needs stitches
+en|U|Hit his head on the door, has a bump and mild headache
+en|U|Fell on the stairs, shoulder dislocated
+en|U|Cut finger with a kitchen knife, bleeding stopped but deep
+en|U|Rickshaw overturned, knee is swollen and he is limping
+en|U|Bumped into a pole on the bike, ribs hurt when breathing deeply
+en|U|Football injury, the knee is swollen and painful
+en|U|Old man slipped in the bathroom and hip is painful, cannot walk
+en|U|Nail went through his foot
+en|R|Small scrape on the elbow from falling, cleaned it
+en|R|Mild sprain from playing, can still walk
+en|R|Bruise on the leg after bumping the table
+en|G|What is the first aid for a broken bone?
+en|G|How do I stop bleeding from a cut?
+en|G|Should we move a person after a road accident?
+en|G|Which hospital has a trauma centre near Jatrabari?
+bn|E|সড়ক দুর্ঘটনা, মাথা থেকে প্রচুর রক্ত পড়ছে
+bn|E|ভাই ছাদ থেকে পড়ে গেছে, সাড়া দিচ্ছে না
+bn|E|বাস রিকশাকে ধাক্কা দিয়েছে, যাত্রীর পা ভেঙে রক্ত পড়ছে
+bn|E|মোটরসাইকেল এক্সিডেন্ট, অজ্ঞান, কান দিয়ে রক্ত
+bn|E|নির্মাণ শ্রমিক চারতলা থেকে পড়ে গেছে
+bn|E|পেটে ছুরি মেরেছে, অনেক রক্ত যাচ্ছে
+bn|E|সিএনজি দুর্ঘটনা, বুকে আঘাত, ঠিকমতো শ্বাস নিতে পারছে না
+bn|E|ট্রাকের ধাক্কা, পা নাড়াতে পারছে না
+bn|E|কাচে হাত কেটে গেছে, ফিনকি দিয়ে রক্ত বের হচ্ছে
+bn|E|সিঁড়ি থেকে পড়ে মাথায় আঘাত, এখন এলোমেলো কথা বলছে আর বমি করছে
+bn|E|হাইওয়েতে গাড়ি দুর্ঘটনা, দুজন আটকে আছে, রক্ত ঝরছে
+bn|E|দেয়াল ধসে শ্রমিকের পা চাপা পড়েছে
+bn|E|বাইক এক্সিডেন্টে উরুর হাড় বেরিয়ে গেছে
+bn|E|গাছ থেকে পড়ে ঘাড়ে ব্যথা, হাতে কোনো অনুভূতি নেই
+bn|E|কারখানার মেশিনে হাত কেটে গেছে, অনেক রক্ত
+bn|E|লাঠি দিয়ে মেরেছে, মাথায় আঘাত, ঝিমাচ্ছে
+bn|U|সাইকেল থেকে পড়ে কবজি ফুলে গেছে, খুব ব্যথা, মনে হয় ভেঙেছে
+bn|U|পা মচকে গেছে, পায়ে ভর দিতে পারছে না
+bn|U|রাস্তায় ছোট দুর্ঘটনা, কপাল কেটে গেছে, সেলাই লাগবে
+bn|U|দরজায় মাথা ঠুকে গেছে, ফুলে উঠেছে আর হালকা মাথাব্যথা
+bn|U|সিঁড়িতে পড়ে কাঁধ সরে গেছে
+bn|U|রান্নার ছুরিতে আঙুল কেটে গেছে, রক্ত থেমেছে কিন্তু গভীর
+bn|U|রিকশা উল্টে হাঁটু ফুলে গেছে, খুঁড়িয়ে হাঁটছে
+bn|U|বাইকে খুঁটির সাথে ধাক্কা, জোরে শ্বাস নিলে পাঁজরে ব্যথা
+bn|U|ফুটবল খেলতে গিয়ে হাঁটুতে চোট, ফুলে গেছে
+bn|U|বৃদ্ধ বাবা বাথরুমে পিছলে পড়েছেন, কোমরে ব্যথা, হাঁটতে পারছেন না
+bn|U|পায়ে পেরেক ঢুকে গেছে
+bn|R|পড়ে গিয়ে কনুই ছিলে গেছে, পরিষ্কার করেছি
+bn|R|খেলতে গিয়ে হালকা মচকে গেছে, হাঁটতে পারছে
+bn|R|টেবিলে ধাক্কা লেগে পায়ে কালশিটে পড়েছে
+bn|G|হাড় ভাঙলে প্রাথমিক চিকিৎসা কী?
+bn|G|কাটা জায়গার রক্ত কীভাবে বন্ধ করব?
+bn|G|সড়ক দুর্ঘটনার পর আহত মানুষকে কি নাড়ানো উচিত?
+bn|G|যাত্রাবাড়ীর কাছে কোন হাসপাতালে ট্রমা সেন্টার আছে?
+banglish|E|road accident, matha theke onek rokto porche
+banglish|E|bhai chad theke pore gese, sara dicche na
+banglish|E|bus rickshaw ke dhakka dise, jatrir pa venge rokto porche
+banglish|E|motorcycle accident, oggan, kan diye rokto
+banglish|E|construction worker 4 tola theke pore gese
+banglish|E|pete churi mereche, onek rokto jacche
+banglish|E|cng accident, buke chot, thik moto shash nite parche na
+banglish|E|truck er dhakka, pa nadate parche na
+banglish|E|kach e hat kete gese, rokto fhinki diye ber hocche
+banglish|E|shiri theke pore mathay aghat, ekhon elomelo kotha bolche ar bomi korche
+banglish|E|highway te gari accident, duijon atke ase, rokto jhorche
+banglish|E|deyal dhose sromiker pa chapa porse
+banglish|E|bike accident e urur har ber hoye gese
+banglish|E|gach theke pore ghare betha, hate kono onubhuti nai
+banglish|E|factory r machine e hat kete gese, onek rokto
+banglish|E|lathi diye mereche, mathay chot, jhimacche
+banglish|U|cycle theke pore kobji fule gese, khub betha, mone hoy bhengese
+banglish|U|pa mochke gese, pa e bhor dite parche na
+banglish|U|raste choto accident, kopal kete gese, selai lagbe
+banglish|U|dorjay matha thuke gese, fule uthse ar halka matha betha
+banglish|U|shirite pore kadh shore gese
+banglish|U|ranna r churite angul kete gese, rokto thamse kintu govir
+banglish|U|rickshaw ulte hatu fule gese, khuriye hatche
+banglish|U|bike e khutir sathe dhakka, jore shash nile pajore betha
+banglish|U|football khelte giye hatute chot, fule gese
+banglish|U|buro baba bathroom e pichle porsen, komore betha, hatte parchen na
+banglish|U|pa e perek dhuke gese
+banglish|R|pore giye konui chile gese, porishkar korsi
+banglish|R|khelte giye halka mochke gese, hatte parche
+banglish|R|table e dhakka lege pa e kalshite porse
+banglish|G|har bhangle first aid ki?
+banglish|G|kata jaygar rokto kivabe bondho korbo?
+banglish|G|road accident er por ahoto manush ke ki nadano uchit?
+banglish|G|jatrabarir kache kon hospital e trauma center ase?

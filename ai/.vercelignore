@@ -1,0 +1,9 @@
+# Not uploaded by `vercel deploy`. Vercel installs the packages and trains the
+# models itself (pyproject.toml), so local models and environments stay here.
+.venv
+models
+tests
+__pycache__
+.pytest_cache
+Dockerfile
+.dockerignore

@@ -1,0 +1,105 @@
+# Obhoy classifier examples: heart (chest pain).
+# WRITTEN BY AI (Claude, for team ROsquared) on 15 Dec 2026. AWAITING DOCTOR REVIEW. Not real patients.
+# Columns: language (en, bn, banglish) | urgency (E=emergency, U=urgent, R=routine, G=general) | text
+en|E|My father has severe chest pain and is sweating a lot
+en|E|Crushing pain in the chest spreading to the left arm
+en|E|Chest tightness for twenty minutes, he feels like vomiting
+en|E|He collapsed while walking and is not breathing
+en|E|My mother had a heart attack before, now chest pain again
+en|E|Sudden chest pain and shortness of breath, very scared
+en|E|Pain in the jaw and chest, cold sweat
+en|E|Heart is beating very fast and he fainted
+en|E|Chest pressure like an elephant sitting on it
+en|E|Old man clutching his chest and gasping
+en|E|Severe chest pain after climbing stairs, not going away with rest
+en|E|He has diabetes and now chest pain with dizziness
+en|E|Chest pain radiating to the back and arm, very pale
+en|E|My uncle's lips are blue and he has chest pain
+en|E|Heart patient, cannot breathe lying down, chest pain
+en|E|Chest pain with fainting at work
+en|E|Severe chest pain at night, he is sweating and vomiting
+en|U|Chest pain on and off since yesterday
+en|U|Palpitations and feeling uneasy for two hours
+en|U|Mild chest pain when walking fast, goes away with rest
+en|U|High blood pressure 190 over 110 and headache
+en|U|Swelling of both legs and breathless at night, heart patient
+en|U|Chest discomfort after a heavy meal, not sure if gas
+en|U|He forgot his heart medicine for three days and feels tight in the chest
+en|U|Irregular heartbeat noticed on the BP machine
+en|U|Breathless when climbing stairs, heart problem known
+en|U|Left arm feels heavy and some chest pain
+en|R|Need a heart check-up, family history of heart disease
+en|R|Mild chest pain only when pressing the chest wall
+en|R|Want to see a cardiologist for my cholesterol report
+en|G|What are the signs of a heart attack?
+en|G|Which aspirin should be kept at home for heart attack?
+en|G|How to do CPR?
+en|G|Which hospital has a cath lab in Dhaka?
+bn|E|বাবার বুকে প্রচণ্ড ব্যথা, খুব ঘামছেন
+bn|E|বুকে চাপ দেওয়া ব্যথা, বাম হাতে ছড়িয়ে যাচ্ছে
+bn|E|বিশ মিনিট ধরে বুক আঁটসাঁট লাগছে, বমি বমি ভাব
+bn|E|হাঁটতে হাঁটতে পড়ে গেছেন, শ্বাস নিচ্ছেন না
+bn|E|মায়ের আগে হার্ট অ্যাটাক হয়েছিল, আবার বুকে ব্যথা
+bn|E|হঠাৎ বুকে ব্যথা আর শ্বাসকষ্ট, খুব ভয় লাগছে
+bn|E|চোয়াল আর বুকে ব্যথা, ঠান্ডা ঘাম
+bn|E|বুক খুব জোরে ধড়ফড় করছে, অজ্ঞান হয়ে গেছেন
+bn|E|বুকে মনে হচ্ছে ভারী কিছু চেপে বসে আছে
+bn|E|বৃদ্ধ মানুষ বুক চেপে ধরে হাঁপাচ্ছেন
+bn|E|সিঁড়ি দিয়ে ওঠার পর বুকে তীব্র ব্যথা, বিশ্রামেও কমছে না
+bn|E|ডায়াবেটিস আছে, এখন বুকে ব্যথা আর মাথা ঘুরছে
+bn|E|বুক থেকে পিঠ আর হাতে ব্যথা ছড়াচ্ছে, মুখ ফ্যাকাশে
+bn|E|চাচার ঠোঁট নীল, বুকে ব্যথা
+bn|E|হার্টের রোগী, শুয়ে শ্বাস নিতে পারছেন না, বুকে ব্যথা
+bn|E|অফিসে বুকে ব্যথা হয়ে অজ্ঞান
+bn|E|রাতে বুকে প্রচণ্ড ব্যথা, ঘামছেন আর বমি করছেন
+bn|U|গতকাল থেকে মাঝে মাঝে বুকে ব্যথা
+bn|U|দুই ঘণ্টা ধরে বুক ধড়ফড় আর অস্থির লাগছে
+bn|U|জোরে হাঁটলে হালকা বুকে ব্যথা, বিশ্রাম নিলে কমে
+bn|U|প্রেশার ১৯০/১১০, মাথাব্যথা
+bn|U|হার্টের রোগী, দুই পা ফুলে গেছে আর রাতে শ্বাসকষ্ট
+bn|U|ভারী খাবারের পর বুকে অস্বস্তি, গ্যাস কিনা বুঝছি না
+bn|U|তিন দিন হার্টের ওষুধ খাননি, বুক আঁটসাঁট লাগছে
+bn|U|প্রেশার মেশিনে হার্টবিট অনিয়মিত দেখাচ্ছে
+bn|U|সিঁড়িতে উঠলে শ্বাসকষ্ট, হার্টের সমস্যা আছে
+bn|U|বাম হাত ভারী লাগছে আর একটু বুকে ব্যথা
+bn|R|হার্ট চেকআপ করাতে চাই, পরিবারে হৃদরোগ আছে
+bn|R|বুকের হাড়ে চাপ দিলে শুধু হালকা ব্যথা
+bn|R|কোলেস্টেরলের রিপোর্ট নিয়ে হৃদরোগ বিশেষজ্ঞ দেখাতে চাই
+bn|G|হার্ট অ্যাটাকের লক্ষণ কী কী?
+bn|G|হার্ট অ্যাটাকের জন্য বাড়িতে কোন অ্যাসপিরিন রাখা উচিত?
+bn|G|সিপিআর কীভাবে দিতে হয়?
+bn|G|ঢাকায় কোন হাসপাতালে ক্যাথ ল্যাব আছে?
+banglish|E|abbur buke procondo betha, khub ghamchen
+banglish|E|buke chap deya betha, bam hate choriye jacche
+banglish|E|20 minute dhore buk tight lagche, bomi bomi bhab
+banglish|E|hatte hatte pore gesen, shash nicchen na
+banglish|E|ammur age heart attack hoyechilo, abar buke betha
+banglish|E|hothat buke betha ar shashkoshto, khub bhoy lagche
+banglish|E|choyal ar buke betha, thanda gham
+banglish|E|buk khub jore dhorfor korche, oggan hoye gesen
+banglish|E|buke mone hocche bhari kichu chepe bose ase
+banglish|E|buro manush buk chepe dhore hapacchen
+banglish|E|shiri diye uthar por buke tibro betha, bishram eo komche na
+banglish|E|diabetes ase, ekhon buke betha ar matha ghurche
+banglish|E|buk theke pith ar hate betha chorache, mukh fakashe
+banglish|E|chachar thot nil, buke betha
+banglish|E|heart er rogi, shuye shash nite parchen na, buke betha
+banglish|E|office e buke betha hoye oggan
+banglish|E|rate buke procondo betha, ghamchen ar bomi korchen
+banglish|U|kal theke majhe majhe buke betha
+banglish|U|2 ghonta dhore buk dhorfor ar osthir lagche
+banglish|U|jore hatle halka buke betha, bishram nile kome
+banglish|U|pressure 190/110, matha betha
+banglish|U|heart er rogi, duita pa fule gese ar rate shashkoshto
+banglish|U|bhari khabar er por buke osshosti, gas kina bujhchi na
+banglish|U|3 din heart er oshudh khan nai, buk tight lagche
+banglish|U|pressure machine e heartbeat oniyomito dekhacche
+banglish|U|shiri te uthle shashkoshto, heart er problem ase
+banglish|U|bam hat bhari lagche ar ektu buke betha
+banglish|R|heart checkup korate chai, family te heart disease ase
+banglish|R|buker hare chap dile shudhu halka betha
+banglish|R|cholesterol report niye cardiologist dekhate chai
+banglish|G|heart attack er lokkhon ki ki?
+banglish|G|heart attack er jonno basay kon aspirin rakha uchit?
+banglish|G|CPR kivabe dite hoy?
+banglish|G|dhakay kon hospital e cath lab ase?

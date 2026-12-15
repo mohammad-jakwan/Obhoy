@@ -1,0 +1,105 @@
+# Obhoy classifier examples: other (something else).
+# WRITTEN BY AI (Claude, for team ROsquared) on 15 Dec 2026. AWAITING DOCTOR REVIEW. Not real patients.
+# Columns: language (en, bn, banglish) | urgency (E=emergency, U=urgent, R=routine, G=general) | text
+en|E|He is unconscious and not breathing normally
+en|E|Snake bite on the leg, the leg is swelling fast
+en|E|She drank pesticide, vomiting and drowsy
+en|E|Man pulled out of the river, not breathing
+en|E|Severe asthma attack, can't speak, lips blue
+en|E|Throat swelling after eating prawns, can't breathe
+en|E|Diabetic patient found unconscious, sugar very low
+en|E|Adult having a seizure for five minutes, not stopping
+en|E|Bee stings all over the body, face swollen and wheezing
+en|E|Collapsed in the heat at work, very hot skin and confused
+en|E|Severe belly pain on the right side with fever and vomiting
+en|E|Vomiting blood in large amounts
+en|E|Old woman found on the floor, not responding
+en|E|He took too many sleeping pills by mistake and won't wake up
+en|E|Sudden severe breathing problem at night, gasping
+en|E|Kidney patient on dialysis, breathless and confused
+en|U|High fever and shivering for two days, adult
+en|U|Severe toothache with face swelling
+en|U|Kidney stone pain, rolling in pain
+en|U|Vomiting and loose motion since morning, adult, weak
+en|U|Dog bite on the hand, wound is deep
+en|U|Fainted once at home, now awake and feeling okay
+en|U|Blood sugar 450 and very thirsty
+en|U|Asthma getting worse, inhaler not helping much
+en|U|Burning while passing urine with fever
+en|U|Painful swelling in the leg for two days
+en|U|Severe migraine headache, vomiting
+en|R|Mild cold and sore throat for two days
+en|R|Back pain after lifting a heavy box
+en|R|Need my regular blood pressure medicine refilled
+en|G|Which hospitals are open 24 hours near Badda?
+en|G|How do I call an ambulance in Dhaka?
+en|G|What is the emergency number in Bangladesh?
+en|G|How much does an ambulance cost in Dhaka?
+bn|E|অজ্ঞান হয়ে আছেন, ঠিকমতো শ্বাস নিচ্ছেন না
+bn|E|পায়ে সাপে কামড়েছে, পা দ্রুত ফুলে যাচ্ছে
+bn|E|কীটনাশক খেয়ে ফেলেছে, বমি করছে আর ঝিমাচ্ছে
+bn|E|নদী থেকে তুলেছি, শ্বাস নিচ্ছে না
+bn|E|হাঁপানির তীব্র টান, কথা বলতে পারছে না, ঠোঁট নীল
+bn|E|চিংড়ি খাওয়ার পর গলা ফুলে গেছে, শ্বাস নিতে পারছে না
+bn|E|ডায়াবেটিসের রোগী অজ্ঞান, সুগার অনেক কম
+bn|E|পাঁচ মিনিট ধরে খিঁচুনি, থামছে না
+bn|E|সারা গায়ে মৌমাছির কামড়, মুখ ফুলে গেছে, শাঁ শাঁ শব্দে শ্বাস
+bn|E|কাজের সময় গরমে পড়ে গেছেন, শরীর খুব গরম, এলোমেলো কথা
+bn|E|পেটের ডান দিকে তীব্র ব্যথা, জ্বর আর বমি
+bn|E|অনেক রক্ত বমি করছেন
+bn|E|বৃদ্ধা মাকে মেঝেতে পড়ে থাকতে দেখেছি, সাড়া দিচ্ছেন না
+bn|E|ভুল করে অনেকগুলো ঘুমের ওষুধ খেয়ে ফেলেছেন, জাগছেন না
+bn|E|রাতে হঠাৎ তীব্র শ্বাসকষ্ট, হাঁসফাঁস করছেন
+bn|E|ডায়ালাইসিসের রোগী, শ্বাসকষ্ট আর এলোমেলো কথা
+bn|U|দুই দিন ধরে কাঁপুনি দিয়ে অনেক জ্বর, বড় মানুষ
+bn|U|দাঁতে প্রচণ্ড ব্যথা, মুখ ফুলে গেছে
+bn|U|কিডনির পাথরের ব্যথায় ছটফট করছেন
+bn|U|সকাল থেকে বমি আর পাতলা পায়খানা, দুর্বল লাগছে
+bn|U|হাতে কুকুরে কামড়েছে, ক্ষত গভীর
+bn|U|বাসায় একবার অজ্ঞান হয়েছিলেন, এখন জ্ঞান আছে, ভালো লাগছে
+bn|U|সুগার ৪৫০, খুব পিপাসা
+bn|U|হাঁপানি বাড়ছে, ইনহেলারে তেমন কাজ হচ্ছে না
+bn|U|প্রস্রাবে জ্বালাপোড়া আর জ্বর
+bn|U|দুই দিন ধরে পায়ে ব্যথাসহ ফোলা
+bn|U|প্রচণ্ড মাইগ্রেনের ব্যথা, বমি
+bn|R|দুই দিন ধরে হালকা সর্দি আর গলা ব্যথা
+bn|R|ভারী বাক্স তোলার পর কোমর ব্যথা
+bn|R|প্রেশারের নিয়মিত ওষুধ আবার লাগবে
+bn|G|বাড্ডার কাছে কোন হাসপাতাল ২৪ ঘণ্টা খোলা?
+bn|G|ঢাকায় অ্যাম্বুলেন্স কীভাবে ডাকব?
+bn|G|বাংলাদেশে জরুরি নম্বর কত?
+bn|G|ঢাকায় অ্যাম্বুলেন্সের ভাড়া কত?
+banglish|E|oggan hoye achen, thik moto shash nicchen na
+banglish|E|pa e shape kamrache, pa druto fule jacche
+banglish|E|kitnashok kheye felse, bomi korche ar jhimacche
+banglish|E|nodi theke tulsi, shash nicche na
+banglish|E|hapanir tibro tan, kotha bolte parche na, thot nil
+banglish|E|chingri khawar por gola fule gese, shash nite parche na
+banglish|E|diabetes er rogi oggan, sugar onek kom
+banglish|E|5 minute dhore khichuni, thamche na
+banglish|E|shara gaye moumachir kamor, mukh fule gese, sha sha shobde shash
+banglish|E|kajer shomoy gorome pore gesen, shorir khub gorom, elomelo kotha
+banglish|E|peter dan dike tibro betha, jor ar bomi
+banglish|E|onek rokto bomi korchen
+banglish|E|buri ma ke meje te pore thakte dekhsi, sara dicchen na
+banglish|E|bhul kore onek gulo ghumer oshudh kheye felsen, jagchen na
+banglish|E|rate hothat tibro shashkoshto, hashfash korchen
+banglish|E|dialysis er rogi, shashkoshto ar elomelo kotha
+banglish|U|2 din dhore kapuni diye onek jor, boro manush
+banglish|U|date procondo betha, mukh fule gese
+banglish|U|kidney r pathorer bethay chotfot korchen
+banglish|U|shokal theke bomi ar patla paikhana, durbol lagche
+banglish|U|hate kukure kamrache, khoto govir
+banglish|U|basay ekbar oggan hoyechilen, ekhon gyan ase, bhalo lagche
+banglish|U|sugar 450, khub pipasha
+banglish|U|hapani barche, inhaler e temon kaj hocche na
+banglish|U|proshrabe jalapora ar jor
+banglish|U|2 din dhore pa e bethashoho fola
+banglish|U|procondo migraine er betha, bomi
+banglish|R|2 din dhore halka shordi ar gola betha
+banglish|R|bhari box tolar por komor betha
+banglish|R|pressure er niyomito oshudh abar lagbe
+banglish|G|baddar kache kon hospital 24 ghonta khola?
+banglish|G|dhakay ambulance kivabe dakbo?
+banglish|G|bangladesh e joruri number koto?
+banglish|G|dhakay ambulance er bhara koto?

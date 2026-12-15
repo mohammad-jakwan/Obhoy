@@ -1,0 +1,105 @@
+# Obhoy classifier examples: dengue.
+# WRITTEN BY AI (Claude, for team ROsquared) on 15 Dec 2026. AWAITING DOCTOR REVIEW. Not real patients.
+# Columns: language (en, bn, banglish) | urgency (E=emergency, U=urgent, R=routine, G=general) | text
+en|E|Dengue positive, now bleeding from the gums and nose
+en|E|My brother has dengue and is vomiting blood
+en|E|Dengue patient very drowsy with cold clammy skin
+en|E|Platelet count 15000, black stool
+en|E|Dengue fever, severe belly pain and keeps vomiting
+en|E|Dengue for five days, has not passed urine since morning
+en|E|She has dengue and fainted in the bathroom
+en|E|Dengue shock, the pulse is very weak and hands are cold
+en|E|Child with dengue is restless and breathing fast
+en|E|Dengue NS1 positive, red spots everywhere and bleeding gums
+en|E|Platelets dropped to 10 thousand and he is very weak
+en|E|Dengue patient's blood pressure is very low
+en|E|Fever went down but now severe stomach pain and vomiting, dengue
+en|E|Dengue with blood in vomit and dizziness
+en|E|Pregnant woman with dengue, bleeding gums and belly pain
+en|E|Dengue fever with fits and confusion
+en|U|Dengue test positive, high fever for three days
+en|U|Platelet count 60000 and falling
+en|U|High fever with body ache and pain behind the eyes
+en|U|Dengue fever, vomiting twice today, drinking less
+en|U|Fever four days, rash on the body, NS1 positive
+en|U|Dengue patient feels very weak and dizzy when standing
+en|U|My father has dengue and diabetes, fever not going down
+en|U|Fever and joint pain, many dengue cases in our building
+en|U|Dengue, platelet 80 thousand, mild belly pain
+en|U|Child with dengue is eating very little
+en|U|Dengue, my platelet report came at 40000
+en|R|Dengue positive but feeling okay, drinking lots of fluids
+en|R|Recovered from dengue, need a follow up blood test
+en|R|Mild fever after mosquito bites, no other problem
+en|G|How can we prevent dengue at home?
+en|G|Which test shows dengue in the first days?
+en|G|Can a dengue patient take painkillers?
+en|G|What should a dengue patient eat and drink?
+bn|E|ডেঙ্গু পজিটিভ, এখন মাড়ি আর নাক দিয়ে রক্ত পড়ছে
+bn|E|ভাইয়ের ডেঙ্গু, রক্ত বমি করছে
+bn|E|ডেঙ্গু রোগী খুব ঝিমাচ্ছে, ত্বক ঠান্ডা আর ভেজা
+bn|E|প্লাটিলেট ১৫ হাজার, কালো পায়খানা
+bn|E|ডেঙ্গু জ্বর, পেটে তীব্র ব্যথা আর বারবার বমি
+bn|E|পাঁচ দিন ধরে ডেঙ্গু, সকাল থেকে প্রস্রাব হয়নি
+bn|E|ডেঙ্গু আক্রান্ত, বাথরুমে অজ্ঞান হয়ে পড়ে গেছে
+bn|E|ডেঙ্গু শক, নাড়ি খুব দুর্বল, হাত ঠান্ডা
+bn|E|ডেঙ্গু আক্রান্ত বাচ্চা অস্থির, দ্রুত শ্বাস নিচ্ছে
+bn|E|এনএস১ পজিটিভ, সারা গায়ে লাল দাগ, মাড়ি দিয়ে রক্ত
+bn|E|প্লাটিলেট ১০ হাজারে নেমেছে, খুব দুর্বল
+bn|E|ডেঙ্গু রোগীর প্রেশার অনেক কম
+bn|E|জ্বর কমেছে কিন্তু এখন পেটে তীব্র ব্যথা আর বমি, ডেঙ্গু
+bn|E|ডেঙ্গু, বমিতে রক্ত আর মাথা ঘুরছে
+bn|E|গর্ভবতী নারীর ডেঙ্গু, মাড়ি দিয়ে রক্ত আর পেটে ব্যথা
+bn|E|ডেঙ্গু জ্বরের সাথে খিঁচুনি আর এলোমেলো কথা
+bn|U|ডেঙ্গু টেস্ট পজিটিভ, তিন দিন ধরে অনেক জ্বর
+bn|U|প্লাটিলেট ৬০ হাজার, কমছে
+bn|U|অনেক জ্বর, গায়ে ব্যথা আর চোখের পেছনে ব্যথা
+bn|U|ডেঙ্গু জ্বর, আজ দুবার বমি, কম পানি খাচ্ছে
+bn|U|চার দিন জ্বর, গায়ে র‍্যাশ, এনএস১ পজিটিভ
+bn|U|ডেঙ্গু রোগী খুব দুর্বল, দাঁড়ালে মাথা ঘোরে
+bn|U|বাবার ডেঙ্গু আর ডায়াবেটিস, জ্বর কমছে না
+bn|U|জ্বর আর গিঁটে ব্যথা, আমাদের বিল্ডিংয়ে অনেকের ডেঙ্গু
+bn|U|ডেঙ্গু, প্লাটিলেট ৮০ হাজার, পেটে হালকা ব্যথা
+bn|U|ডেঙ্গু আক্রান্ত বাচ্চা খুব কম খাচ্ছে
+bn|U|ডেঙ্গু, প্লাটিলেট রিপোর্ট এসেছে ৪০ হাজার
+bn|R|ডেঙ্গু পজিটিভ কিন্তু ভালো আছি, অনেক পানি খাচ্ছি
+bn|R|ডেঙ্গু সেরে গেছে, ফলোআপ রক্ত পরীক্ষা করাতে চাই
+bn|R|মশার কামড়ের পর হালকা জ্বর, আর কোনো সমস্যা নেই
+bn|G|বাসায় ডেঙ্গু কীভাবে প্রতিরোধ করব?
+bn|G|প্রথম দিকে ডেঙ্গু ধরতে কোন টেস্ট করাতে হয়?
+bn|G|ডেঙ্গু রোগী কি ব্যথার ওষুধ খেতে পারে?
+bn|G|ডেঙ্গু হলে কী খাওয়া উচিত?
+banglish|E|dengue positive, ekhon mari ar nak diye rokto porche
+banglish|E|bhaiyer dengue, rokto bomi korche
+banglish|E|dengue rogi khub jhimacche, chamra thanda ar bheja
+banglish|E|platelet 15 hajar, kalo paikhana
+banglish|E|dengue jor, pete tibro betha ar barbar bomi
+banglish|E|5 din dhore dengue, shokal theke proshrab hoy nai
+banglish|E|dengue, bathroom e oggan hoye pore gese
+banglish|E|dengue shock, nari khub durbol, hat thanda
+banglish|E|dengue akranto baccha osthir, druto shash nicche
+banglish|E|NS1 positive, shara gaye lal dag, mari diye rokto
+banglish|E|platelet 10 hajar e namse, khub durbol
+banglish|E|dengue rogir pressure onek kom
+banglish|E|jor komse kintu ekhon pete tibro betha ar bomi, dengue
+banglish|E|dengue, bomite rokto ar matha ghurche
+banglish|E|pregnant mohilar dengue, mari diye rokto ar pete betha
+banglish|E|dengue jorer sathe khichuni ar elomelo kotha
+banglish|U|dengue test positive, 3 din dhore onek jor
+banglish|U|platelet 60 hajar, komche
+banglish|U|onek jor, gaye betha ar chokher pichone betha
+banglish|U|dengue jor, aj 2 bar bomi, kom pani khacche
+banglish|U|4 din jor, gaye rash, NS1 positive
+banglish|U|dengue rogi khub durbol, darale matha ghore
+banglish|U|abbur dengue ar diabetes, jor komche na
+banglish|U|jor ar gite betha, amader building e onekeri dengue
+banglish|U|dengue, platelet 80 hajar, pete halka betha
+banglish|U|dengue akranto baccha khub kom khacche
+banglish|U|dengue, platelet report asche 40 hajar
+banglish|R|dengue positive kintu bhalo achi, onek pani khacchi
+banglish|R|dengue sere gese, follow up blood test korate chai
+banglish|R|moshar kamorer por halka jor, ar kono problem nai
+banglish|G|basay dengue kivabe protirodh korbo?
+banglish|G|prothom dike dengue dhorte kon test korate hoy?
+banglish|G|dengue rogi ki bethar oshudh khete pare?
+banglish|G|dengue hole ki khawa uchit?

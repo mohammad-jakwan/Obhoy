@@ -1,0 +1,105 @@
+# Obhoy classifier examples: burns.
+# WRITTEN BY AI (Claude, for team ROsquared) on 15 Dec 2026. AWAITING DOCTOR REVIEW. Not real patients.
+# Columns: language (en, bn, banglish) | urgency (E=emergency, U=urgent, R=routine, G=general) | text
+en|E|Gas cylinder exploded in the kitchen, my mother is badly burned
+en|E|House fire, he has burns on his face and chest and is coughing
+en|E|Boiling water fell on my child, the whole arm and chest are burned
+en|E|Hot oil splashed on her face and neck
+en|E|Electric shock from a live wire, burn marks on hands, he is drowsy
+en|E|Acid thrown on his face
+en|E|Clothes caught fire while cooking, legs and back burned
+en|E|Factory fire, workers with burns and smoke inhalation
+en|E|Burn on most of the body after a kerosene stove burst
+en|E|Burns around the mouth and nose, voice is hoarse
+en|E|Fireworks burned the boy's hands and face
+en|E|Transformer blast, the lineman is burned and unconscious
+en|E|Child pulled a pot of hot rice water onto himself, skin peeling
+en|E|Bus caught fire, passengers with severe burns
+en|E|Chemical burn at work, skin is white and painful
+en|E|Steam burn on the face, eyes swollen shut
+en|E|Lightning struck him in the field, burns on the chest
+en|U|Burned the hand with hot water, big blisters
+en|U|Hot iron touched the leg, burn the size of a palm
+en|U|Small kitchen fire, burn on the forearm with blisters
+en|U|Cooking oil burn on the foot, very painful
+en|U|Burn on the finger from a match, blister broke and looks infected
+en|U|Sunburn with blisters after working all day in the field
+en|U|Child touched the stove, burn on the palm
+en|U|Burn from a motorbike exhaust pipe on the leg
+en|U|Spilled hot tea on the thigh, skin red and blistered
+en|U|Old burn wound is now oozing and smells
+en|R|Tiny burn on the finger while cooking, cooled it under water
+en|R|Mild sunburn on the shoulders
+en|R|Small red mark from a hot pan, no blister
+en|G|What is the first aid for a burn?
+en|G|Should I put toothpaste on a burn?
+en|G|Which hospital in Dhaka has a burn unit?
+en|G|How long should I cool a burn with water?
+bn|E|রান্নাঘরে গ্যাস সিলিন্ডার বিস্ফোরণ, মা অনেক পুড়ে গেছেন
+bn|E|বাড়িতে আগুন, মুখ আর বুক পুড়ে গেছে, কাশছে
+bn|E|বাচ্চার গায়ে গরম পানি পড়েছে, পুরো হাত আর বুক পুড়ে গেছে
+bn|E|মুখ আর গলায় গরম তেল ছিটকে পড়েছে
+bn|E|জীবন্ত তারে বিদ্যুৎস্পৃষ্ট, হাতে পোড়া দাগ, ঝিমাচ্ছে
+bn|E|মুখে এসিড ছুড়ে মেরেছে
+bn|E|রান্নার সময় কাপড়ে আগুন ধরে গেছে, পা আর পিঠ পুড়েছে
+bn|E|কারখানায় আগুন, শ্রমিকরা পুড়েছে, ধোঁয়ায় শ্বাসকষ্ট
+bn|E|কেরোসিনের চুলা ফেটে শরীরের বেশির ভাগ পুড়ে গেছে
+bn|E|নাক আর মুখের চারপাশে পোড়া, গলা বসে গেছে
+bn|E|আতশবাজিতে ছেলের হাত আর মুখ পুড়ে গেছে
+bn|E|ট্রান্সফরমার বিস্ফোরণ, লাইনম্যান পুড়ে অজ্ঞান
+bn|E|বাচ্চা গরম ভাতের মাড় গায়ে ফেলেছে, চামড়া উঠে যাচ্ছে
+bn|E|বাসে আগুন, যাত্রীরা মারাত্মক পুড়েছে
+bn|E|কাজের সময় রাসায়নিকে পুড়েছে, চামড়া সাদা আর ব্যথা
+bn|E|মুখে গরম ভাপ লেগে পুড়েছে, চোখ ফুলে বন্ধ
+bn|E|মাঠে বজ্রপাত, বুকে পোড়া দাগ
+bn|U|গরম পানিতে হাত পুড়েছে, বড় বড় ফোসকা
+bn|U|গরম ইস্ত্রি পায়ে লেগেছে, হাতের তালুর মতো পোড়া
+bn|U|রান্নাঘরে ছোট আগুন, বাহুতে ফোসকাসহ পোড়া
+bn|U|রান্নার তেলে পা পুড়েছে, খুব ব্যথা
+bn|U|দেশলাইয়ে আঙুল পুড়েছিল, ফোসকা ফেটে ইনফেকশন মনে হচ্ছে
+bn|U|সারাদিন মাঠে কাজ করে রোদে পুড়ে ফোসকা পড়েছে
+bn|U|বাচ্চা চুলায় হাত দিয়েছে, তালু পুড়েছে
+bn|U|মোটরসাইকেলের সাইলেন্সারে পা পুড়েছে
+bn|U|উরুতে গরম চা পড়েছে, লাল হয়ে ফোসকা
+bn|U|পুরোনো পোড়া ঘা থেকে পানি পড়ছে, গন্ধ
+bn|R|রান্নার সময় আঙুলে সামান্য পুড়েছে, পানিতে ঠান্ডা করেছি
+bn|R|কাঁধে হালকা রোদে পোড়া
+bn|R|গরম কড়াইয়ে লেগে ছোট লাল দাগ, ফোসকা নেই
+bn|G|পুড়ে গেলে প্রাথমিক চিকিৎসা কী?
+bn|G|পোড়া জায়গায় কি টুথপেস্ট দেওয়া যায়?
+bn|G|ঢাকায় কোন হাসপাতালে বার্ন ইউনিট আছে?
+bn|G|পোড়া জায়গা কতক্ষণ পানিতে ঠান্ডা করতে হয়?
+banglish|E|rannaghore gas cylinder blast, ammu onek pure gesen
+banglish|E|basay agun, mukh ar buk pure gese, kashche
+banglish|E|bacchar gaye gorom pani porse, pura hat ar buk pure gese
+banglish|E|mukh ar golay gorom tel chitke porse
+banglish|E|current er tare shock, hate pora dag, jhimacche
+banglish|E|mukhe acid chure mereche
+banglish|E|rannar shomoy kapore agun dhore gese, pa ar pith pure gese
+banglish|E|factory te agun, sromikra pure gese, dhoyay shashkoshto
+banglish|E|kerosene er chula fete shorirer beshir bhag pure gese
+banglish|E|nak ar mukher charpashe pora, gola bose gese
+banglish|E|atosbajite cheler hat ar mukh pure gese
+banglish|E|transformer blast, lineman pure oggan
+banglish|E|baccha gorom bhater mar gaye felse, chamra uthe jacche
+banglish|E|bus e agun, jatrira maratmok pure gese
+banglish|E|kajer shomoy chemical e pure gese, chamra shada ar betha
+banglish|E|mukhe gorom bhap lege pure gese, chokh fule bondho
+banglish|E|mathe bojropat, buke pora dag
+banglish|U|gorom panite hat pure gese, boro boro foshka
+banglish|U|gorom istri pa e legeche, hater taluar moto pora
+banglish|U|rannaghore choto agun, bahute foshka shoho pora
+banglish|U|rannar tele pa pure gese, khub betha
+banglish|U|deshlaie angul purechilo, foshka fete infection mone hocche
+banglish|U|sharadin mathe kaj kore rode pure foshka porse
+banglish|U|baccha chulay hat diyeche, talu pure gese
+banglish|U|motorcycle er silencer e pa pure gese
+banglish|U|urute gorom cha porse, lal hoye foshka
+banglish|U|purono pora gha theke pani porche, gondho
+banglish|R|rannar shomoy angule shamanno pure gese, panite thanda korsi
+banglish|R|kadhe halka rode pora
+banglish|R|gorom koraiye lege choto lal dag, foshka nai
+banglish|G|pure gele first aid ki?
+banglish|G|pora jaygay ki toothpaste deya jay?
+banglish|G|dhakay kon hospital e burn unit ase?
+banglish|G|pora jayga kotokkhon panite thanda korte hoy?

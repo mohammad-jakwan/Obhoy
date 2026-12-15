@@ -1,0 +1,126 @@
+# Obhoy AI service
+
+Obhoy's own AI. It's a small Python FastAPI service with three models that this repo trains itself, on a CPU, with scikit-learn. **Nothing here calls an outside AI API**, and no outside model is downloaded. The web app asks this service and waits at most 2 seconds. If the service is off, slow or answers wrongly, the web app uses its own estimate and says on screen which one it used.
+
+| Part | What it answers | Model | Trained on |
+|---|---|---|---|
+| Classifier | Emergency type (8), urgency (4), how sure, and the words that led to it | TF-IDF (whole words + 2–4 letter pieces) → two logistic regressions | **AI-written examples, awaiting doctor review** |
+| Bed forecast | Chance a bed is still free when the patient arrives | Gradient boosting (`HistGradientBoostingClassifier`) | **Synthetic (made-up) bed history** |
+| District forecast | Expected emergencies a day for the next 7 days, a likely range, and how many may find no hospital | Log-linear Poisson regression | **Synthetic (made-up) daily history** |
+
+## Run it
+
+Python 3.11 or newer.
+
+```bash
+cd ai
+python -m venv .venv
+# Windows: .venv\Scripts\activate      macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+python train.py                      # optional: trains now and writes reports/
+uvicorn app.main:app --port 8000     # trains on the first start if needed (a few seconds)
+pytest                               # 20 checks: the contract, speed, validation and packaging
+```
+
+Then start the web app with `OBHOY_AI_URL=http://127.0.0.1:8000`, or use `npm run offline -- --ai` in `web/`, which starts this service for you.
+
+## Contract
+
+| Call | Body | Answer |
+|---|---|---|
+| `GET /` | | `{"ok": true, ...}` |
+| `POST /classify` | `{"text": "..."}` | `{"type", "urgency", "confidence", "reasons", "model"}`. `urgency` is one of emergency, urgent, routine or general. `confidence` is from 0 to 1. `reasons` holds up to 3 words from the text. |
+| `POST /forecast/beds` | `{"items": [{hospital_id, unit, free_beds, total_beds, minutes_since_update or null, eta_min, hour}]}` | `{"model", "p_free": [one number from 0 to 1 per item, in order]}` |
+| `POST /forecast/districts` | `{"history": [{district, date, total, unplaced}], "start"?: date, "days"?: 1–14}` | `{"model", "forecasts": [{district, date, expected, low, high, expected_unplaced}]}` |
+
+Each answer takes a few milliseconds. A test checks that each one comes back in under 0.5 seconds.
+
+## Classifier
+
+**Data:** `data/examples/<type>.txt` holds 819 examples, about 102 per type, in Bangla, English and Banglish, each labelled with an urgency. **All of them were written by AI (Claude) on 15 December 2026 and are awaiting review by the team's doctors.** None are real patients. Real descriptions (the Google Form in the build plan) should become the test set.
+
+**Held-out test:** 20% of every type in every language is held out with a fixed seed: 651 examples for training, 168 for testing. The settings were chosen by 5-fold cross-validation on the training part only. The model that's served is then retrained on all 819 examples.
+
+- Type accuracy: **80.4%**. Bangla 75.0%, English 91.1%, Banglish 75.0%.
+- Urgency accuracy: **72.6%**.
+- True emergencies called routine or general: **0 of 80**. The urgency mistakes are emergency ↔ urgent.
+
+Type confusion matrix (rows are the true type, columns the predicted type):
+
+| true \ predicted | maternal | injury | child | heart | stroke | burns | dengue | other |
+|---|---|---|---|---|---|---|---|---|
+| **maternal** | 16 | 1 | 1 | 0 | 1 | 0 | 0 | 2 |
+| **injury** | 1 | 19 | 0 | 0 | 0 | 0 | 0 | 1 |
+| **child** | 0 | 1 | 16 | 0 | 0 | 1 | 0 | 3 |
+| **heart** | 0 | 0 | 1 | 18 | 1 | 0 | 0 | 1 |
+| **stroke** | 0 | 1 | 0 | 1 | 19 | 0 | 0 | 0 |
+| **burns** | 0 | 1 | 1 | 0 | 0 | 19 | 0 | 0 |
+| **dengue** | 0 | 0 | 1 | 0 | 0 | 1 | 18 | 1 |
+| **other** | 0 | 2 | 3 | 3 | 0 | 2 | 1 | 10 |
+
+Urgency confusion matrix:
+
+| true \ predicted | emergency | urgent | routine | general |
+|---|---|---|---|---|
+| **emergency** | 64 | 16 | 0 | 0 |
+| **urgent** | 17 | 27 | 5 | 0 |
+| **routine** | 1 | 5 | 8 | 0 |
+| **general** | 1 | 0 | 1 | 23 |
+
+`python train.py` rewrites these numbers into `reports/classifier.md` and `reports/metrics.json`.
+
+**Limits, said plainly:**
+- The test examples were written by the same AI as the training examples, so 80% is an upper bound. Real people will word things differently.
+- "Other" is the weakest type, because it covers many different situations.
+- The family always confirms or overrides the type, and the danger-sign questions, not the AI, decide whether a case is red.
+
+**Reasons:** for the type it picked, each feature's weight for that type, minus its average weight across all types, is multiplied by how strongly the feature appears in the text. These scores are added up per word; letter pieces are shared among the words they belong to. The 3 strongest words that aren't filler (for example "the", "আর" or "ar") are returned, and the app highlights them in the family's own text.
+
+## Bed forecast
+
+**Synthetic history.** No Bangladeshi hospital publishes minute-by-minute bed records yet, so `obhoy_ai/beds.py` generates 40,000 made-up cases. Its simulated world has more going on than Obhoy's own estimate (the Poisson rule in `web/src/lib/score.ts`):
+- more arrivals in the evening and fewer at night
+- discharges freeing beds, mostly in the daytime
+- updates whose real age is unknown
+- some admissions that were never recorded
+
+Scored on 8,000 held-out synthetic cases:
+
+| | AUC (higher is better) | Brier score (lower is better) |
+|---|---|---|
+| AI forecast | **0.922** | **0.110** |
+| Obhoy's estimate | 0.908 | 0.124 |
+
+Being right on synthetic data shows the model can learn those effects. It doesn't show how well it would do on real wards: that needs real bed records.
+
+## District forecast
+
+**Synthetic history:** three years of made-up daily counts for 7 districts, with:
+- a weekly pattern (quieter Fridays)
+- a dengue season peaking in early September
+- slow drifts in level
+- day-to-day randomness
+
+The model is a log-linear Poisson regression on:
+- the log of the last 7-, 14- and 28-day averages
+- the day of the week
+- the time of year
+
+Because it uses only recent levels, it works for any district. Its weights can be read: it learned a **−17% Friday effect**, close to the −15% put into the simulation.
+
+Scored on the last synthetic year (17,689 forecasts):
+
+| | Mean absolute error | Poisson deviance (lower is better) |
+|---|---|---|
+| AI forecast | **1.040** | **1.137** |
+| Obhoy's estimate (14-day average) | 1.043 | 1.177 |
+
+The gain is modest because day-to-day randomness dominates counts this small. Expected "no hospital" counts come from each district's recent unplaced share, lightly smoothed, so a district with no hospital on Obhoy stays near 100%.
+
+## Licences and outside tools
+
+- scikit-learn (BSD-3), NumPy (BSD-3), joblib (BSD-3), FastAPI (MIT), Uvicorn (BSD-3), Pydantic (MIT), pytest (MIT), HTTPX (BSD-3).
+- No pretrained models, so no model licences apply.
+- BanglaBERT is not used, because its licence is non-commercial.
+- No outside datasets are used yet. The Bangla Healthcare Severity Dataset and others in the build plan still need their licences checked before use.
+- The training examples and the synthetic generators were written with Claude (an AI tool) on 15 December 2026. See the root README.

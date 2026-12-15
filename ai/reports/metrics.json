@@ -1,0 +1,162 @@
+{
+  "classifier": {
+    "test_examples": 168,
+    "type_accuracy": 0.804,
+    "type_accuracy_by_language": {
+      "bn": 0.75,
+      "en": 0.911,
+      "banglish": 0.75
+    },
+    "urgency_accuracy": 0.726,
+    "emergencies_called_routine_or_general": 0,
+    "type_confusion": {
+      "labels": [
+        "maternal",
+        "injury",
+        "child",
+        "heart",
+        "stroke",
+        "burns",
+        "dengue",
+        "other"
+      ],
+      "matrix": [
+        [
+          16,
+          1,
+          1,
+          0,
+          1,
+          0,
+          0,
+          2
+        ],
+        [
+          1,
+          19,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          16,
+          0,
+          0,
+          1,
+          0,
+          3
+        ],
+        [
+          0,
+          0,
+          1,
+          18,
+          1,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          0,
+          1,
+          19,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          1,
+          0,
+          0,
+          19,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0,
+          0,
+          1,
+          18,
+          1
+        ],
+        [
+          0,
+          2,
+          3,
+          3,
+          0,
+          2,
+          1,
+          10
+        ]
+      ]
+    },
+    "urgency_confusion": {
+      "labels": [
+        "emergency",
+        "urgent",
+        "routine",
+        "general"
+      ],
+      "matrix": [
+        [
+          64,
+          16,
+          0,
+          0
+        ],
+        [
+          17,
+          27,
+          5,
+          0
+        ],
+        [
+          1,
+          5,
+          8,
+          0
+        ],
+        [
+          1,
+          0,
+          1,
+          23
+        ]
+      ]
+    },
+    "train_examples": 651
+  },
+  "beds": {
+    "synthetic_rows": 40000,
+    "test_rows": 8000,
+    "share_still_free": 0.452,
+    "ai_auc": 0.922,
+    "ai_brier": 0.1102,
+    "obhoy_estimate_auc": 0.908,
+    "obhoy_estimate_brier": 0.1238
+  },
+  "districts": {
+    "synthetic_days": 1095,
+    "districts": 7,
+    "test_rows": 17689,
+    "ai_mae": 1.04,
+    "obhoy_14_day_average_mae": 1.043,
+    "ai_poisson_deviance": 1.1374,
+    "obhoy_14_day_average_poisson_deviance": 1.1771,
+    "learned_friday_effect": -0.169
+  },
+  "seconds_to_train": 3.3
+}

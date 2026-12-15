@@ -1,0 +1,22 @@
+# Lets Vercel run this AI service as a Python function (FastAPI, Python 3.12).
+# requirements.txt lists the same packages for pip and Docker;
+# tests/test_packaging.py checks that the two lists stay the same.
+[project]
+name = "obhoy-ai"
+version = "2.0.0"
+description = "Obhoy's own AI: emergency classifier, bed forecast and district forecast (scikit-learn, CPU only)"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115,<1",
+    "uvicorn>=0.30,<1",
+    "scikit-learn>=1.5,<2",
+    "numpy>=1.26,<3",
+    "joblib>=1.4,<2",
+]
+
+[tool.vercel]
+entrypoint = "app.main:app"
+
+[tool.vercel.scripts]
+# Train the three models while Vercel builds, so the first request is answered at once.
+build = "python train.py"

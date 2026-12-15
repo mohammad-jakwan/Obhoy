@@ -1,0 +1,108 @@
+# Obhoy classifier examples: maternal (pregnancy or birth).
+# WRITTEN BY AI (Claude, for team ROsquared) on 15 Dec 2026. AWAITING DOCTOR REVIEW. Not real patients.
+# Columns: language (en, bn, banglish) | urgency (E=emergency, U=urgent, R=routine, G=general) | text
+en|E|My wife just delivered and she is bleeding heavily, the cloth is soaked
+en|E|She gave birth an hour ago and the bleeding will not stop
+en|E|Pregnant woman bleeding a lot from below, she looks pale
+en|E|My sister is 8 months pregnant and suddenly had a fit
+en|E|Heavy bleeding after childbirth at home, the midwife can't stop it
+en|E|She is in labour for 20 hours and the baby is not coming out
+en|E|Pregnant, severe headache and blurry vision, her legs are swollen
+en|E|After delivery she fainted and is very weak
+en|E|My daughter-in-law is 7 months pregnant and has severe belly pain with bleeding
+en|E|The placenta has not come out after the baby was born and she is bleeding
+en|E|Postpartum bleeding, she is getting cold and sweaty
+en|E|Her water broke and the cord is coming out
+en|E|Pregnant lady convulsing, eyes rolling
+en|E|She delivered at home and keeps passing large blood clots
+en|E|Labour pain started but she is only 7 months, and bleeding
+en|E|Woman in labour with very high blood pressure and fits
+en|U|My wife's water broke, contractions every five minutes
+en|U|Labour pains started, first baby, we need a hospital for delivery
+en|U|Nine months pregnant, pains are getting stronger
+en|U|Pregnant and the baby has not moved since this morning
+en|U|She has a fever and bad smelling discharge three days after delivery
+en|U|Pregnant woman vomiting all day, cannot keep water down
+en|U|Spotting in early pregnancy with cramps
+en|U|Due date passed a week ago, now having pains
+en|U|She had a C-section last week and the stitches are red and painful
+en|U|High blood pressure in pregnancy, the reading is 150 over 100
+en|U|Pregnant with swelling of face and hands since yesterday
+en|U|Contractions started at 36 weeks
+en|R|Mild back pain in the sixth month of pregnancy
+en|R|Morning sickness in the first three months, mostly mild
+en|R|Pregnant and feeling a bit tired, need a check-up
+en|G|What should a pregnant woman eat for iron?
+en|G|How many antenatal check-ups are needed during pregnancy?
+en|G|Is it safe to travel by bus when seven months pregnant?
+en|G|When should we go to the hospital for delivery?
+bn|E|প্রসবের পর থেকে প্রচুর রক্ত যাচ্ছে, কাপড় ভিজে যাচ্ছে
+bn|E|বাচ্চা হওয়ার পর মায়ের রক্তপাত থামছে না
+bn|E|আমার স্ত্রী সাত মাসের গর্ভবতী, হঠাৎ খিঁচুনি শুরু হয়েছে
+bn|E|গর্ভবতী বোনের অনেক রক্ত যাচ্ছে, মুখ ফ্যাকাশে হয়ে গেছে
+bn|E|বাড়িতে ডেলিভারি হয়েছে, রক্ত বন্ধ হচ্ছে না, দাই পারছে না
+bn|E|২০ ঘণ্টা ধরে প্রসব ব্যথা, বাচ্চা বের হচ্ছে না
+bn|E|গর্ভাবস্থায় প্রচণ্ড মাথাব্যথা আর চোখে ঝাপসা দেখছে, পা ফুলে গেছে
+bn|E|প্রসবের পর অজ্ঞান হয়ে গেছে, খুব দুর্বল
+bn|E|বাচ্চা হয়ে গেছে কিন্তু ফুল বের হয়নি, রক্ত পড়ছে
+bn|E|ডেলিভারির পর থেকে শরীর ঠান্ডা হয়ে যাচ্ছে আর ঘামছে, রক্তও যাচ্ছে
+bn|E|পানি ভেঙে নাড়ি বের হয়ে এসেছে
+bn|E|গর্ভবতী মায়ের খিঁচুনি হচ্ছে, চোখ উল্টে যাচ্ছে
+bn|E|প্রসবের পর বড় বড় রক্তের দলা বের হচ্ছে
+bn|E|সাত মাসে ব্যথা উঠেছে আর রক্ত যাচ্ছে
+bn|E|প্রসব ব্যথার সাথে প্রেশার অনেক বেশি, খিঁচুনিও হয়েছে
+bn|E|আট মাসের গর্ভবতী, পেটে তীব্র ব্যথা আর রক্তপাত
+bn|U|আমার স্ত্রীর পানি ভেঙেছে, পাঁচ মিনিট পরপর ব্যথা আসছে
+bn|U|প্রথম বাচ্চা, প্রসব ব্যথা শুরু হয়েছে, ডেলিভারির জন্য হাসপাতাল লাগবে
+bn|U|নয় মাস চলছে, ব্যথা বাড়ছে
+bn|U|সকাল থেকে পেটের বাচ্চা নড়ছে না
+bn|U|ডেলিভারির তিন দিন পর জ্বর, দুর্গন্ধযুক্ত স্রাব
+bn|U|গর্ভবতী, সারাদিন বমি করছে, পানিও রাখতে পারছে না
+bn|U|গর্ভের শুরুতে অল্প রক্ত দেখা যাচ্ছে, পেট মোচড়াচ্ছে
+bn|U|ডেলিভারির তারিখ এক সপ্তাহ পার হয়ে গেছে, এখন ব্যথা হচ্ছে
+bn|U|গত সপ্তাহে সিজার হয়েছে, সেলাইয়ের জায়গা লাল আর ব্যথা
+bn|U|গর্ভাবস্থায় প্রেশার ১৫০/১০০
+bn|U|গর্ভবতী, গতকাল থেকে মুখ আর হাত ফুলে গেছে
+bn|U|৩৬ সপ্তাহে ব্যথা শুরু হয়েছে
+bn|R|গর্ভাবস্থার ছয় মাসে হালকা কোমর ব্যথা
+bn|R|প্রথম তিন মাসে বমি বমি ভাব, তেমন বেশি না
+bn|R|গর্ভবতী, একটু দুর্বল লাগে, চেকআপ করাতে চাই
+bn|G|গর্ভবতী মায়ের আয়রনের জন্য কী খাওয়া উচিত?
+bn|G|গর্ভাবস্থায় কয়বার চেকআপ করাতে হয়?
+bn|G|সাত মাসের গর্ভবতী অবস্থায় বাসে যাতায়াত কি নিরাপদ?
+bn|G|ডেলিভারির জন্য কখন হাসপাতালে যাওয়া উচিত?
+banglish|E|delivery er por theke onek rokto jacche, kapor bhije jacche
+banglish|E|baccha howar por mayer bleeding thamche na
+banglish|E|amar wife 7 masher pregnant, hothat khichuni shuru hoise
+banglish|E|pregnant bon er onek rokto jacche, mukh fakashe hoye gese
+banglish|E|basay delivery hoise, rokto bondho hocche na
+banglish|E|20 ghonta dhore prosob betha, baccha ber hocche na
+banglish|E|pregnant obosthay matha betha ar chokhe jhapsha dekhche, pa fule gese
+banglish|E|delivery er por oggan hoye gese, khub durbol
+banglish|E|baccha hoye gese kintu ful ber hoy nai, rokto porche
+banglish|E|delivery er por shorir thanda hoye jacche ar ghamche
+banglish|E|pani venge nari ber hoye asche
+banglish|E|pregnant mayer khichuni hocche
+banglish|E|delivery er por boro boro rokter dola ber hocche
+banglish|E|7 mash e betha uthse ar rokto jacche
+banglish|E|prosob betha ar pressure onek high, khichuni o hoise
+banglish|E|8 masher gorbhoboti, pete tibro betha ar bleeding
+banglish|U|amar wife er pani bhenge gese, 5 minute por por betha
+banglish|U|first baby, labour pain shuru hoise, delivery er jonno hospital lagbe
+banglish|U|9 mash cholche, betha barche
+banglish|U|shokal theke peter baccha nodche na
+banglish|U|delivery er 3 din por jor, durgondho srab
+banglish|U|pregnant, sharadin bomi korche, pani o rakhte parche na
+banglish|U|pregnancy r shurute olpo rokto, pet mochrache
+banglish|U|delivery date 1 week par hoye gese, ekhon betha hocche
+banglish|U|last week sizar hoise, selai er jaygay lal ar betha
+banglish|U|pregnancy te pressure 150/100
+banglish|U|pregnant, kal theke mukh ar hat fule gese
+banglish|U|36 week e betha shuru hoise
+banglish|R|pregnancy r 6 mash e halka komor betha
+banglish|R|prothom 3 mash bomi bomi bhab, beshi na
+banglish|R|pregnant, ektu durbol lage, checkup korate chai
+banglish|G|pregnant mayer iron er jonno ki khawa uchit?
+banglish|G|pregnancy te kotobar checkup korate hoy?
+banglish|G|7 masher pregnant obosthay bus e jaowa ki safe?
+banglish|G|delivery er jonno kokhon hospital e jabo?
