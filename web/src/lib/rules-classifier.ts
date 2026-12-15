@@ -78,6 +78,29 @@ function hits(text: string, words: string[]): string[] {
   return words.filter((w) => matches(text, w)).map((w) => w.replace(/\*$/, ''));
 }
 
+// Everyday health words beyond the type keywords above, so a note that says
+// "this is for medical emergencies" never shows for a health complaint.
+const HEALTH_WORDS = [
+  'pain*', 'ache*', 'hurt*', 'sick', 'ill', 'fever*', 'cough*', 'cold', 'flu', 'vomit*', 'bleed*', 'blood', 'breath*', 'dizz*',
+  'faint*', 'headache*', 'stomach', 'diarrh*', 'loose motion*', 'swell*', 'swollen', 'itch*', 'sore', 'cut', 'cuts', 'wound*',
+  'doctor', 'hospital', 'medicine*', 'tablet*', 'pill*', 'emergency', 'ambulance', 'help', 'collaps*', 'weak*', 'tired', 'nause*',
+  'head', 'allerg*', 'infect*', 'pressure', 'sugar', 'diabet*', 'cramp*', 'tooth*', 'throat', 'ear', 'eye*', 'fall', 'fell',
+  'patient', 'hurts', 'sprain*', 'bite', 'bitten', 'sting*', 'urine', 'period*', 'pregnant', 'shiver*', 'sweat*', 'jaundice',
+  'ব্যথা', 'ব্যাথা', 'কাশি', 'সর্দি', 'ঠান্ডা', 'ঠাণ্ডা', 'বমি', 'রক্ত', 'শ্বাস', 'মাথা', 'পেট', 'অসুস্থ', 'অসুখ', 'ডাক্তার',
+  'হাসপাতাল', 'ওষুধ', 'ঔষধ', 'দুর্বল', 'মাথা ঘোর', 'ডায়রিয়া', 'পাতলা পায়খানা', 'ফুলে', 'চুলকা', 'কেটে', 'জরুরি', 'অ্যাম্বুলেন্স',
+  'সাহায্য', 'রোগী', 'চোখ', 'কান', 'দাঁত', 'গলা', 'প্রেশার', 'ডায়াবেটিস', 'কামড়', 'জন্ডিস', 'ঘাম', 'কাঁপুনি',
+  'betha', 'batha', 'byatha', 'kashi', 'shordi', 'sordi', 'thanda', 'bomi', 'rokto', 'shash', 'shas', 'matha',
+  'osustho', 'oshustho', 'osukh', 'oshukh', 'daktar', 'dokter', 'hashpatal', 'haspatal', 'oshudh', 'osud', 'oshud', 'durbol',
+  'patla paykhana', 'patla pykhana', 'fule', 'chulka*', 'kete', 'aghat', 'joruri', 'ambulans', 'shahajjo', 'sahajjo', 'rogi',
+  'dat', 'daat', 'gola', 'presar', 'kamor', 'ghame', 'kapuni',
+];
+
+/** Whether the words sound like a health matter at all: any type keyword, danger word or everyday health word. */
+export function soundsMedical(text: string): boolean {
+  const t = norm(text);
+  return [...Object.values(KEYWORDS).flat(), ...EMERGENCY_WORDS, ...HEALTH_WORDS].some((w) => matches(t, w));
+}
+
 export function rulesUrgency(text: string): Urgency {
   const t = norm(text);
   if (hits(t, EMERGENCY_WORDS).length) return 'emergency';

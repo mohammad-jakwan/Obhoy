@@ -163,6 +163,7 @@ button { cursor: pointer; }
 .notice--amber { background: var(--amber-tint); color: var(--amber-ink); border: 1px solid #ecd9ad; }
 .notice--red { background: var(--red-tint); color: var(--red-ink); border: 1px solid #f0bcbb; }
 .notice--green { background: var(--green-tint); color: var(--green-ink); border: 1px solid #b9d8c6; }
+.notice--soft { background: #f1efef; color: var(--ink-2); border: 1px solid #dcd7d8; font-weight: 500; }
 .notice--wine { background: var(--wine-tint); color: var(--wine-ink); border: 1px solid #e3c4cb; }
 .kv { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 16px; color: var(--ink-2); }
 .meter { height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; }

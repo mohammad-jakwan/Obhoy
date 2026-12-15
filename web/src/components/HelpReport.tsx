@@ -17,6 +17,7 @@ import {
 import { isFamilyPhone, normalisePhone } from '@/lib/phone';
 import { pct, phoneGroups } from '@/lib/format';
 import { aiIsSure, aiUrgencyIsSure, aiWarns } from '@/lib/ai-confidence';
+import { showMild, showOffTopic } from '@/lib/help-notes';
 import type { Area, Classification, District } from '@/lib/types';
 import { Call999, DemoBanner, Icon, TopBar, useLang, useT } from './ui';
 
@@ -228,6 +229,7 @@ export default function HelpReport({ areas, districts, offline }: { areas: Area[
   }
 
   const aiConfident = aiIsSure(ai);
+  const notes = { text, ai, type, red: danger.red };
 
   return (
     <>
@@ -355,6 +357,19 @@ export default function HelpReport({ areas, districts, offline }: { areas: Area[
                 <p style={{ marginTop: 6 }}>{t('help.ai.low')}</p>
               )}
             </div>
+          ) : null}
+          {showOffTopic(notes) ? (
+            <p className="notice notice--soft" style={{ marginTop: 10 }} data-testid="note-off-topic">
+              {t('help.offTopic')}
+            </p>
+          ) : null}
+          {showMild(notes) ? (
+            <p className="notice notice--soft" style={{ marginTop: 10 }} data-testid="note-mild">
+              {t('help.mild')}{' '}
+              <a className="linkish" href="tel:16263">
+                {t('help.mild.call')}
+              </a>
+            </p>
           ) : null}
         </section>
 
