@@ -1,0 +1,26 @@
+# Obhoy classifier examples: other (something else), catching a cold.
+# Catching a cold (ঠান্ডা লাগা, thanda laga) is routine. The real Bangla data in data/outside/ mostly uses ঠান্ডা
+# for cold hands, feet or skin, a shock sign it rightly marks as an emergency, so without these lines
+# "ঠান্ডা লেগেছে" (I caught a cold) came back as an emergency.
+# WRITTEN BY AI (Claude, for team ROsquared) on 16 Dec 2026. AWAITING DOCTOR REVIEW. Not real patients.
+# Columns: language (en, bn, banglish) | urgency (E=emergency, U=urgent, R=routine, G=general) | text
+en|R|Caught a cold, runny nose and sneezing
+en|R|Caught a chill in the rain, slight cough
+en|R|I think I have a cold since yesterday
+en|R|Cold since the weather changed, blocked nose
+bn|R|আমার ঠান্ডা লাগছে, নাক দিয়ে পানি পড়ছে
+bn|R|ঠান্ডা লাগার পর গলা বসে গেছে
+bn|R|কাল বৃষ্টিতে ভিজে ঠান্ডা লাগছে, হাঁচি হচ্ছে
+bn|R|ঠান্ডা লাগায় হালকা কাশি আর সর্দি
+bn|R|শীতে ঠান্ডা লাগছে, সর্দি কাশি
+bn|R|দুই দিন ধরে ঠান্ডা লাগছে, নাক বন্ধ
+bn|R|এসির বাতাসে ঠান্ডা লাগছে
+bn|R|ঠান্ডা সর্দিতে মাথা ভার ভার লাগছে
+banglish|R|amar thanda lagche, nak diye pani porche
+banglish|R|thanda lagar por gola bose gese
+banglish|R|kal brishtite bhije thanda lagche, hachi hocche
+banglish|R|thanda lagay halka kashi ar sordi
+banglish|R|shite thanda lagche, sordi kashi
+banglish|R|dui din dhore thanda lagche, nak bondho
+banglish|R|ac er batashe thanda lagche
+banglish|R|thanda sordite matha bhar bhar lagche

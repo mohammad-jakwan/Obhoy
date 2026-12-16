@@ -1,13 +1,13 @@
 {
   "classifier": {
-    "test_examples": 192,
-    "type_accuracy": 0.802,
+    "test_examples": 197,
+    "type_accuracy": 0.827,
     "type_accuracy_by_language": {
-      "bn": 0.781,
-      "en": 0.812,
-      "banglish": 0.812
+      "bn": 0.818,
+      "en": 0.8,
+      "banglish": 0.864
     },
-    "urgency_accuracy": 0.729,
+    "urgency_accuracy": 0.731,
     "emergencies_called_routine_or_general": 0,
     "type_confusion": {
       "labels": [
@@ -22,8 +22,8 @@
       ],
       "matrix": [
         [
-          18,
-          1,
+          19,
+          0,
           1,
           0,
           0,
@@ -35,17 +35,7 @@
           0,
           14,
           0,
-          0,
-          0,
-          0,
-          0,
-          7
-        ],
-        [
-          0,
           1,
-          14,
-          0,
           0,
           0,
           0,
@@ -53,33 +43,43 @@
         ],
         [
           0,
-          0,
-          0,
-          18,
-          2,
-          0,
-          0,
-          1
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
+          1,
           15,
           0,
           0,
-          6
+          0,
+          0,
+          5
         ],
         [
           0,
+          0,
+          0,
+          18,
           1,
-          1,
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
           0,
           0,
           17,
           0,
-          2
+          0,
+          4
+        ],
+        [
+          0,
+          0,
+          1,
+          0,
+          0,
+          20,
+          0,
+          0
         ],
         [
           0,
@@ -92,14 +92,14 @@
           2
         ],
         [
+          2,
           3,
           1,
-          0,
+          1,
           1,
           0,
           0,
-          0,
-          40
+          42
         ]
       ]
     },
@@ -118,26 +118,167 @@
           0
         ],
         [
-          25,
+          21,
           27,
-          0,
+          4,
           0
         ],
         [
-          3,
-          11,
-          27,
-          0
+          6,
+          10,
+          28,
+          2
         ],
         [
-          1,
           2,
-          3,
-          16
+          0,
+          1,
+          19
         ]
       ]
     },
-    "train_examples": 747
+    "train_examples": 762,
+    "real_bangla_urgency": {
+      "test_examples": 1056,
+      "urgency_accuracy": 0.88,
+      "emergencies_called_routine_or_general": 1,
+      "emergencies": 285,
+      "urgency_confusion": {
+        "labels": [
+          "emergency",
+          "urgent",
+          "routine",
+          "general"
+        ],
+        "matrix": [
+          [
+            268,
+            16,
+            0,
+            1
+          ],
+          [
+            45,
+            224,
+            19,
+            2
+          ],
+          [
+            3,
+            16,
+            230,
+            3
+          ],
+          [
+            2,
+            19,
+            1,
+            207
+          ]
+        ]
+      },
+      "train_examples": 4069
+    },
+    "real_bangla_types": {
+      "test_examples": 121,
+      "type_accuracy": 0.992,
+      "called_emergency": 13,
+      "type_confusion": {
+        "labels": [
+          "maternal",
+          "injury",
+          "child",
+          "heart",
+          "stroke",
+          "burns",
+          "dengue",
+          "other"
+        ],
+        "matrix": [
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            7,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            111
+          ]
+        ]
+      },
+      "train_examples": 483
+    }
   },
   "beds": {
     "synthetic_rows": 40000,
@@ -158,5 +299,5 @@
     "obhoy_14_day_average_poisson_deviance": 1.1771,
     "learned_friday_effect": -0.169
   },
-  "seconds_to_train": 13.4
+  "seconds_to_train": 19.4
 }

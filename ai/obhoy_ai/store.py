@@ -15,8 +15,9 @@ import sklearn
 
 from . import FORMAT_VERSION
 from .beds import BedModel
-from .classifier import Classifier, evaluate, load_examples, split
+from .classifier import Classifier, evaluate, evaluate_type, evaluate_urgency, load_examples, split
 from .districts import DistrictModel
+from .outside import grouped_split, load_complaints, load_severity
 
 ROOT = Path(__file__).resolve().parent.parent
 MODELS = ROOT / "models" / "obhoy_models.joblib"
@@ -26,11 +27,20 @@ REPORTS = ROOT / "reports"
 def train_all() -> dict:
     t0 = time.time()
     rows = load_examples()
+    severity = load_severity()
+    complaints = load_complaints()
     train, test = split(rows)
-    held_out = Classifier().fit(train)
+    sev_train, sev_test = grouped_split(severity, "urgency")
+    com_train, com_test = grouped_split(complaints, "type")
+    held_out = Classifier().fit(train + sev_train + com_train)
     classifier_report = evaluate(held_out, test)
     classifier_report["train_examples"] = len(train)
-    classifier = Classifier().fit(rows)  # serve the model trained on every example
+    classifier_report["real_bangla_urgency"] = evaluate_urgency(held_out, sev_test)
+    classifier_report["real_bangla_urgency"]["train_examples"] = len(sev_train)
+    classifier_report["real_bangla_types"] = evaluate_type(held_out, com_test)
+    classifier_report["real_bangla_types"]["train_examples"] = len(com_train)
+    # serve the model trained on every example
+    classifier = Classifier().fit(rows + severity + complaints)
     beds = BedModel()
     beds_report = beds.fit()
     districts = DistrictModel()

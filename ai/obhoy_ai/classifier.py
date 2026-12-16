@@ -28,7 +28,7 @@ from .text import STOPWORDS, TOKEN, normalise
 TYPES = ["maternal", "injury", "child", "heart", "stroke", "burns", "dengue", "other"]
 URGENCY = {"E": "emergency", "U": "urgent", "R": "routine", "G": "general"}
 URGENCIES = ["emergency", "urgent", "routine", "general"]
-MODEL_NAME = "obhoy-classifier-3 (tf-idf + logistic regression)"
+MODEL_NAME = "obhoy-classifier-4 (tf-idf + logistic regression)"
 # Safety first for urgency: a description gets "emergency" when the model gives
 # emergency at least this chance, even if another level scores higher ...
 EMERGENCY_FLOOR = 0.3
@@ -38,10 +38,10 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "examples"
 
 
 def load_examples(folder: Path = DATA_DIR) -> list[dict]:
-    """Read data/examples/<type>.txt: language | urgency code | text."""
+    """Read data/examples/<type>.txt and <type>-<topic>.txt: language | urgency code | text."""
     rows = []
     for path in sorted(folder.glob("*.txt")):
-        etype = path.stem
+        etype = path.stem.split("-")[0]
         if etype not in TYPES:
             raise ValueError(f"unknown type file {path.name}")
         for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
@@ -50,15 +50,18 @@ def load_examples(folder: Path = DATA_DIR) -> list[dict]:
             parts = line.split("|", 2)
             if len(parts) != 3 or parts[0] not in ("en", "bn", "banglish") or parts[1] not in URGENCY:
                 raise ValueError(f"{path.name}:{n}: bad line: {line!r}")
-            rows.append({"type": etype, "lang": parts[0], "urgency": URGENCY[parts[1]], "text": parts[2].strip()})
+            rows.append({"type": etype, "lang": parts[0], "urgency": URGENCY[parts[1]], "text": parts[2].strip(), "file": path.name})
     return rows
 
 
 def split(rows: list[dict], test_share: float = 0.2, seed: int = 42) -> tuple[list[dict], list[dict]]:
-    """Hold out about 20% of every type in every language, the same way every time."""
+    """Hold out about 20% of every type in every language, the same way every time.
+    Each file is split on its own, and files added later (<type>-<topic>.txt) are
+    split after the original ones, so adding one never changes the original test set."""
     groups: dict[tuple, list[dict]] = defaultdict(list)
     for r in rows:
-        groups[(r["type"], r["lang"])].append(r)
+        f = r.get("file", f"{r['type']}.txt")
+        groups[(f != f"{r['type']}.txt", r["type"], r["lang"], f)].append(r)
     rng = random.Random(seed)
     train, test = [], []
     for key in sorted(groups):
@@ -88,6 +91,16 @@ def logistic(C: float) -> LogisticRegression:
     return LogisticRegression(C=C, max_iter=4000, class_weight="balanced")
 
 
+# How much one example from each source counts in training. Counting our own
+# examples twice or more was tried (5-fold cross-validation on the training
+# part) and didn't help, so every example counts once.
+SOURCE_WEIGHT = {"examples": 1.0, "severity": 1.0, "complaints": 1.0}
+
+
+def _weights(rows: list[dict], index: list[int]) -> np.ndarray:
+    return np.array([SOURCE_WEIGHT[rows[i].get("source", "examples")] for i in index])
+
+
 class Classifier:
     def __init__(self) -> None:
         self.vec = _vectoriser()
@@ -97,10 +110,14 @@ class Classifier:
         self.char_names: list[str] = []
 
     def fit(self, rows: list[dict]) -> "Classifier":
+        """Rows from the outside datasets may carry only a type or only an
+        urgency; each model learns from the rows that have its label."""
         texts = [r["text"] for r in rows]
         X = self.vec.fit_transform(texts)
-        self.type_model.fit(X, [r["type"] for r in rows])
-        self.urgency_model.fit(X, [r["urgency"] for r in rows])
+        typed = [i for i, r in enumerate(rows) if r.get("type")]
+        rated = [i for i, r in enumerate(rows) if r.get("urgency")]
+        self.type_model.fit(X[typed], [rows[i]["type"] for i in typed], sample_weight=_weights(rows, typed))
+        self.urgency_model.fit(X[rated], [rows[i]["urgency"] for i in rated], sample_weight=_weights(rows, rated))
         word, char = self.vec.transformer_list[0][1], self.vec.transformer_list[1][1]
         self.word_names = list(word.get_feature_names_out())
         self.char_names = list(char.get_feature_names_out())
@@ -199,4 +216,30 @@ def evaluate(model: Classifier, test: list[dict]) -> dict:
         "emergencies_called_routine_or_general": missed,
         "type_confusion": {"labels": TYPES, "matrix": confusion(TYPES, t_true, types)},
         "urgency_confusion": {"labels": URGENCIES, "matrix": confusion(URGENCIES, u_true, urg)},
+    }
+
+
+def evaluate_urgency(model: Classifier, test: list[dict]) -> dict:
+    """Urgency only, for test rows that have no type (the severity dataset)."""
+    _, urg = model.predict_many([r["text"] for r in test])
+    truth = [r["urgency"] for r in test]
+    missed = sum(1 for t, p in zip(truth, urg) if t == "emergency" and p in ("routine", "general"))
+    return {
+        "test_examples": len(test),
+        "urgency_accuracy": round(sum(a == b for a, b in zip(urg, truth)) / len(test), 3),
+        "emergencies_called_routine_or_general": missed,
+        "emergencies": truth.count("emergency"),
+        "urgency_confusion": {"labels": URGENCIES, "matrix": confusion(URGENCIES, truth, urg)},
+    }
+
+
+def evaluate_type(model: Classifier, test: list[dict]) -> dict:
+    """Type only, for test rows that have no urgency (the everyday complaints)."""
+    types, urg = model.predict_many([r["text"] for r in test])
+    truth = [r["type"] for r in test]
+    return {
+        "test_examples": len(test),
+        "type_accuracy": round(sum(a == b for a, b in zip(types, truth)) / len(test), 3),
+        "called_emergency": sum(u == "emergency" for u in urg),
+        "type_confusion": {"labels": TYPES, "matrix": confusion(TYPES, truth, types)},
     }
