@@ -252,3 +252,14 @@ describe('Help page with the safety net', () => {
     expect(showMild({ text: 'i have a headache', ai: ai('other', 'routine', 0.9, 0.87, 0.87), ...none })).toBe(true);
   });
 });
+
+describe('English words written in Bangla letters (what Bangla voice typing gives)', () => {
+  it('warns on the danger ones', () => {
+    for (const t of ['আব্বু আনকনশাস হয়ে গেছে', 'ব্লিডিং থামছে না', 'ব্লিডিং বন্ধ হচ্ছে না', 'হাত নাম্ব হয়ে গেছে', 'প্রেশার কমে গেছে, অজ্ঞান হয়ে গেছে'])
+      expect(hasDangerWords(t), t).toBe(true);
+  });
+  it('stays quiet on everyday ones', () => {
+    for (const t of ['বিপি লো', 'প্রেশার কমে গেছে', 'আমার হেডেক হচ্ছে', 'বেবির হাই ফিভার', 'সুগার লো হয়ে গেছে', 'ব্লিডিং থেমে গেছে', 'আনকনশাস হয়নি', 'আমার ফোন নাম্বার দিন', 'নাম্বারটা কত'])
+      expect(hasDangerWords(t), t).toBe(false);
+  });
+});

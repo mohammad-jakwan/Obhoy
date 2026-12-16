@@ -42,7 +42,7 @@ export const DANGER_GROUPS: DangerGroup[] = [
       'unconscious', 'unconcious', 'unconsious', 'passed out', 'blacked out', 'knocked out', 'fainted', 'fainting',
       'collapsed', 'unresponsive', 'lost consciousness', 'senseless',
     ],
-    bn: ['অজ্ঞান', 'বেহুঁশ', 'বেহুশ', 'জ্ঞান হার', 'জ্ঞান নেই', 'জ্ঞান নাই', 'জ্ঞান ফিরছে না', 'মূর্ছা', 'সেন্সলেস'],
+    bn: ['অজ্ঞান', 'বেহুঁশ', 'বেহুশ', 'জ্ঞান হার', 'জ্ঞান নেই', 'জ্ঞান নাই', 'জ্ঞান ফিরছে না', 'মূর্ছা', 'সেন্সলেস', 'আনকনশাস', 'আনকনসাস', 'আনকনশিয়াস'],
     banglish: [
       'oggan', 'ogan', 'ogyan', 'oggyan', 'oggaan', 'ogyaan', 'ojnan', 'ognan', 'behush', 'behosh', 'behus',
       'gyan nai', 'gyan nei', 'gyan hara*', 'gyan hariye*', 'sensless',
@@ -119,7 +119,7 @@ export const DANGER_GROUPS: DangerGroup[] = [
       "won't stop bleeding", 'wont stop bleeding', "bleeding won't stop", 'bleeding wont stop', 'bleeding not stopping',
       'bleeding is not stopping', 'bleeding will not stop', "bleeding doesn't stop", 'bleeding does not stop',
     ],
-    bn: ['রক্ত থামছে না', 'রক্ত বন্ধ হচ্ছে না', 'রক্ত পড়া বন্ধ হচ্ছে না', 'রক্ত পড়া থামছে না', 'রক্ত বন্ধ হয় না', 'রক্তপাত থামছে না', 'রক্তপাত বন্ধ হচ্ছে না'],
+    bn: ['রক্ত থামছে না', 'রক্ত বন্ধ হচ্ছে না', 'রক্ত পড়া বন্ধ হচ্ছে না', 'রক্ত পড়া থামছে না', 'রক্ত বন্ধ হয় না', 'রক্তপাত থামছে না', 'রক্তপাত বন্ধ হচ্ছে না', 'ব্লিডিং থামছে না', 'ব্লিডিং বন্ধ হচ্ছে না', 'ব্লিডিং থামে না'],
     banglish: [
       'rokto thamche na', 'rokto thamchena', 'rokto bondho hocche na', 'rokto bondho hochche na', 'rokto bondho hoy na',
       'rokto pora bondho hocche na', 'rokto thamtese na', 'rokto thamtesena', 'blood bondho hocche na', 'blood thamche na', 'bleeding thamche na', 'bleeding bondho hocche na',
@@ -132,7 +132,7 @@ export const DANGER_GROUPS: DangerGroup[] = [
       'numb', 'numbness', "can't feel my", "can't feel his", "can't feel her", 'cant feel', 'cannot feel', 'no feeling in',
       'one side weak', 'weak on one side', 'weakness on one side', 'one side of the body',
     ],
-    bn: ['অবশ', 'অনুভূতি পাচ্ছি না', 'অনুভূতি পাচ্ছে না', 'অনুভূতি নেই', 'এক পাশ দুর্বল', 'একপাশ দুর্বল', 'এক পাশে দুর্বল'],
+    bn: ['অবশ', 'নাম্ব হয়ে', 'নাম্ব হচ্ছে', 'নাম্ব লাগ', 'অনুভূতি পাচ্ছি না', 'অনুভূতি পাচ্ছে না', 'অনুভূতি নেই', 'এক পাশ দুর্বল', 'একপাশ দুর্বল', 'এক পাশে দুর্বল'],
     banglish: [
       'obosh', 'obos', 'abosh', 'onuvuti pacchi na', 'onubhuti pacchi na', 'onuvuti nai', 'onubhuti nai', 'ek pash durbol',
       'ekpash durbol', 'ek pashe durbol',

@@ -46,7 +46,7 @@ Hospitals get 20 seconds to answer instead of 3 minutes (demo mode). Flags:
    2. The danger-sign questions open right under it. Tap "None of these".
    3. Tap "Ask hospitals".
 
-   The area is pre-filled with a link to change it, and the phone number is remembered on the phone. The family can also type or speak; Obhoy's AI suggests the type, says how sure it is and which words led to it, and estimates the urgency. A danger-word safety net always shows a call-999 warning for words like unconscious, অজ্ঞান, oggan, not breathing or khichuni, whatever the AI says (see [`ai/README.md`](ai/README.md)). The family always decides.
+   The area is pre-filled with a link to change it, and the phone number is remembered on the phone. The family can type or speak in Bangla, English or Banglish on either page: a small EN / বাং switch beside the mic picks the language the browser listens in (Bangla by default, since Bangla voice typing also writes common English words like বিপি or প্রেশার), and a browser with no voice input, such as Firefox, says to type instead; Obhoy's AI suggests the type, says how sure it is and which words led to it, and estimates the urgency. A danger-word safety net always shows a call-999 warning for words like unconscious, অজ্ঞান, oggan, not breathing or khichuni, whatever the AI says (see [`ai/README.md`](ai/README.md)). The family always decides.
 2. **Danger signs.** Each type has its own questions, marked on screen as drafts awaiting doctor review. Any "yes" makes the case red, and the nearest free ambulance within 40 km is sent at once. When a bleeding question is "yes", Obhoy asks for the blood group; "Don't know" means O−.
 3. **Medical check.** A hospital needs every listed specialist on duty, every listed piece of equipment working, and a free bed in at least one listed unit (the first is preferred):
 
@@ -156,7 +156,7 @@ cd ../e2e && pytest
 | What | Used for | Licence or terms |
 |---|---|---|
 | Claude (Anthropic) | Writing this code, its tests, the demo data, the AI-written training examples and the text | Anthropic's terms; not part of the running product |
-| Browser speech recognition (Web Speech API; in Chrome, Google's speech service) | Optional voice input for families. Audio goes to the browser maker; typing always works. | Browser or Google terms |
+| Browser speech recognition (Web Speech API; in Chrome, Google's speech service) | Optional voice input for families, in Bangla (bn-BD) or English (en-US). It can't tell the two apart by itself, so the family picks. Audio goes to the browser maker; typing always works. | Browser or Google terms |
 | OpenStreetMap tiles | Map background (© OpenStreetMap contributors) | ODbL data; OSM tile usage policy |
 | Supabase (Postgres, Auth, Realtime) | Online database, staff sign-in and live updates | Supabase terms; supabase-js MIT |
 | Vercel (and its command-line tool) | Hosting the website and the AI service | Vercel terms; Vercel CLI Apache-2.0 |

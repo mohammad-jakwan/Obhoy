@@ -18,22 +18,11 @@ import { isFamilyPhone, normalisePhone } from '@/lib/phone';
 import { pct, phoneGroups } from '@/lib/format';
 import { aiIsSure, aiUrgencyIsSure, aiWarns, whyWords } from '@/lib/ai-confidence';
 import { dangerWordsToWarn, showMild, showOffTopic } from '@/lib/help-notes';
+import { listenOnce, savedVoiceLang, saveVoiceLang, type SpeechCtor, type SpeechRec, type VoiceEnd, type VoiceLang } from '@/lib/voice';
 import type { Area, Classification, District } from '@/lib/types';
 import { Call999, DemoBanner, Icon, TopBar, useLang, useT } from './ui';
 
 type Loc = { kind: 'area'; id: string } | { kind: 'gps'; lat: number; lng: number };
-
-interface SpeechRec {
-  lang: string;
-  interimResults: boolean;
-  continuous: boolean;
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onend: (() => void) | null;
-  onerror: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-}
-type SpeechCtor = new () => SpeechRec;
 
 const noSubscribe = () => () => {};
 function speechCtor(): SpeechCtor | null {
@@ -78,7 +67,10 @@ export default function HelpReport({ areas, districts, offline }: { areas: Area[
   const [ai, setAi] = useState<Classification | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
   const [listening, setListening] = useState(false);
+  const [voiceLang, setVoiceLang] = useState<VoiceLang>(() => savedVoiceLang());
+  const [voiceEnd, setVoiceEnd] = useState<VoiceEnd | null>(null);
   const voice = useSyncExternalStore(noSubscribe, speechCtor, () => null);
+  const onClient = useSyncExternalStore(noSubscribe, () => true, () => false);
   const [loc, setLoc] = useState<Loc>(() => {
     const a = remembered('obhoy.area');
     return { kind: 'area', id: a && areas.some((x) => x.id === a) ? a : (areas[0]?.id ?? 'aftabnagar') };
@@ -174,20 +166,25 @@ export default function HelpReport({ areas, districts, offline }: { areas: Area[
       recRef.current?.stop();
       return;
     }
-    const rec = new voice();
-    rec.lang = lang === 'bn' ? 'bn-BD' : 'en-US';
-    rec.interimResults = false;
-    rec.continuous = false;
     const before = text;
-    rec.onresult = (e) => {
-      const said = Array.from(e.results).map((r) => r[0]?.transcript ?? '').join(' ');
-      setText(`${before}${before ? ' ' : ''}${said}`.trim());
-    };
-    rec.onend = () => setListening(false);
-    rec.onerror = () => setListening(false);
-    recRef.current = rec;
+    setVoiceEnd(null);
     setListening(true);
-    rec.start();
+    recRef.current = listenOnce(
+      voice,
+      voiceLang,
+      (said) => setText(`${before}${before ? ' ' : ''}${said}`.trim()),
+      (how) => {
+        setListening(false);
+        setVoiceEnd(how === 'heard' ? null : how);
+      },
+    );
+  }
+
+  function pickVoiceLang(l: VoiceLang) {
+    if (listening) recRef.current?.stop();
+    setVoiceLang(l);
+    saveVoiceLang(l);
+    setVoiceEnd(null);
   }
 
   async function send() {
@@ -311,13 +308,40 @@ export default function HelpReport({ areas, districts, offline }: { areas: Area[
           <div className="describe__row">
             <textarea id="describe" value={text} onChange={(e) => setText(e.target.value)} placeholder={t('help.describe.placeholder')} maxLength={500} lang={lang} />
             {voice ? (
-              <button type="button" className={`mic${listening ? ' is-on' : ''}`} onClick={toggleVoice} aria-pressed={listening}>
-                <Icon name="mic" />
-                {listening ? t('help.voice.stop') : t('help.voice')}
-              </button>
+              <div className="mic-box">
+                <button type="button" className={`mic${listening ? ' is-on' : ''}`} onClick={toggleVoice} aria-pressed={listening} data-testid="mic">
+                  <Icon name="mic" />
+                  {listening ? t('help.voice.stop') : t('help.voice')}
+                </button>
+                <div className="mic-lang" role="group" aria-label={t('help.voice.lang')}>
+                  {(['bn', 'en'] as const).map((l) => (
+                    <button
+                      key={l}
+                      type="button"
+                      className={voiceLang === l ? 'is-on' : ''}
+                      aria-pressed={voiceLang === l}
+                      onClick={() => pickVoiceLang(l)}
+                      lang={l}
+                      data-testid={`mic-lang-${l}`}
+                    >
+                      {l === 'bn' ? 'বাং' : 'EN'}
+                    </button>
+                  ))}
+                </div>
+              </div>
             ) : null}
           </div>
+          {voice && voiceEnd ? (
+            <p className="notice notice--amber small" role="status" style={{ marginTop: 6 }} data-testid="voice-hint">
+              {t(`help.voice.${voiceEnd}`, { lang: t(`help.voice.name.${voiceLang}`), other: t(`help.voice.name.${voiceLang === 'bn' ? 'en' : 'bn'}`) })}
+            </p>
+          ) : null}
           {voice ? <p className="muted small" style={{ marginTop: 4 }}>{t('help.voice.note')}</p> : null}
+          {onClient && !voice ? (
+            <p className="muted small" style={{ marginTop: 4 }} data-testid="voice-none">
+              {t('help.voice.none')}
+            </p>
+          ) : null}
           {aiBusy && !(ai && text.trim().length >= 3) ? <p className="muted" style={{ marginTop: 8 }}>{t('help.ai.thinking')}</p> : null}
           {ai && text.trim().length >= 3 ? (
             <div className="card ai" aria-live="polite" data-testid="ai-card">
