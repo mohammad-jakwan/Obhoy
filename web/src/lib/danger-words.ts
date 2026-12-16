@@ -1,6 +1,6 @@
 // The danger-word safety net. A short, fixed list of words that mean someone's
 // life may be at risk right now (unconscious, not breathing, no pulse, fits,
-// heavy bleeding, sudden numbness, choking, drowning) in English, Bangla and Banglish. When the
+// heavy bleeding, sudden numbness, choking, drowning, acid thrown or swallowed) in English, Bangla and Banglish. When the
 // family's words match, the Help page always shows the life-threatening
 // warning, whatever the AI guesses, and the gentle "not an emergency" notes
 // stay hidden. It runs in the browser on the typed words, so it works at once
@@ -145,6 +145,29 @@ export const DANGER_GROUPS: DangerGroup[] = [
     en: ['choking', 'choked', 'stuck in throat', 'stuck in his throat', 'stuck in her throat', 'stuck in the throat', 'stuck in my throat'],
     bn: ['গলায় আটকে', 'গলায় কিছু আটকে', 'শ্বাসনালীতে আটকে'],
     banglish: ['golay atke', 'golai atke', 'galay atke', 'golay kichu atke'],
+  },
+  {
+    // Acid thrown at someone or swallowed. Never "acid" alone: acidity, acid reflux
+    // and এসিডিটি are everyday complaints, so only acid with a throw, burn or drink word.
+    id: 'acid',
+    negatable: true,
+    en: [
+      'acid attack*', 'threw acid', 'thrown acid', 'throwing acid', 'acid thrown', 'acid was thrown', 'acid splash*', 'splashed with acid',
+      'acid burn*', 'burned by acid', 'burnt by acid', 'burned with acid', 'burnt with acid', 'acid in the eye*', 'acid in his eye*',
+      'acid in her eye*', 'acid in my eye*', 'acid in the face', 'acid on the face', 'acid on his face', 'acid on her face', 'acid on my face',
+      'drank acid', 'drunk acid', 'swallowed acid',
+    ],
+    bn: [
+      'এসিড মের', 'এসিড ছুড়', 'এসিড ছুঁড়', 'এসিড ছোড়', 'এসিড ছোঁড়', 'এসিড নিক্ষেপ', 'এসিড সন্ত্রাস', 'এসিড হামলা', 'এসিডে পুড়', 'এসিডে ঝলস',
+      'এসিডে দগ্ধ', 'এসিড দগ্ধ', 'এসিড খেয়', 'এসিড খাইছে', 'এসিড খেয়েছে',
+      'অ্যাসিড মের', 'অ্যাসিড ছুড়', 'অ্যাসিড ছুঁড়', 'অ্যাসিড ছোড়', 'অ্যাসিড ছোঁড়', 'অ্যাসিড নিক্ষেপ', 'অ্যাসিড সন্ত্রাস', 'অ্যাসিড হামলা',
+      'অ্যাসিডে পুড়', 'অ্যাসিডে ঝলস', 'অ্যাসিডে দগ্ধ', 'অ্যাসিড দগ্ধ', 'অ্যাসিড খেয়',
+    ],
+    banglish: [
+      'acid mer*', 'acid chur*', 'acid chhur*', 'acid chor*', 'acid chhor*', 'acid nikkhep*', 'acid sontras', 'acid shontrash',
+      'acid hamla', 'acide pur*', 'acid e pur*', 'acid diye pur*', 'acide jhols*', 'acid e jhols*', 'acid dogdho', 'acide dogdho',
+      'acid khey*', 'acid khay*', 'acid khaise', 'acid khaiche', 'esid mer*', 'esid chur*', 'esid khey*', 'asid mer*', 'asid chur*',
+    ],
   },
   {
     id: 'drowning',

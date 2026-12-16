@@ -10,6 +10,15 @@ const groupsOf = (text: string) => findDangerWords(text).map((h) => h.group);
 
 // Each danger in English, Bangla and Banglish, in a short sentence a family might type.
 const SENTENCES: [string, 'en' | 'bn' | 'banglish', string][] = [
+  ['acid', 'en', 'someone threw acid at my sister'],
+  ['acid', 'en', 'acid attack on her face, burning'],
+  ['acid', 'en', 'my son drank acid by mistake'],
+  ['acid', 'bn', 'মেয়েটার মুখে এসিড ছুঁড়ে মেরেছে'],
+  ['acid', 'bn', 'অ্যাসিডে পুড়ে গেছে হাত'],
+  ['acid', 'bn', 'বাচ্চা এসিড খেয়ে ফেলেছে'],
+  ['acid', 'banglish', 'mukhe acid chure mereche'],
+  ['acid', 'banglish', 'acid e pure geche'],
+  ['acid', 'banglish', 'baccha acid kheye felse'],
   ['unconscious', 'en', 'my father is unconscious'],
   ['unconscious', 'en', 'she fainted in the kitchen'],
   ['unconscious', 'en', 'he passed out after lunch'],
@@ -261,5 +270,19 @@ describe('English words written in Bangla letters (what Bangla voice typing give
   it('stays quiet on everyday ones', () => {
     for (const t of ['বিপি লো', 'প্রেশার কমে গেছে', 'আমার হেডেক হচ্ছে', 'বেবির হাই ফিভার', 'সুগার লো হয়ে গেছে', 'ব্লিডিং থেমে গেছে', 'আনকনশাস হয়নি', 'আমার ফোন নাম্বার দিন', 'নাম্বারটা কত'])
       expect(hasDangerWords(t), t).toBe(false);
+  });
+});
+
+describe('acid', () => {
+  it('stays quiet on acidity and everyday acid', () => {
+    for (const t of ['I have acidity', 'acid reflux after dinner', 'stomach acid is burning my chest', 'took an antacid', 'আমার এসিডিটি হয়েছে', 'এসিডের ওষুধ খেয়েছি', 'অ্যাসিডিটির সমস্যা', 'acidity hocche', 'acid er oshudh khaisi', 'gastric acid'])
+      expect(hasDangerWords(t), t).toBe(false);
+  });
+  it('is turned off by a plain no', () => {
+    for (const t of ['no acid burn, only a scratch', 'it was not an acid attack', 'never drank acid'])
+      expect(hasDangerWords(t), t).toBe(false);
+  });
+  it('still warns when the no is inside the verb (when in doubt, it warns)', () => {
+    for (const t of ['acid chure mareni', 'এসিড ছুঁড়ে মারেনি']) expect(hasDangerWords(t), t).toBe(true);
   });
 });
