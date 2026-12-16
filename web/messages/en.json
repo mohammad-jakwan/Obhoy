@@ -95,7 +95,7 @@
   "help.ai.thinking": "The AI is reading…",
   "help.ai.suggests": "Looks like: {type}",
   "help.ai.sure": "{pct} sure",
-  "help.ai.because": "Because of: {words}",
+  "help.ai.because": "Why: {words}",
   "help.ai.urgency": "Urgency it estimated: {urgency}",
   "help.ai.use": "Use this",
   "help.ai.using": "Using this",

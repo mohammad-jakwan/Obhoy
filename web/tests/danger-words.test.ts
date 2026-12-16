@@ -29,6 +29,15 @@ const SENTENCES: [string, 'en' | 'bn' | 'banglish', string][] = [
   ['not breathing', 'bn', 'নানু শ্বাস নিতে পারছেন না'],
   ['not breathing', 'banglish', 'baccha shash nicche na'],
   ['not breathing', 'banglish', 'abbu shas nite parche na'],
+  ['breathing stopped', 'en', 'the baby turned blue while feeding'],
+  ['breathing stopped', 'bn', 'চাচার ঠোঁট নীল হয়ে গেছে'],
+  ['breathing stopped', 'banglish', 'abbur dom bondho hoye asche'],
+  ['numbness', 'en', 'my mother suddenly feels numb on her left side'],
+  ['numbness', 'en', "he can't feel his arm"],
+  ['numbness', 'bn', 'হাত-পা অবশ লাগছে, কি করা উচিত'],
+  ['numbness', 'bn', 'হঠাৎ শরীরের একপাশ অবশ হয়ে গেল'],
+  ['numbness', 'banglish', 'hat pa obosh lagche'],
+  ['numbness', 'banglish', 'abbur ek pash durbol hoye gese'],
   ['no pulse', 'en', 'there is no pulse'],
   ['no pulse', 'bn', 'নাড়ি পাওয়া যাচ্ছে না'],
   ['no pulse', 'banglish', 'pulse pawa jacche na'],
@@ -135,6 +144,23 @@ describe('Danger-word safety net', () => {
     ]) {
       expect([text, findDangerWords(text)]).toEqual([text, []]);
     }
+  });
+
+  it('turns off numbness and a stopped breath with a plain "not"', () => {
+    for (const text of ['hat obosh na', 'hat pa obosh lagche na', 'অবশ লাগছে না', 'not numb, just tingling', 'নাক বাঁকা, কিন্তু শ্বাস বন্ধ হয় না']) {
+      expect([text, findDangerWords(text)]).toEqual([text, []]);
+    }
+  });
+
+  it('does not warn for numb fingers or toes alone', () => {
+    for (const text of ['my fingertips go numb when I type', 'হাতের আঙুল অবশ হয়ে যায়', 'paer angul obosh lagche']) {
+      expect([text, findDangerWords(text)]).toEqual([text, []]);
+    }
+    expect(groupsOf('numb fingers, and now my whole left arm is numb')).toContain('numbness');
+  });
+
+  it('does not read "অবশ্যই" (of course) as "অবশ" (numb)', () => {
+    expect(findDangerWords('অবশ্যই ডাক্তার দেখাবো, অবশ্য এখন ভালো আছি')).toEqual([]);
   });
 
   it('still warns when the "not" belongs to something else', () => {

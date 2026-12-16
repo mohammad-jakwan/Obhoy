@@ -1,6 +1,6 @@
 // The danger-word safety net. A short, fixed list of words that mean someone's
 // life may be at risk right now (unconscious, not breathing, no pulse, fits,
-// heavy bleeding, choking, drowning) in English, Bangla and Banglish. When the
+// heavy bleeding, sudden numbness, choking, drowning) in English, Bangla and Banglish. When the
 // family's words match, the Help page always shows the life-threatening
 // warning, whatever the AI guesses, and the gentle "not an emergency" notes
 // stay hidden. It runs in the browser on the typed words, so it works at once
@@ -14,7 +14,8 @@
 //   ("convuls*" matches "convulsing").
 // - Bangla words match at the start of a word and may carry endings
 //   ("অজ্ঞান" matches "অজ্ঞানের"), but not inside another word, so
-//   "জ্ঞান নেই" (no consciousness) doesn't match "অজ্ঞান নেই".
+//   "জ্ঞান নেই" (no consciousness) doesn't match "অজ্ঞান নেই", and not
+//   when a joined letter follows, so "অবশ" (numb) doesn't match "অবশ্যই".
 // - A plain negation turns a word off: "not unconscious", "no fits",
 //   "অজ্ঞান হয়নি", "oggan hoy nai". Phrases that carry their own "not"
 //   ("not breathing", "রক্ত থামছে না") are never turned off. When in doubt,
@@ -29,6 +30,8 @@ export interface DangerGroup {
   bn: string[];
   /** Bangla typed in Latin letters, with common spellings */
   banglish: string[];
+  /** words that, in the same part of the sentence, turn it off (numb fingers alone aren't a stroke sign) */
+  unlessWith?: string[];
 }
 
 export const DANGER_GROUPS: DangerGroup[] = [
@@ -62,19 +65,26 @@ export const DANGER_GROUPS: DangerGroup[] = [
     id: 'not breathing',
     negatable: false,
     en: [
-      'not breathing', 'stopped breathing', "isn't breathing", "can't breathe", 'cant breathe', 'cannot breathe', 'can not breathe',
-      'unable to breathe', 'struggling to breathe', 'no breathing', 'gasping', 'turning blue', 'lips are blue', 'blue lips', 'lips blue', 'turned blue',
+      'not breathing', "isn't breathing", "can't breathe", 'cant breathe', 'cannot breathe', 'can not breathe',
+      'unable to breathe', 'struggling to breathe', 'no breathing',
     ],
     bn: [
       'শ্বাস নিচ্ছে না', 'শ্বাস নিচ্ছেন না', 'শ্বাস নিতে পারছে না', 'শ্বাস নিতে পারছেন না', 'নিঃশ্বাস নিচ্ছে না', 'নিশ্বাস নিচ্ছে না',
-      'নিঃশ্বাস নিতে পারছে না', 'নিশ্বাস নিতে পারছে না', 'শ্বাস বন্ধ', 'নিঃশ্বাস বন্ধ', 'নিশ্বাস বন্ধ', 'দম বন্ধ', 'দম নিতে পারছে না',
-      'শ্বাস নেই', 'নিঃশ্বাস নেই', 'নীল হয়ে', 'ঠোঁট নীল', 'হাঁসফাঁস',
+      'নিঃশ্বাস নিতে পারছে না', 'নিশ্বাস নিতে পারছে না', 'দম নিতে পারছে না',
+      'শ্বাস নেই', 'নিঃশ্বাস নেই',
     ],
     banglish: [
       'shash nicche na', 'shash nicchen na', 'shas nicchen na', 'shas nicche na', 'sash nicche na', 'shash niche na', 'shwash nicche na', 'shash nite parche na',
-      'shas nite parche na', 'shash nite parchen na', 'shas nite parchen na', 'shash nite pare na', 'nishash nicche na', 'nisshash nicche na', 'shash bondho', 'shas bondho',
-      'dom bondho', 'dom nite parche na', 'shash nai', 'shas nai', 'nil hoye', 'thot nil', 'hashfash', 'hasfas',
+      'shas nite parche na', 'shash nite parchen na', 'shas nite parchen na', 'shash nite pare na', 'nishash nicche na', 'nisshash nicche na',
+      'dom nite parche na', 'shash nai', 'shas nai',
     ],
+  },
+  {
+    id: 'breathing stopped',
+    negatable: true,
+    en: ['stopped breathing', 'gasping', 'turning blue', 'lips are blue', 'blue lips', 'lips blue', 'turned blue'],
+    bn: ['শ্বাস বন্ধ', 'নিঃশ্বাস বন্ধ', 'নিশ্বাস বন্ধ', 'দম বন্ধ', 'নীল হয়ে', 'ঠোঁট নীল', 'হাঁসফাঁস'],
+    banglish: ['shash bondho', 'shas bondho', 'dom bondho', 'nil hoye', 'thot nil', 'hashfash', 'hasfas'],
   },
   {
     id: 'no pulse',
@@ -116,6 +126,20 @@ export const DANGER_GROUPS: DangerGroup[] = [
     ],
   },
   {
+    id: 'numbness',
+    negatable: true,
+    en: [
+      'numb', 'numbness', "can't feel my", "can't feel his", "can't feel her", 'cant feel', 'cannot feel', 'no feeling in',
+      'one side weak', 'weak on one side', 'weakness on one side', 'one side of the body',
+    ],
+    bn: ['অবশ', 'অনুভূতি পাচ্ছি না', 'অনুভূতি পাচ্ছে না', 'অনুভূতি নেই', 'এক পাশ দুর্বল', 'একপাশ দুর্বল', 'এক পাশে দুর্বল'],
+    banglish: [
+      'obosh', 'obos', 'abosh', 'onuvuti pacchi na', 'onubhuti pacchi na', 'onuvuti nai', 'onubhuti nai', 'ek pash durbol',
+      'ekpash durbol', 'ek pashe durbol',
+    ],
+    unlessWith: ['finger', 'fingers', 'fingertip', 'fingertips', 'toe', 'toes', 'আঙুল', 'আঙ্গুল', 'angul', 'aangul'],
+  },
+  {
     id: 'choking',
     negatable: true,
     en: ['choking', 'choked', 'stuck in throat', 'stuck in his throat', 'stuck in her throat', 'stuck in the throat', 'stuck in my throat'],
@@ -149,8 +173,8 @@ const NEG_AFTER_ONE = new Set(
 // Only these few verbs, so a longer sentence with its own "না" isn't read as one.
 const LINK_VERBS = new Set(
   [
-    'হচ্ছে', 'হয়', 'হয়েছে', 'ছিল', 'উঠছে', 'পড়ছে', 'আছে',
-    'hocche', 'hochche', 'hosse', 'hoy', 'hoi', 'hoyeche', 'hoise', 'chilo', 'silo', 'uthche', 'uthse', 'porche', 'porse', 'ache', 'ase',
+    'হচ্ছে', 'হয়', 'হয়েছে', 'ছিল', 'উঠছে', 'পড়ছে', 'আছে', 'লাগছে',
+    'hocche', 'hochche', 'hosse', 'hoy', 'hoi', 'hoyeche', 'hoise', 'chilo', 'silo', 'uthche', 'uthse', 'porche', 'porse', 'ache', 'ase', 'lagche', 'lagse', 'lagtese',
   ].map(normDanger),
 );
 
@@ -171,13 +195,14 @@ const escape = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 interface Pattern {
   group: DangerGroup;
   re: RegExp;
+  unless: RegExp[];
 }
 
 function patternFor(word: string): RegExp {
   const w = normDanger(word).trim();
   if (BANGLA.test(w)) {
     // Start of a Bangla word; endings allowed after.
-    return new RegExp(`(?<![\\u0980-\\u09FF])${escape(w)}[\\u0980-\\u09FF]*`, 'gu');
+    return new RegExp(`(?<![\\u0980-\\u09FF])${escape(w)}(?!\\u09CD)[\\u0980-\\u09FF]*`, 'gu');
   }
   const stem = w.endsWith('*');
   const core = escape(stem ? w.slice(0, -1) : w);
@@ -185,7 +210,7 @@ function patternFor(word: string): RegExp {
 }
 
 const PATTERNS: Pattern[] = DANGER_GROUPS.flatMap((group) =>
-  [...group.en, ...group.bn, ...group.banglish].map((w) => ({ group, re: patternFor(w) })),
+  [...group.en, ...group.bn, ...group.banglish].map((w) => ({ group, re: patternFor(w), unless: (group.unlessWith ?? []).map(patternFor) })),
 );
 
 /** The words of the same clause before and after a match, split at punctuation. */
@@ -197,6 +222,10 @@ function clauseBefore(t: string, at: number): string[] {
 function clauseAfter(t: string, end: number): string[] {
   const after = t.slice(end).split(/[,.;:!?।|\n]/)[0] ?? '';
   return after.trim().split(' ').filter(Boolean);
+}
+
+function clauseAround(t: string, at: number, end: number): string {
+  return `${clauseBefore(t, at).join(' ')} ${t.slice(at, end)} ${clauseAfter(t, end).join(' ')}`;
 }
 
 function negated(t: string, at: number, end: number): boolean {
@@ -221,11 +250,12 @@ export function findDangerWords(text: string): DangerHit[] {
   if (t.trim().length < 2) return [];
   const found: { at: number; hit: DangerHit }[] = [];
   const seen = new Set<string>();
-  for (const { group, re } of PATTERNS) {
+  for (const { group, re, unless } of PATTERNS) {
     if (seen.has(group.id)) continue;
     re.lastIndex = 0;
     for (let m = re.exec(t); m; m = re.exec(t)) {
       if (group.negatable && negated(t, m.index, m.index + m[0].length)) continue;
+      if (unless.length && unless.some((u) => clauseAround(t, m.index, m.index + m[0].length).match(u))) continue;
       found.push({ at: m.index, hit: { group: group.id, words: m[0] } });
       seen.add(group.id);
       break;

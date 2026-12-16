@@ -95,7 +95,7 @@
   "help.ai.thinking": "AI পড়ছে…",
   "help.ai.suggests": "মনে হচ্ছে: {type}",
   "help.ai.sure": "{pct} নিশ্চিত",
-  "help.ai.because": "যে কথার কারণে: {words}",
+  "help.ai.because": "কেন: {words}",
   "help.ai.urgency": "AI-এর হিসাবে জরুরিতা: {urgency}",
   "help.ai.use": "এটাই ঠিক",
   "help.ai.using": "এটাই নেওয়া হয়েছে",

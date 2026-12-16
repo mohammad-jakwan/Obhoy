@@ -16,7 +16,7 @@ import {
 } from '@/lib/catalog';
 import { isFamilyPhone, normalisePhone } from '@/lib/phone';
 import { pct, phoneGroups } from '@/lib/format';
-import { aiIsSure, aiUrgencyIsSure, aiWarns } from '@/lib/ai-confidence';
+import { aiIsSure, aiUrgencyIsSure, aiWarns, whyWords } from '@/lib/ai-confidence';
 import { dangerWordsToWarn, showMild, showOffTopic } from '@/lib/help-notes';
 import type { Area, Classification, District } from '@/lib/types';
 import { Call999, DemoBanner, Icon, TopBar, useLang, useT } from './ui';
@@ -229,6 +229,7 @@ export default function HelpReport({ areas, districts, offline }: { areas: Area[
   }
 
   const aiConfident = aiIsSure(ai);
+  const why = whyWords(ai);
   const notes = { text, ai, type, red: danger.red };
   const dangerWords = dangerWordsToWarn(notes);
 
@@ -334,11 +335,11 @@ export default function HelpReport({ areas, districts, offline }: { areas: Area[
                       <span style={{ width: `${Math.round(ai.confidence * 100)}%` }} />
                     </span>
                   </div>
-                  {ai.reasons.length ? (
+                  {why.length ? (
                     <>
-                      <p style={{ marginTop: 6 }}>{t('help.ai.because', { words: ai.reasons.map((r) => `“${r}”`).join(', ') })}</p>
+                      <p style={{ marginTop: 6 }} data-testid="ai-why">{t('help.ai.because', { words: why.map((r) => `“${r}”`).join(', ') })}</p>
                       <p className="ai__words ai-words">
-                        <Highlighted text={text} words={ai.reasons} />
+                        <Highlighted text={text} words={why} />
                       </p>
                     </>
                   ) : null}
