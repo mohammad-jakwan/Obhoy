@@ -17,7 +17,7 @@ import {
 import { isFamilyPhone, normalisePhone } from '@/lib/phone';
 import { pct, phoneGroups } from '@/lib/format';
 import { aiIsSure, aiUrgencyIsSure, aiWarns } from '@/lib/ai-confidence';
-import { showMild, showOffTopic } from '@/lib/help-notes';
+import { dangerWordsToWarn, showMild, showOffTopic } from '@/lib/help-notes';
 import type { Area, Classification, District } from '@/lib/types';
 import { Call999, DemoBanner, Icon, TopBar, useLang, useT } from './ui';
 
@@ -230,6 +230,7 @@ export default function HelpReport({ areas, districts, offline }: { areas: Area[
 
   const aiConfident = aiIsSure(ai);
   const notes = { text, ai, type, red: danger.red };
+  const dangerWords = dangerWordsToWarn(notes);
 
   return (
     <>
@@ -294,7 +295,7 @@ export default function HelpReport({ areas, districts, offline }: { areas: Area[
                 <p className="muted small" style={{ marginTop: 8 }}>{t('help.blood.note')}</p>
               </fieldset>
             ) : null}
-            {aiWarns(ai) && !danger.red && text.trim().length >= 3 ? <p className="notice notice--red" style={{ marginTop: 12 }}>{t('help.aiWarn')}</p> : null}
+            {aiWarns(ai) && !danger.red && !dangerWords.length && text.trim().length >= 3 ? <p className="notice notice--red" style={{ marginTop: 12 }}>{t('help.aiWarn')}</p> : null}
             <p className="tip" style={{ marginTop: 12 }}>
               <strong>{t('tip.title')}</strong>
               {t(`tip.${type}`)}
@@ -357,6 +358,14 @@ export default function HelpReport({ areas, districts, offline }: { areas: Area[
                 <p style={{ marginTop: 6 }}>{t('help.ai.low')}</p>
               )}
             </div>
+          ) : null}
+          {dangerWords.length ? (
+            <p className="notice notice--red" role="alert" style={{ marginTop: 10 }} data-testid="note-danger-words">
+              {t('help.dangerWords', { words: dangerWords.map((w) => `“${w}”`).join(', ') })}{' '}
+              <a className="linkish" href="tel:999">
+                {t('common.call999')}
+              </a>
+            </p>
           ) : null}
           {showOffTopic(notes) ? (
             <p className="notice notice--soft" style={{ marginTop: 10 }} data-testid="note-off-topic">

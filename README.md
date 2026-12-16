@@ -46,7 +46,7 @@ Hospitals get 20 seconds to answer instead of 3 minutes (demo mode). Flags:
    2. The danger-sign questions open right under it. Tap "None of these".
    3. Tap "Ask hospitals".
 
-   The area is pre-filled with a link to change it, and the phone number is remembered on the phone. The family can also type or speak; Obhoy's AI suggests the type, says how sure it is and which words led to it, and estimates the urgency. The family always decides.
+   The area is pre-filled with a link to change it, and the phone number is remembered on the phone. The family can also type or speak; Obhoy's AI suggests the type, says how sure it is and which words led to it, and estimates the urgency. A danger-word safety net always shows a call-999 warning for words like unconscious, অজ্ঞান, oggan, not breathing or khichuni, whatever the AI says (see [`ai/README.md`](ai/README.md)). The family always decides.
 2. **Danger signs.** Each type has its own questions, marked on screen as drafts awaiting doctor review. Any "yes" makes the case red, and the nearest free ambulance within 40 km is sent at once. When a bleeding question is "yes", Obhoy asks for the blood group; "Don't know" means O−.
 3. **Medical check.** A hospital needs every listed specialist on duty, every listed piece of equipment working, and a free bed in at least one listed unit (the first is preferred):
 
@@ -147,6 +147,7 @@ cd ../e2e && pytest
 - **AI-written content.**
   - The 939 classifier examples in `ai/data/examples/` were written by Claude (819 on 15 December 2026, and 120 everyday complaints on 16 December 2026) and are marked as awaiting doctor review.
   - The danger-sign questions were drafted with AI help from the WHO/ICRC/MSF Interagency Integrated Triage Tool, WHO child danger signs, BE-FAST and WHO dengue warning signs. They are shown as drafts until the team's doctors check them.
+  - The danger-word list in `web/src/lib/danger-words.ts` (16 December 2026) was written by Claude, and its Bangla and Banglish spellings and the Bangla warning await a native speaker's and the team's doctors' check.
   - The bed and district models train on synthetic (made-up) history.
 
 ### AI tools, outside services, tools and data (rule 7.2)

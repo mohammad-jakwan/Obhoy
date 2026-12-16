@@ -112,6 +112,7 @@
   "help.red.body": "When you send, the nearest free ambulance is sent at once.",
   "help.aiWarn": "The AI thinks this may be life-threatening. If you are not sure, call 999 or ask for an ambulance after sending.",
   "help.offTopic": "This is for medical emergencies. Tap the closest type, or call 999.",
+  "help.dangerWords": "{words} can mean a life is at risk. If this is happening now, call 999. You can still send this to find a hospital.",
   "help.mild": "This doesn't sound like an emergency. A pharmacy, or the free government health helpline 16263 (Shasthyo Batayon), can help.",
   "help.mild.call": "Call 16263",
   "help.blood.title": "Patient's blood group",

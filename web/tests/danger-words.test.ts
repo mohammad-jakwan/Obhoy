@@ -1,0 +1,194 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { DANGER_GROUPS, findDangerWords, hasDangerWords } from '@/lib/danger-words';
+import { dangerWordsToWarn, showMild, showOffTopic } from '@/lib/help-notes';
+import { rulesClassify, rulesUrgency } from '@/lib/rules-classifier';
+import type { Classification } from '@/lib/types';
+
+const groupsOf = (text: string) => findDangerWords(text).map((h) => h.group);
+
+// Each danger in English, Bangla and Banglish, in a short sentence a family might type.
+const SENTENCES: [string, 'en' | 'bn' | 'banglish', string][] = [
+  ['unconscious', 'en', 'my father is unconscious'],
+  ['unconscious', 'en', 'she fainted in the kitchen'],
+  ['unconscious', 'en', 'he passed out after lunch'],
+  ['unconscious', 'bn', 'আমার বাবা অজ্ঞান হয়ে গেছেন'],
+  ['unconscious', 'bn', 'মা বেহুঁশ হয়ে পড়ে আছে'],
+  ['unconscious', 'bn', 'হঠাৎ জ্ঞান হারিয়ে ফেলেছে'],
+  ['unconscious', 'banglish', 'abbu oggan hoye gese'],
+  ['unconscious', 'banglish', 'ammu ogyan hoye geche'],
+  ['unconscious', 'banglish', 'bhai ogan hoye pore ache'],
+  ['unconscious', 'banglish', 'nana behush hoye gese'],
+  ['not responding', 'en', 'grandma is not responding to us'],
+  ['not responding', 'bn', 'ডাকলে সাড়া দিচ্ছে না'],
+  ['not responding', 'banglish', 'dakle sara dicche na'],
+  ['not breathing', 'en', 'the baby is not breathing'],
+  ['not breathing', 'en', "he can't breathe"],
+  ['not breathing', 'bn', 'বাচ্চা শ্বাস নিচ্ছে না'],
+  ['not breathing', 'bn', 'নানু শ্বাস নিতে পারছেন না'],
+  ['not breathing', 'banglish', 'baccha shash nicche na'],
+  ['not breathing', 'banglish', 'abbu shas nite parche na'],
+  ['no pulse', 'en', 'there is no pulse'],
+  ['no pulse', 'bn', 'নাড়ি পাওয়া যাচ্ছে না'],
+  ['no pulse', 'banglish', 'pulse pawa jacche na'],
+  ['fits', 'en', 'my son is having a seizure'],
+  ['fits', 'en', 'she has fits and is shaking'],
+  ['fits', 'en', 'baby is convulsing'],
+  ['fits', 'bn', 'বাচ্চার খিঁচুনি হচ্ছে'],
+  ['fits', 'bn', 'ছেলের খিচুনি উঠেছে'],
+  ['fits', 'banglish', 'baccha r onek jor ar khichuni hocche'],
+  ['fits', 'banglish', 'bhaiyer mrigi uthche'],
+  ['heavy bleeding', 'en', 'he is bleeding heavily from the head'],
+  ['heavy bleeding', 'en', 'lots of blood after the accident'],
+  ['heavy bleeding', 'bn', 'মাথা থেকে প্রচুর রক্ত পড়ছে'],
+  ['heavy bleeding', 'banglish', 'matha theke onek rokto porche'],
+  ['bleeding will not stop', 'en', "the cut won't stop bleeding"],
+  ['bleeding will not stop', 'bn', 'হাত কেটে রক্ত বন্ধ হচ্ছে না'],
+  ['bleeding will not stop', 'bn', 'রক্ত থামছে না'],
+  ['bleeding will not stop', 'banglish', 'rokto thamche na'],
+  ['bleeding will not stop', 'banglish', 'rokto bondho hocche na'],
+  ['choking', 'en', 'my child is choking on a coin'],
+  ['choking', 'bn', 'বাচ্চার গলায় কিছু আটকে গেছে'],
+  ['choking', 'banglish', 'golay kichu atke geche'],
+  ['drowning', 'en', 'my nephew nearly drowned in the pond'],
+  ['drowning', 'bn', 'ছেলে পানিতে ডুবে গিয়েছিল'],
+  ['drowning', 'banglish', 'pukure panite dube gesilo'],
+];
+
+// Everyday complaints: these must not bring the warning.
+const EVERYDAY = [
+  'i have a headache',
+  'im having a headache',
+  'cough and cold',
+  'toothache since morning',
+  'stomach ache',
+  'back pain',
+  'small cut on my finger',
+  'mild fever since yesterday',
+  'আমার মাথা ব্যথা করছে',
+  'সর্দি কাশি হয়েছে',
+  'দাঁত ব্যথা',
+  'পেট ব্যথা করছে',
+  'matha betha korche',
+  'shordi kashi hoyeche',
+  'dat betha',
+  'khichuri kheye pet betha', // khichuri (a dish) is not khichuni (fits)
+  'hello',
+  'order pizza',
+];
+
+describe('Danger-word safety net', () => {
+  it.each(SENTENCES)('catches %s (%s): %s', (group, _lang, text) => {
+    expect(groupsOf(text)).toContain(group);
+    expect(hasDangerWords(text)).toBe(true);
+  });
+
+  it('covers every danger in all three ways of writing', () => {
+    for (const g of DANGER_GROUPS) {
+      const langs = new Set(SENTENCES.filter(([id]) => id === g.id).map(([, l]) => l));
+      expect([g.id, [...langs].sort()]).toEqual([g.id, ['banglish', 'bn', 'en']]);
+    }
+  });
+
+  it('catches every listed word on its own', () => {
+    const missed = DANGER_GROUPS.flatMap((g) =>
+      [...g.en, ...g.bn, ...g.banglish].map((w) => w.replace(/\*$/, '')).filter((w) => !groupsOf(`patient ${w}`).includes(g.id)),
+    );
+    expect(missed).toEqual([]);
+  });
+
+  it.each(EVERYDAY)('stays quiet for an everyday complaint: %s', (text) => {
+    expect(findDangerWords(text)).toEqual([]);
+  });
+
+  it("stays quiet for every routine or general example in the AI's training data", () => {
+    const dir = fileURLToPath(new URL('../../ai/data/examples/', import.meta.url));
+    const rows = readdirSync(dir).flatMap((f) =>
+      readFileSync(`${dir}${f}`, 'utf8')
+        .split('\n')
+        .filter((l) => l && !l.startsWith('#'))
+        .map((l) => l.split('|')),
+    );
+    const calm = rows.filter(([, u]) => u === 'R' || u === 'G');
+    expect(calm.length).toBeGreaterThan(250);
+    expect(calm.filter(([, , text]) => hasDangerWords(text)).map(([, , text]) => text)).toEqual([]);
+  });
+
+  it('ignores a plain negation', () => {
+    for (const text of ['he is not unconscious', 'no fits so far', 'did not faint, just dizzy', 'অজ্ঞান হয়নি', 'অজ্ঞান না, শুধু মাথা ঘুরছে', 'oggan hoy nai', 'khichuni nai', 'no heavy bleeding']) {
+      expect([text, findDangerWords(text)]).toEqual([text, []]);
+    }
+  });
+
+  it('never drops a word that carries its own "not"', () => {
+    expect(groupsOf("No, he's not breathing")).toContain('not breathing');
+    expect(groupsOf('no pulse')).toContain('no pulse');
+    expect(groupsOf('রক্ত থামছে না')).toContain('bleeding will not stop');
+  });
+
+  it('does not match "জ্ঞান নেই" inside "অজ্ঞান নেই"', () => {
+    expect(findDangerWords('অজ্ঞান নেই')).toEqual([]);
+  });
+
+  it('still warns when a negation sits in another clause', () => {
+    expect(groupsOf('no, he fainted')).toContain('unconscious');
+  });
+
+  it('quotes the words as the family wrote them, one per danger, in order', () => {
+    expect(findDangerWords('Oggan hoye gese ar shash nicche na, oggan').map((h) => h.words)).toEqual(['oggan', 'shash nicche na']);
+    expect(findDangerWords('baby is Convulsing').map((h) => h.words)).toEqual(['convulsing']);
+  });
+
+  it('matches Bangla typed in other Unicode forms', () => {
+    // য় typed as য + nukta, and a zero-width joiner, as some keyboards do.
+    expect(groupsOf('ফিট হয়ে গেছে')).toContain('fits');
+    expect(groupsOf('অজ্‍ঞান')).toContain('unconscious');
+  });
+});
+
+const ai = (suggested_type: Classification['suggested_type'], urgency: Classification['urgency'], confidence: number, lead: number, urgency_confidence: number): Classification => ({
+  suggested_type,
+  urgency,
+  confidence,
+  lead,
+  urgency_confidence,
+  reasons: [],
+  source: 'ai',
+  model: 'obhoy-classifier-3',
+});
+
+describe('Help page with the safety net', () => {
+  const none = { type: null, red: false };
+
+  it('warns when the AI is "Not sure"', () => {
+    const notSure = ai('other', 'urgent', 0.4, 0.1, 0.4);
+    expect(dangerWordsToWarn({ text: 'abbu oggan', red: false })).toEqual(['oggan']);
+    expect(showOffTopic({ text: 'abbu oggan', ai: notSure, ...none })).toBe(false);
+    expect(showMild({ text: 'abbu oggan', ai: notSure, ...none })).toBe(false);
+  });
+
+  it('warns when the AI is sure it is routine, and hides the pharmacy note', () => {
+    const routine = ai('other', 'routine', 0.9, 0.85, 0.9);
+    const text = 'she fainted, now headache';
+    expect(dangerWordsToWarn({ text, red: false })).toEqual(['fainted']);
+    expect(showMild({ text, ai: routine, ...none })).toBe(false);
+    expect(showOffTopic({ text, ai: routine, ...none })).toBe(false);
+  });
+
+  it('warns when the AI service is off and the keyword rules answer', () => {
+    const text = 'rokto thamche na';
+    expect(dangerWordsToWarn({ text, red: false })).toEqual(['rokto thamche na']);
+    expect(rulesClassify(text).urgency).toBe('emergency');
+    expect(rulesUrgency('behush hoye gese')).toBe('emergency');
+  });
+
+  it('leaves the red box to say it once the danger answers made the report red', () => {
+    expect(dangerWordsToWarn({ text: 'not breathing', red: true })).toEqual([]);
+  });
+
+  it('keeps the pharmacy note for an everyday complaint', () => {
+    expect(dangerWordsToWarn({ text: 'i have a headache', red: false })).toEqual([]);
+    expect(showMild({ text: 'i have a headache', ai: ai('other', 'routine', 0.9, 0.87, 0.87), ...none })).toBe(true);
+  });
+});

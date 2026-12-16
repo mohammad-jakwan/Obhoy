@@ -1,6 +1,7 @@
 // Obhoy's keyword rules: the fallback when the AI service is off, slow or
 // wrong. Plain and explainable: the words that matched are the reasons.
 import { EMERGENCY_TYPES, type EmergencyType, type Urgency } from './catalog';
+import { hasDangerWords } from './danger-words';
 import type { Classification } from './types';
 
 // Bangla, English and Banglish words and stems for each type.
@@ -103,7 +104,7 @@ export function soundsMedical(text: string): boolean {
 
 export function rulesUrgency(text: string): Urgency {
   const t = norm(text);
-  if (hits(t, EMERGENCY_WORDS).length) return 'emergency';
+  if (hits(t, EMERGENCY_WORDS).length || hasDangerWords(text)) return 'emergency';
   if (hits(t, QUESTION_WORDS).length || t.trim().endsWith('?')) return 'general';
   if (hits(t, MILD_WORDS).length) return 'routine';
   return 'urgent';
