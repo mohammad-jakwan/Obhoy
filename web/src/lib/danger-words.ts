@@ -140,9 +140,19 @@ const NEG_BEFORE = new Set(
 );
 // Bangla and Banglish words that, just after a word, turn it off ("অজ্ঞান হয়নি", "oggan na").
 const NEG_AFTER_ONE = new Set(
-  ['না', 'নি', 'নাই', 'নেই', 'নয়', 'হয়নি', 'হয়নাই', 'na', 'nai', 'nei', 'noy', 'hoyni', 'hoini', 'hoynai'].map(normDanger),
+  [
+    'না', 'নি', 'নাই', 'নেই', 'নয়', 'হয়নি', 'হয়নাই', 'হয়না', 'হচ্ছেনা', 'ছিলনা', 'উঠছেনা', 'পড়ছেনা',
+    'na', 'nai', 'nei', 'noy', 'hoyni', 'hoini', 'hoynai', 'hoyna', 'hocchena', 'hochchena', 'hossena', 'chilona', 'uthchena', 'porchena',
+  ].map(normDanger),
 );
-const NEG_AFTER_TWO = new Set(['হয় না', 'হয় নি', 'হয় নাই', 'hoy na', 'hoy ni', 'hoy nai', 'hoi na', 'hoi ni', 'hoi nai'].map(normDanger));
+// A short verb between the word and its "না" still counts: "khichuni hocche na", "খিঁচুনি হচ্ছে না".
+// Only these few verbs, so a longer sentence with its own "না" isn't read as one.
+const LINK_VERBS = new Set(
+  [
+    'হচ্ছে', 'হয়', 'হয়েছে', 'ছিল', 'উঠছে', 'পড়ছে', 'আছে',
+    'hocche', 'hochche', 'hosse', 'hoy', 'hoi', 'hoyeche', 'hoise', 'chilo', 'silo', 'uthche', 'uthse', 'porche', 'porse', 'ache', 'ase',
+  ].map(normDanger),
+);
 
 const BANGLA = /[ঀ-৿]/;
 
@@ -194,7 +204,7 @@ function negated(t: string, at: number, end: number): boolean {
   if (before.some((w) => NEG_BEFORE.has(w))) return true;
   const after = clauseAfter(t, end);
   if (after[0] && NEG_AFTER_ONE.has(after[0])) return true;
-  if (after.length >= 2 && NEG_AFTER_TWO.has(`${after[0]} ${after[1]}`)) return true;
+  if (after.length >= 2 && LINK_VERBS.has(after[0]) && NEG_AFTER_ONE.has(after[1])) return true;
   return false;
 }
 

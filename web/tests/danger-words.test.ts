@@ -121,10 +121,44 @@ describe('Danger-word safety net', () => {
     }
   });
 
+  it('ignores a "not" after a short verb, in Bangla and Banglish', () => {
+    for (const text of [
+      'she had a fever, khichuni hocche na',
+      'khichuni hocchena',
+      'jor ase kintu khichuni hoy nai',
+      'বাচ্চার জ্বর, খিঁচুনি হচ্ছে না',
+      'খিঁচুনি হয়নি',
+      'abbu oggan hoy na, shudhu matha ghure',
+      'onek rokto porche na',
+      'অজ্ঞান হয়নি, কথা বলছে',
+      'golay atke nai',
+    ]) {
+      expect([text, findDangerWords(text)]).toEqual([text, []]);
+    }
+  });
+
+  it('still warns when the "not" belongs to something else', () => {
+    expect(groupsOf('khichuni hocche, kotha bolte parche na')).toContain('fits');
+    expect(groupsOf('oggan hoye gese, shash nicche na')).toEqual(['unconscious', 'not breathing']);
+    expect(groupsOf('khichuni hocche ar thamche na')).toContain('fits');
+    expect(groupsOf('অজ্ঞান হয়ে আছে, সাড়া দিচ্ছে না')).toEqual(['unconscious', 'not responding']);
+  });
+
   it('never drops a word that carries its own "not"', () => {
     expect(groupsOf("No, he's not breathing")).toContain('not breathing');
     expect(groupsOf('no pulse')).toContain('no pulse');
     expect(groupsOf('রক্ত থামছে না')).toContain('bleeding will not stop');
+    for (const [text, group] of [
+      ['shash nicche na', 'not breathing'],
+      ['শ্বাস নিচ্ছে না', 'not breathing'],
+      ['he is not breathing', 'not breathing'],
+      ['rokto thamche na', 'bleeding will not stop'],
+      ['grandpa not responding', 'not responding'],
+      ['জ্ঞান নেই', 'unconscious'],
+      ['sara dicche na', 'not responding'],
+    ]) {
+      expect([text, groupsOf(text)]).toEqual([text, [group]]);
+    }
   });
 
   it('does not match "জ্ঞান নেই" inside "অজ্ঞান নেই"', () => {
