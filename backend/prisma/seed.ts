@@ -3,17 +3,18 @@
 // ambulances and drivers. Every phone number is in the made-up 0100 range,
 // which no Bangladeshi operator uses.
 //
-// Hospitals, places and ambulances come from the v2 demo (origin/v2-archive:
-// supabase/seed.sql). New for the rebuild: antivenom stock, ECG / cath lab /
-// ventilator / atropine, and prices for snakebite and poisoning.
+// The data, kinds and locations come from the v2 demo (origin/v2-archive:
+// supabase/seed.sql), under new made-up names. New for the rebuild: antivenom
+// stock, ECG / cath lab / ventilator / atropine, prices for snakebite and poisoning.
 //
-// Running the seed WIPES the demo tables and makes new staff passwords, which
-// are printed once to the terminal and stored only as hashes.
+// Running the seed WIPES the demo tables. Login passwords come from
+// backend/.env (DEMO_STAFF_PASSWORD for every hospital desk, DEMO_ADMIN_PASSWORD
+// for Radar); they are stored only as hashes and never printed.
 //
 //   npx prisma db seed
 
 import { prisma } from "../src/db.js";
-import { hashPassword, randomPassword } from "../src/lib/password.js";
+import { hashPassword } from "../src/lib/password.js";
 import type {
   AmbulanceKind,
   BloodGroup,
@@ -80,9 +81,9 @@ interface SeedHospital {
 
 const hospitals: SeedHospital[] = [
   {
-    id: "rupshi", nameBn: "রূপসী ক্লিনিক", nameEn: "Rupshi Clinic", kind: "private", districtId: "dhaka",
+    id: "merul", nameBn: "মেরুল হাসপাতাল", nameEn: "Merul Hospital", kind: "private", districtId: "dhaka",
     addressBn: "সি ব্লক, আফতাবনগর", addressEn: "Block C, Aftabnagar", lat: 23.774, lng: 90.45,
-    phone: "01000000101", erLoad: 0.35, pricesPublished: true, desk: "Rupshi Clinic desk",
+    phone: "01000000101", erLoad: 0.35, pricesPublished: true, desk: "Merul Hospital desk",
     units: { emergency: [4, 2], maternity: [6, 3] },
     specialists: { obstetrician: true, anaesthetist: false, medicine: true, emergency_physician: true },
     equipment: { operating_theatre: true, xray: true, blood_bank: true, ecg: true },
@@ -91,9 +92,9 @@ const hospitals: SeedHospital[] = [
     prices: { maternal: [8000, 20000, 35000], dengue: [3000, 8000, 20000], other: [2000, 3000, 10000] },
   },
   {
-    id: "nilachal", nameBn: "নীলাচল জেনারেল হাসপাতাল", nameEn: "Nilachal General Hospital", kind: "private", districtId: "dhaka",
+    id: "ekota", nameBn: "একতা ক্লিনিক", nameEn: "Ekota Clinic", kind: "private", districtId: "dhaka",
     addressBn: "রামপুরা, ডিআইটি রোডের পাশে", addressEn: "Rampura, by DIT Road", lat: 23.7613, lng: 90.421,
-    phone: "01000000102", erLoad: 0.55, pricesPublished: true, desk: "Nilachal General desk",
+    phone: "01000000102", erLoad: 0.55, pricesPublished: true, desk: "Ekota Clinic desk",
     units: { emergency: [10, 4], icu: [8, 2], hdu: [6, 1], maternity: [12, 3], nicu: [6, 2], dengue: [10, 3] },
     specialists: {
       obstetrician: true, anaesthetist: true, surgeon: true, paediatrician: true, medicine: true,
@@ -109,9 +110,9 @@ const hospitals: SeedHospital[] = [
     },
   },
   {
-    id: "mayerachol", nameBn: "মায়ের আঁচল মা ও শিশু হাসপাতাল", nameEn: "Mayer Achol Mother and Child Hospital", kind: "private", districtId: "dhaka",
+    id: "manunited", nameBn: "ম্যান ইউনাইটেড হাসপাতাল", nameEn: "Man United Hospital", kind: "private", districtId: "dhaka",
     addressBn: "মধ্য বাড্ডা", addressEn: "Middle Badda", lat: 23.7795, lng: 90.4268,
-    phone: "01000000103", erLoad: 0.45, pricesPublished: true, desk: "Mayer Achol desk",
+    phone: "01000000103", erLoad: 0.45, pricesPublished: true, desk: "Man United Hospital desk",
     units: { maternity: [10, 4], nicu: [6, 2], emergency: [4, 1] },
     specialists: { obstetrician: true, anaesthetist: true, paediatrician: true },
     // No blood bank at all, on purpose: a bleeding mother must go elsewhere.
@@ -121,9 +122,9 @@ const hospitals: SeedHospital[] = [
     prices: { maternal: [12000, 30000, 55000], child: [6000, 12000, 30000] },
   },
   {
-    id: "kishalay", nameBn: "কিশলয় শিশু হাসপাতাল", nameEn: "Kishalay Children's Hospital", kind: "government", districtId: "dhaka",
+    id: "dhakamedical", nameBn: "ঢাকা মেডিকেল হাসপাতাল", nameEn: "Dhaka Medical Hospital", kind: "government", districtId: "dhaka",
     addressBn: "মিরপুর ১০ গোলচত্বরের কাছে", addressEn: "Near Mirpur 10 roundabout", lat: 23.804, lng: 90.364,
-    phone: "01000000104", erLoad: 0.85, pricesPublished: true, desk: "Kishalay Children's desk",
+    phone: "01000000104", erLoad: 0.85, pricesPublished: true, desk: "Dhaka Medical Hospital desk",
     units: { picu: [10, 3], nicu: [12, 2], emergency: [8, 3] },
     specialists: { paediatrician: true, anaesthetist: true, surgeon: false },
     equipment: { operating_theatre: true, xray: true, blood_bank: true, ventilator: true },
@@ -132,9 +133,9 @@ const hospitals: SeedHospital[] = [
     prices: { child: [500, 2000, 8000], other: [300, 1000, 5000] },
   },
   {
-    id: "hridoy", nameBn: "হৃদয় হার্ট সেন্টার", nameEn: "Hridoy Heart Centre", kind: "private", districtId: "dhaka",
+    id: "triangle", nameBn: "ট্রায়াঙ্গেল হাসপাতাল", nameEn: "Triangle Hospital", kind: "private", districtId: "dhaka",
     addressBn: "রোড ২৭, ধানমন্ডি", addressEn: "Road 27, Dhanmondi", lat: 23.7425, lng: 90.379,
-    phone: "01000000105", erLoad: 0.5, pricesPublished: true, desk: "Hridoy Heart Centre desk",
+    phone: "01000000105", erLoad: 0.5, pricesPublished: true, desk: "Triangle Hospital desk",
     units: { ccu: [12, 3], icu: [8, 2], emergency: [6, 2] },
     specialists: { cardiologist: true, medicine: true, emergency_physician: true, anaesthetist: true },
     equipment: { operating_theatre: true, xray: true, blood_bank: true, ecg: true, cath_lab: true, ventilator: true },
@@ -143,9 +144,9 @@ const hospitals: SeedHospital[] = [
     prices: { heart: [30000, 60000, 250000], dengue: [8000, 15000, 40000], other: [8000, 10000, 30000] },
   },
   {
-    id: "prantik", nameBn: "প্রান্তিক নিউরো হাসপাতাল", nameEn: "Prantik Neuro Hospital", kind: "private", districtId: "dhaka",
+    id: "bluelife", nameBn: "ব্লু লাইফ হাসপাতাল", nameEn: "Blue Life Hospital", kind: "private", districtId: "dhaka",
     addressBn: "তেজগাঁও", addressEn: "Tejgaon", lat: 23.77, lng: 90.395,
-    phone: "01000000106", erLoad: 0.6, pricesPublished: false, desk: "Prantik Neuro desk",
+    phone: "01000000106", erLoad: 0.6, pricesPublished: false, desk: "Blue Life Hospital desk",
     units: { icu: [6, 2], hdu: [8, 3], emergency: [4, 1] },
     specialists: { neurologist: true, medicine: true, emergency_physician: true },
     equipment: { ct_scan: true, xray: true, ecg: true, ventilator: true },
@@ -154,9 +155,9 @@ const hospitals: SeedHospital[] = [
     prices: { stroke: [25000, 50000, 200000], dengue: [8000, 15000, 40000], other: [8000, 10000, 30000] },
   },
   {
-    id: "buriganga", nameBn: "বুড়িগঙ্গা সরকারি হাসপাতাল", nameEn: "Buriganga Government Hospital", kind: "government", districtId: "dhaka",
+    id: "crescent", nameBn: "ক্রিসেন্ট মেডিকেল কলেজ", nameEn: "Crescent Medical College", kind: "government", districtId: "dhaka",
     addressBn: "যাত্রাবাড়ী", addressEn: "Jatrabari", lat: 23.715, lng: 90.431,
-    phone: "01000000107", erLoad: 0.9, pricesPublished: true, desk: "Buriganga Government desk",
+    phone: "01000000107", erLoad: 0.9, pricesPublished: true, desk: "Crescent Medical College desk",
     units: { emergency: [20, 6], icu: [10, 1], hdu: [8, 2], maternity: [20, 5], burn: [20, 4], dengue: [30, 8] },
     specialists: {
       burn_surgeon: true, surgeon: true, anaesthetist: true, obstetrician: true, medicine: true,
@@ -171,9 +172,9 @@ const hospitals: SeedHospital[] = [
     },
   },
   {
-    id: "shitalakshya", nameBn: "শীতলক্ষ্যা সরকারি হাসপাতাল", nameEn: "Shitalakshya Government Hospital", kind: "government", districtId: "narayanganj",
+    id: "farzi", nameBn: "ফারজি হাসপাতাল", nameEn: "Farzi Hospital", kind: "government", districtId: "narayanganj",
     addressBn: "চাষাড়া, নারায়ণগঞ্জ", addressEn: "Chashara, Narayanganj", lat: 23.62, lng: 90.501,
-    phone: "01000000108", erLoad: 0.8, pricesPublished: true, desk: "Shitalakshya Government desk",
+    phone: "01000000108", erLoad: 0.8, pricesPublished: true, desk: "Farzi Hospital desk",
     units: { emergency: [15, 5], icu: [6, 1], maternity: [15, 4], dengue: [20, 6], picu: [4, 1] },
     specialists: {
       obstetrician: true, anaesthetist: true, surgeon: true, medicine: true, emergency_physician: true,
@@ -188,9 +189,9 @@ const hospitals: SeedHospital[] = [
     },
   },
   {
-    id: "bhawal", nameBn: "ভাওয়াল সরকারি হাসপাতাল", nameEn: "Bhawal Government Hospital", kind: "government", districtId: "gazipur",
+    id: "buriganga", nameBn: "বুড়িগঙ্গা হাসপাতাল", nameEn: "Buriganga Hospital", kind: "government", districtId: "gazipur",
     addressBn: "জয়দেবপুর, গাজীপুর", addressEn: "Joydebpur, Gazipur", lat: 23.998, lng: 90.418,
-    phone: "01000000109", erLoad: 0.75, pricesPublished: true, desk: "Bhawal Government desk",
+    phone: "01000000109", erLoad: 0.75, pricesPublished: true, desk: "Buriganga Hospital desk",
     units: { emergency: [12, 4], icu: [6, 2], hdu: [6, 2], ccu: [4, 1], maternity: [10, 3], dengue: [12, 4] },
     specialists: {
       cardiologist: true, medicine: true, surgeon: true, anaesthetist: true, obstetrician: true,
@@ -205,9 +206,9 @@ const hospitals: SeedHospital[] = [
     },
   },
   {
-    id: "crescent", nameBn: "উত্তরা ক্রিসেন্ট হাসপাতাল", nameEn: "Uttara Crescent Hospital", kind: "private", districtId: "dhaka",
+    id: "shitolokkha", nameBn: "শীতলক্ষ্যা ক্লিনিক", nameEn: "Shitolokkha Clinic", kind: "private", districtId: "dhaka",
     addressBn: "সেক্টর ৭, উত্তরা", addressEn: "Sector 7, Uttara", lat: 23.873, lng: 90.398,
-    phone: "01000000110", erLoad: 0.5, pricesPublished: true, desk: "Uttara Crescent desk",
+    phone: "01000000110", erLoad: 0.5, pricesPublished: true, desk: "Shitolokkha Clinic desk",
     units: { emergency: [8, 3], icu: [8, 2], hdu: [6, 2], dengue: [10, 4], maternity: [8, 2] },
     specialists: { medicine: true, emergency_physician: true, obstetrician: true, anaesthetist: true, surgeon: true },
     // Ventilator is broken and antivenom has run out: a snakebite here shows what it lacks.
@@ -252,7 +253,18 @@ function checkDemoPhone(phone: string, what: string) {
 
 // ---------------------------------------------------------------- seed
 
+// Checked before anything is wiped. The values are never printed.
+const staffPassword = process.env.DEMO_STAFF_PASSWORD;
+const adminPassword = process.env.DEMO_ADMIN_PASSWORD;
+
 async function main() {
+  const missingVars = [
+    ...(staffPassword ? [] : ["DEMO_STAFF_PASSWORD"]),
+    ...(adminPassword ? [] : ["DEMO_ADMIN_PASSWORD"]),
+  ];
+  if (!staffPassword || !adminPassword) {
+    throw new Error(`Refusing to seed: set ${missingVars.join(" and ")} in backend/.env`);
+  }
   for (const h of hospitals) checkDemoPhone(h.phone, h.id);
   for (const a of ambulances) checkDemoPhone(a.phone, a.id);
 
@@ -322,28 +334,26 @@ async function main() {
 
   await prisma.ambulance.createMany({ data: ambulances });
 
-  // One Triage login per hospital, with a fresh random password.
-  const logins: { hospital: string; email: string; password: string }[] = [];
+  // One Triage login per hospital (email = hospital id), all with the staff password.
+  const logins: { login: string; email: string }[] = [];
   for (const h of hospitals) {
-    const password = randomPassword();
     const email = `${h.id}@obhoy.test`;
     await prisma.user.create({
-      data: { role: "HOSPITAL_STAFF", email, displayName: h.desk, hospitalId: h.id, passwordHash: await hashPassword(password) },
+      data: { role: "HOSPITAL_STAFF", email, displayName: h.desk, hospitalId: h.id, passwordHash: await hashPassword(staffPassword) },
     });
-    logins.push({ hospital: h.nameEn, email, password });
+    logins.push({ login: h.nameEn, email });
   }
 
   // One ADMIN login for Obhoy Radar (health planners). Not tied to a hospital.
-  const radarPassword = randomPassword();
   await prisma.user.create({
-    data: { role: "ADMIN", email: "radar@obhoy.test", displayName: "Health officials (demo)", passwordHash: await hashPassword(radarPassword) },
+    data: { role: "ADMIN", email: "radar@obhoy.test", displayName: "Health officials (demo)", passwordHash: await hashPassword(adminPassword) },
   });
-  logins.push({ hospital: "Obhoy Radar (ADMIN)", email: "radar@obhoy.test", password: radarPassword });
+  logins.push({ login: "Obhoy Radar (ADMIN)", email: "radar@obhoy.test" });
 
   console.log(
     `Seeded ${districts.length} districts, ${areas.length} areas, ${hospitals.length} hospitals, ${ambulances.length} ambulances.`,
   );
-  console.log("\nObhoy Triage and Radar logins (fictional demo data). Shown ONCE: save them now, only hashes are stored.\n");
+  console.log("\nLogins (passwords: DEMO_STAFF_PASSWORD / DEMO_ADMIN_PASSWORD in backend/.env):\n");
   console.table(logins);
 }
 

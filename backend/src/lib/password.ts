@@ -20,14 +20,3 @@ export async function verifyPassword(password: string, stored: string): Promise<
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
-/** A random password that is easy to read out: 4 groups of 4, no look-alike letters. */
-export function randomPassword(): string {
-  const alphabet = "abcdefghjkmnpqrstuvwxyzACDEFGHJKLMNPQRTUVWXY2346789";
-  const bytes = randomBytes(16);
-  let out = "";
-  for (let i = 0; i < 16; i++) {
-    if (i > 0 && i % 4 === 0) out += "-";
-    out += alphabet[bytes[i]! % alphabet.length];
-  }
-  return out;
-}
