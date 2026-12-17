@@ -9,7 +9,8 @@ export type Level = "red" | "amber" | "green";
 export type Urgency = "emergency" | "urgent" | "routine" | "general";
 export type RequestStatus = "waiting" | "accepted" | "redirected" | "timed_out" | "withdrawn";
 export type CaseStatus = "asking" | "accepted" | "arrived" | "no_answer" | "no_hospital" | "hold_expired";
-export const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
+/** The desk's order, the same as Help's chips: A+ B+ O+ AB+ / A- B- O- AB-. */
+export const BLOOD_GROUPS = ["A+", "B+", "O+", "AB+", "A-", "B-", "O-", "AB-"] as const;
 
 export interface Session {
   token: string;
@@ -21,7 +22,39 @@ export interface Session {
 export interface Me {
   displayName: string;
   role: "HOSPITAL_STAFF" | "ADMIN";
-  hospital: { id: string; nameBn: string; nameEn: string; kind: "government" | "private" } | null;
+  hospital: { id: string; nameBn: string; nameEn: string; kind: "government" | "private"; lat?: number; lng?: number } | null;
+}
+
+/** The desk's own hospital at a glance (GET /triage/desk). */
+export interface Desk {
+  id: string;
+  nameBn: string;
+  nameEn: string;
+  kind: "government" | "private";
+  phone: string;
+  lat: number;
+  lng: number;
+  pricesPublished: boolean;
+  units: { unit: string; totalBeds: number; freeBeds: number; updatedAt: string }[];
+  specialists: { specialty: string; onDuty: boolean; updatedAt: string }[];
+  equipment: { equipment: string; working: boolean; updatedAt: string }[];
+  blood: { group: string; bags: number; label: StockLabel; updatedAt: string }[];
+  antivenomVials: number;
+  antivenomUpdatedAt: string | null;
+  prices: { emergencyType: EmergencyType; depositBdt: number; minBdt: number; maxBdt: number; updatedAt: string }[];
+  acceptedToday: number;
+  avgAnswerSeconds: number | null;
+}
+
+export type StockLabel = "None" | "Limited" | "Available";
+
+/** What a case needs from a hospital (the same rule as the matching). */
+export interface Needs {
+  specialists: string[];
+  equipment: string[];
+  units: string[];
+  antivenom: boolean;
+  blood: string | null;
 }
 
 export interface DeskRequest {
@@ -56,6 +89,9 @@ export interface DeskRequest {
     /** "A+" ... "O-", "unknown", or null when not bleeding. */
     bloodGroup: string | null;
     freeText: string | null;
+    lat: number;
+    lng: number;
+    needs?: Needs;
     phone: string | null;
     status: CaseStatus;
     match: "full" | "partial" | "none" | null;
@@ -66,7 +102,7 @@ export interface DeskRequest {
     arrivedAt: string | null;
     area: { id: string; nameBn: string; nameEn: string } | null;
     compatibleBags: number | null;
-    compatibleLabel: "None" | "Limited" | "Available" | null;
+    compatibleLabel: StockLabel | null;
     acceptedHere: boolean;
   };
 }
@@ -105,6 +141,10 @@ export async function signIn(email: string, password: string): Promise<Session> 
 }
 
 export const getMe = (token: string) => call<Me>("/triage/me", token);
+export const getDesk = (token: string) => call<Desk>("/triage/desk", token);
+/** Save blood bags per group and antivenom vials (the existing stock route). */
+export const saveStock = (token: string, hospitalId: string, blood: { group: string; bags: number }[], antivenomVials: number) =>
+  call(`/triage/hospitals/${hospitalId}/stock`, token, { method: "PUT", body: JSON.stringify({ blood, antivenomVials }) });
 export const getRequests = (token: string) =>
   // serverTime is missing on servers older than the Triage desk API.
   call<{ serverTime?: string; requests: DeskRequest[]; unread: number | null }>("/triage/requests", token);

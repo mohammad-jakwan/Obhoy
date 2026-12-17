@@ -13,9 +13,23 @@ const T = {
   "common.reconnecting": { en: "Reconnecting…", bn: "আবার যুক্ত হচ্ছে…" },
   "common.min": { en: "{n} min", bn: "{n} মিনিট" },
   "common.km": { en: "{n} km", bn: "{n} কিমি" },
-  "common.call": { en: "Call", bn: "কল করুন" },
   "common.cancel": { en: "Cancel", bn: "বাতিল" },
   "common.back": { en: "All cases", bn: "সব কেস" },
+  "common.updated": { en: "Updated {ago}", bn: "হালনাগাদ {ago}" },
+  "common.readOnly": { en: "This comes from the hospital's record. Changing it from the desk comes later.", bn: "এটি হাসপাতালের রেকর্ড থেকে আসে। ডেস্ক থেকে বদলানোর ব্যবস্থা পরে আসবে।" },
+  "common.language": { en: "Language", bn: "ভাষা" },
+
+  "nav.overview": { en: "Overview", bn: "ওভারভিউ" },
+  "nav.incoming": { en: "Incoming cases", bn: "আসা কেস" },
+  "nav.beds": { en: "Beds", bn: "বেড" },
+  "nav.blood": { en: "Blood bank", bn: "ব্লাড ব্যাংক" },
+  "nav.doctors": { en: "Doctors and equipment", bn: "ডাক্তার ও যন্ত্রপাতি" },
+  "nav.forecast": { en: "Forecast", bn: "পূর্বাভাস" },
+  "nav.prices": { en: "Prices families see", bn: "পরিবার যে দাম দেখে" },
+  "nav.settings": { en: "Settings", bn: "সেটিংস" },
+  "nav.menu": { en: "Menu", bn: "মেনু" },
+  "nav.bloodLow": { en: "Some blood is running low", bn: "কিছু রক্ত কমে আসছে" },
+  "desk.duty": { en: "Duty desk · {name}", bn: "ডিউটি ডেস্ক · {name}" },
 
   "signin.title": { en: "Sign in to your hospital's desk", bn: "আপনার হাসপাতালের ডেস্কে সাইন ইন করুন" },
   "signin.email": { en: "Desk email", bn: "ডেস্কের ইমেইল" },
@@ -27,24 +41,49 @@ const T = {
   "signin.note": { en: "Each hospital has one desk sign-in. You see only your own hospital's patients.", bn: "প্রতিটি হাসপাতালের একটি ডেস্ক সাইন-ইন। আপনি শুধু নিজের হাসপাতালের রোগী দেখবেন।" },
   "signin.admin": { en: "This is an Obhoy Radar account. Sign in with a hospital desk account here.", bn: "এটি Obhoy Radar-এর অ্যাকাউন্ট। এখানে হাসপাতালের ডেস্ক অ্যাকাউন্ট দিয়ে সাইন ইন করুন।" },
 
-  "bell.label": { en: "{n} new requests not opened", bn: "{n}টি নতুন অনুরোধ খোলা হয়নি" },
+  "bell.label": { en: "{n} new cases not opened. Open incoming cases", bn: "{n}টি নতুন কেস খোলা হয়নি। আসা কেস খুলুন" },
   "sound.on": { en: "Sound on", bn: "শব্দ চালু" },
   "sound.off": { en: "Sound off", bn: "শব্দ বন্ধ" },
 
-  "list.waiting": { en: "Asking you now", bn: "এখন আপনাকে জিজ্ঞেস করছে" },
+  "stat.waiting": { en: "Waiting now", bn: "এখন অপেক্ষায়" },
+  "stat.waitingSub": { en: "{c} critical, {s} serious, {t} stable", bn: "{c} সংকটাপন্ন, {s} গুরুতর, {t} স্থিতিশীল" },
+  "stat.accepted": { en: "Accepted today", bn: "আজ গ্রহণ করা" },
+  "stat.avg": { en: "Avg answer {time}", bn: "গড় উত্তর {time}" },
+  "stat.avgNone": { en: "No case accepted yet today", bn: "আজ এখনো কোনো কেস গ্রহণ করা হয়নি" },
+  "stat.beds": { en: "Free beds", bn: "খালি বেড" },
+  "stat.bedsNone": { en: "No beds on record", bn: "কোনো বেডের তথ্য নেই" },
+  "stat.blood": { en: "Blood running low", bn: "রক্ত কমে আসছে" },
+  "stat.bloodLeft": { en: "Only {n} bags left", bn: "মাত্র {n} ব্যাগ বাকি" },
+  "stat.bloodOneLeft": { en: "Only 1 bag left", bn: "মাত্র ১ ব্যাগ বাকি" },
+  "stat.bloodEmpty": { en: "None left", bn: "একটিও নেই" },
+  "stat.bloodOk": { en: "No group is low", bn: "কোনো গ্রুপ কম নেই" },
+  "stat.bloodMore": { en: "{n} more groups low", bn: "আরও {n}টি গ্রুপ কম" },
+  "dur.ms": { en: "{m} min {s} s", bn: "{m} মিনিট {s} সেকেন্ড" },
+  "dur.s": { en: "{s} s", bn: "{s} সেকেন্ড" },
+
+  "list.title": { en: "Incoming cases", bn: "আসা কেস" },
+  "list.seeAll": { en: "See all", bn: "সব দেখুন" },
+  "list.waiting": { en: "Waiting for your answer", bn: "আপনার উত্তরের অপেক্ষায়" },
   "list.coming": { en: "Coming to you", bn: "আপনার কাছে আসছে" },
   "list.earlier": { en: "Earlier", bn: "আগের" },
-  "list.none": { en: "No requests right now. New ones appear here at once, with a sound.", bn: "এখন কোনো অনুরোধ নেই। নতুন অনুরোধ সাথে সাথে এখানে আসবে, শব্দসহ।" },
-  "list.pick": { en: "Choose a case on the left.", bn: "বাঁ পাশ থেকে একটি কেস বেছে নিন।" },
+  "list.none": { en: "No case is waiting. New ones appear here at once, with a sound.", bn: "কোনো কেস অপেক্ষায় নেই। নতুন কেস সাথে সাথে এখানে আসবে, শব্দসহ।" },
+  "list.pick": { en: "Choose a case to see it here.", bn: "এখানে দেখতে একটি কেস বেছে নিন।" },
   "list.new": { en: "New", bn: "নতুন" },
   "list.ago": { en: "{n} min ago", bn: "{n} মিনিট আগে" },
   "list.now": { en: "just now", bn: "এইমাত্র" },
-  "answer.left": { en: "{time} left to answer", bn: "উত্তর দিতে {time} বাকি" },
+  "list.hoursAgo": { en: "{n} h ago", bn: "{n} ঘণ্টা আগে" },
+  "list.daysAgo": { en: "{n} days ago", bn: "{n} দিন আগে" },
+  "row.left": { en: "left to answer", bn: "উত্তর দেওয়ার বাকি" },
+  "row.leftFull": { en: "{time} left to answer", bn: "উত্তর দিতে {time} বাকি" },
+  "row.holdLeft": { en: "bed held", bn: "বেড ধরা আছে" },
+  "row.sent": { en: "sent {ago}", bn: "পাঠানো {ago}" },
+  "row.signs": { en: "Yes to {n} danger signs", bn: "{n}টি বিপদের লক্ষণে হ্যাঁ" },
+  "row.oneSign": { en: "Yes to 1 danger sign", bn: "১টি বিপদের লক্ষণে হ্যাঁ" },
+  "row.noSigns": { en: "No danger signs", bn: "বিপদের লক্ষণ নেই" },
 
-  "level.red": { en: "Danger sign", bn: "বিপদের লক্ষণ" },
-  "level.amber": { en: "Urgent", bn: "জরুরি" },
-  "level.green": { en: "No danger sign", bn: "বিপদের লক্ষণ নেই" },
-  "level.redNote": { en: "The family said yes to a danger sign. They were told to call 999 too.", bn: "পরিবার বিপদের লক্ষণে হ্যাঁ বলেছে। তাদের ৯৯৯-এ কল করতেও বলা হয়েছে।" },
+  "urg.red": { en: "Critical", bn: "সংকটাপন্ন" },
+  "urg.amber": { en: "Serious", bn: "গুরুতর" },
+  "urg.green": { en: "Stable", bn: "স্থিতিশীল" },
   "ai.said": { en: "AI said: {u}", bn: "AI বলেছে: {u}" },
   "ai.unsure": { en: "AI said: not sure", bn: "AI বলেছে: নিশ্চিত নয়" },
   "ai.net": { en: "Danger words in the family's message", bn: "পরিবারের বার্তায় বিপদের শব্দ" },
@@ -52,30 +91,39 @@ const T = {
   "ai.urgent": { en: "urgent", bn: "জরুরি" },
   "ai.routine": { en: "routine", bn: "সাধারণ" },
   "ai.general": { en: "general advice", bn: "সাধারণ পরামর্শ" },
-  "ai.note": { en: "The level comes from the family's answers, not the AI.", bn: "লেভেল পরিবারের উত্তর থেকে, AI থেকে নয়।" },
+  "ai.note": { en: "The label comes from the family's answers, not the AI.", bn: "লেবেল পরিবারের উত্তর থেকে, AI থেকে নয়।" },
 
-  "case.words": { en: "Family's words", bn: "পরিবারের কথা" },
-  "case.danger": { en: "Danger questions", bn: "বিপদের প্রশ্ন" },
-  "case.yes": { en: "Yes", bn: "হ্যাঁ" },
-  "case.no": { en: "No", bn: "না" },
-  "case.blood": { en: "Blood group", bn: "রক্তের গ্রুপ" },
-  "case.bloodUnknown": { en: "Family doesn't know (counts O- only)", bn: "পরিবার জানে না (শুধু O- ধরা হয়)" },
-  "case.bags": { en: "You have {n} compatible bags: {label}", bn: "আপনার কাছে {n} ব্যাগ মেলে এমন রক্ত: {label}" },
+  "case.familySaid": { en: "Family said", bn: "পরিবার বলেছে" },
+  "case.noWords": { en: "No words: they tapped “{type}”.", bn: "কোনো কথা লেখেননি: “{type}” বেছে নিয়েছেন।" },
+  "case.why.red": { en: "Why critical", bn: "কেন সংকটাপন্ন" },
+  "case.why.amber": { en: "Why serious", bn: "কেন গুরুতর" },
+  "case.why.green": { en: "Why stable", bn: "কেন স্থিতিশীল" },
+  "why.timeCritical": { en: "Time matters for this type, even without danger signs", bn: "বিপদের লক্ষণ না থাকলেও এই ধরনে সময় গুরুত্বপূর্ণ" },
+  "why.skipped": { en: "A danger question was not answered", bn: "একটি বিপদের প্রশ্নের উত্তর দেওয়া হয়নি" },
+  "why.none": { en: "No danger signs", bn: "বিপদের কোনো লক্ষণ নেই" },
+  "case.needs": { en: "Needs", bn: "প্রয়োজন" },
+  "needs.bed": { en: "{unit} bed", bn: "{unit} বেড" },
+  "needs.blood": { en: "{group} blood", bn: "{group} রক্ত" },
+  "needs.antivenom": { en: "antivenom", bn: "অ্যান্টিভেনম" },
+  "case.distance": { en: "Distance", bn: "দূরত্ব" },
+  "case.distanceValue": { en: "{km} · about {time}", bn: "{km} · প্রায় {time}" },
+  "case.contact": { en: "Contact", bn: "যোগাযোগ" },
+  "case.contactLater": { en: "Shown after you accept", bn: "গ্রহণ করার পর দেখা যাবে" },
+  "case.contactClosed": { en: "Hidden: the case is closed", bn: "লুকানো: কেস বন্ধ" },
+  "case.blood": { en: "Blood", bn: "রক্ত" },
+  "case.bloodUnknown": { en: "Group unknown (counts O- only)", bn: "গ্রুপ অজানা (শুধু O- ধরা হয়)" },
+  "case.bags": { en: "{n} compatible bags here: {label}", bn: "এখানে {n} ব্যাগ মেলে এমন রক্ত: {label}" },
   "case.lacks": { en: "You lack: {items}", bn: "আপনার নেই: {items}" },
   "case.lacksNote": { en: "No hospital nearby has everything, so you were asked anyway.", bn: "কাছের কোনো হাসপাতালে সব নেই, তাই তবুও আপনাকে জিজ্ঞেস করা হয়েছে।" },
-  "case.phone": { en: "Family's number", bn: "পরিবারের নম্বর" },
-  "case.phoneHidden": { en: "Shown only while the case is open.", bn: "শুধু কেস খোলা থাকা পর্যন্ত দেখা যায়।" },
-  "case.from": { en: "From", bn: "কোথা থেকে" },
-  "case.travel": { en: "{time} away · {km}", bn: "{time} দূরে · {km}" },
-  "case.unit": { en: "Unit", bn: "ইউনিট" },
   "case.round": { en: "Round {round} of 3 · rank {rank}", bn: "৩টির মধ্যে {round} নম্বর রাউন্ড · ক্রম {rank}" },
+  "case.map": { en: "Map: the patient and your hospital", bn: "মানচিত্র: রোগী ও আপনার হাসপাতাল" },
 
-  "accept.title": { en: "Take this patient", bn: "এই রোগী নিন" },
-  "accept.doctor": { en: "Doctor's name", bn: "ডাক্তারের নাম" },
-  "accept.doctorHint": { en: "The family sees this name.", bn: "পরিবার এই নাম দেখবে।" },
-  "accept.go": { en: "Accept and hold a bed", bn: "গ্রহণ করুন ও বেড ধরে রাখুন" },
+  "accept.short": { en: "Accept", bn: "গ্রহণ" },
+  "accept.go": { en: "Accept and hold bed", bn: "গ্রহণ করুন ও বেড ধরে রাখুন" },
+  "accept.doctor": { en: "Doctor's name (the family sees it)", bn: "ডাক্তারের নাম (পরিবার দেখবে)" },
+  "accept.confirm": { en: "Confirm accept", bn: "গ্রহণ নিশ্চিত করুন" },
   "accept.note": { en: "First hospital to accept gets the patient. A bed is held for 30 minutes.", bn: "যে হাসপাতাল আগে গ্রহণ করবে, রোগী সেখানে যাবে। ৩০ মিনিট একটি বেড ধরে রাখা হবে।" },
-  "forward.title": { en: "Can't take this patient?", bn: "এই রোগী নিতে পারছেন না?" },
+  "forward.short": { en: "Forward", bn: "অন্যত্র পাঠান" },
   "forward.reason": { en: "Reason (the family sees it)", bn: "কারণ (পরিবার দেখবে)" },
   "forward.go": { en: "Forward to the next hospital", bn: "পরের হাসপাতালে পাঠান" },
   "forward.r.bed": { en: "No free bed", bn: "খালি বেড নেই" },
@@ -85,7 +133,7 @@ const T = {
   "forward.r.full": { en: "Emergency room is full", bn: "জরুরি বিভাগ ভর্তি" },
 
   "hold.title": { en: "Bed held for this patient", bn: "এই রোগীর জন্য বেড ধরে রাখা হয়েছে" },
-  "hold.left": { en: "Hold ends in", bn: "ধরে রাখার সময় শেষ হবে" },
+  "hold.left": { en: "{time} left on the bed hold", bn: "বেড ধরে রাখার {time} বাকি" },
   "hold.ended": { en: "The 30-minute hold ended and the bed was freed. The patient may still come.", bn: "৩০ মিনিট শেষ, বেড ছেড়ে দেওয়া হয়েছে। রোগী তবুও আসতে পারেন।" },
   "hold.by": { en: "Accepted by {doctor}", bn: "{doctor} গ্রহণ করেছেন" },
   "arrived.go": { en: "Patient arrived", bn: "রোগী এসে গেছেন" },
@@ -108,6 +156,62 @@ const T = {
   "err.timed_out": { en: "Time ran out for this request.", bn: "এই অনুরোধের সময় শেষ।" },
   "err.not_waiting": { en: "This request is no longer open.", bn: "এই অনুরোধ আর খোলা নেই।" },
   "err.generic": { en: "That didn't work. Try again.", bn: "হয়নি। আবার চেষ্টা করুন।" },
+  "err.load": { en: "Couldn't load this page. It will try again.", bn: "এই পাতা আনা যায়নি। আবার চেষ্টা করবে।" },
+
+  "beds.unit": { en: "Unit", bn: "ইউনিট" },
+  "beds.free": { en: "Free", bn: "খালি" },
+  "beds.total": { en: "Total", bn: "মোট" },
+  "beds.freeOf": { en: "{free} of {total} free", bn: "{total}টির মধ্যে {free}টি খালি" },
+  "beds.none": { en: "No units on record for this hospital.", bn: "এই হাসপাতালের কোনো ইউনিটের তথ্য নেই।" },
+
+  "bloodp.title": { en: "Blood stock", bn: "রক্তের মজুত" },
+  "bloodp.note": { en: "Families and the matching see these numbers. Change a count, then save.", bn: "পরিবার ও হাসপাতাল খোঁজার হিসাব এই সংখ্যা দেখে। সংখ্যা বদলে সংরক্ষণ করুন।" },
+  "bloodp.bags": { en: "{n} bags", bn: "{n} ব্যাগ" },
+  "bloodp.save": { en: "Save stock", bn: "মজুত সংরক্ষণ করুন" },
+  "bloodp.saved": { en: "Stock saved.", bn: "মজুত সংরক্ষণ হয়েছে।" },
+  "bloodp.unsaved": { en: "Not saved yet", bn: "এখনো সংরক্ষণ হয়নি" },
+  "bloodp.antivenom": { en: "Antivenom", bn: "অ্যান্টিভেনম" },
+  "bloodp.vials": { en: "{n} vials", bn: "{n} ভায়াল" },
+  "bloodp.less": { en: "One less", bn: "একটি কম" },
+  "bloodp.more": { en: "One more", bn: "একটি বেশি" },
+  "stock.Available": { en: "Available", bn: "আছে" },
+  "stock.Limited": { en: "Limited", bn: "অল্প আছে" },
+  "stock.None": { en: "None", bn: "নেই" },
+
+  "doc.doctors": { en: "Doctors", bn: "ডাক্তার" },
+  "doc.equipment": { en: "Equipment", bn: "যন্ত্রপাতি" },
+  "doc.on": { en: "On duty", bn: "ডিউটিতে" },
+  "doc.off": { en: "Off duty", bn: "ডিউটিতে নেই" },
+  "doc.working": { en: "Working", bn: "চালু" },
+  "doc.broken": { en: "Not working", bn: "বন্ধ" },
+  "doc.none": { en: "Nothing on record.", bn: "কোনো তথ্য নেই।" },
+  "doc.count": { en: "{n} of {total}", bn: "{total}টির মধ্যে {n}টি" },
+
+  "forecast.empty": { en: "No forecast yet", bn: "এখনো কোনো পূর্বাভাস নেই" },
+  "forecast.body": {
+    en: "A forecast of busy hours needs weeks of past cases at this hospital. It will appear here once there is enough history. Until then, nothing here is guessed.",
+    bn: "ব্যস্ত সময়ের পূর্বাভাসের জন্য এই হাসপাতালের কয়েক সপ্তাহের পুরোনো কেস লাগে। যথেষ্ট তথ্য হলে এখানে দেখা যাবে। ততদিন এখানে কিছু অনুমান করে দেখানো হয় না।",
+  },
+
+  "prices.type": { en: "Emergency", bn: "জরুরি অবস্থা" },
+  "prices.deposit": { en: "Deposit", bn: "জমা" },
+  "prices.range": { en: "Usual cost", bn: "সাধারণ খরচ" },
+  "prices.rangeValue": { en: "{min} to {max}", bn: "{min} থেকে {max}" },
+  "prices.published": { en: "Families see these prices on their phone.", bn: "পরিবার ফোনে এই দাম দেখে।" },
+  "prices.hidden": { en: "These prices are hidden from families.", bn: "এই দাম পরিবারের কাছে লুকানো।" },
+  "prices.none": { en: "No prices on record for this hospital.", bn: "এই হাসপাতালের কোনো দামের তথ্য নেই।" },
+  "prices.notSet": { en: "Not set", bn: "ঠিক করা নেই" },
+
+  "settings.sound": { en: "Sound for new cases", bn: "নতুন কেসে শব্দ" },
+  "settings.soundNote": { en: "A short chime plays when a new case arrives.", bn: "নতুন কেস এলে একটি ছোট শব্দ বাজে।" },
+  "settings.test": { en: "Play the sound", bn: "শব্দ বাজিয়ে দেখুন" },
+  "settings.doctor": { en: "Doctor's name used on Accept", bn: "গ্রহণে ব্যবহৃত ডাক্তারের নাম" },
+  "settings.doctorNote": { en: "Filled in for you each time you accept. You can change it then too.", bn: "প্রতিবার গ্রহণের সময় নিজে থেকে বসে যায়। তখনও বদলাতে পারবেন।" },
+  "settings.save": { en: "Save", bn: "সংরক্ষণ" },
+  "settings.saved": { en: "Saved.", bn: "সংরক্ষণ হয়েছে।" },
+  "settings.account": { en: "Desk account", bn: "ডেস্ক অ্যাকাউন্ট" },
+  "settings.hospital": { en: "Hospital", bn: "হাসপাতাল" },
+  "settings.signedInAs": { en: "Signed in as", bn: "সাইন ইন করা আছে" },
 } satisfies Record<string, Pair>;
 
 export type TriageKey = keyof typeof T;
@@ -129,10 +233,46 @@ export function clock(lang: Lang, ms: number): string {
   return num(lang, `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`);
 }
 
+/** "3 min ago", "just now", "2 h ago" from an ISO time and the server's now. */
+export function ago(lang: Lang, iso: string | null | undefined, now: number): string {
+  if (!iso) return "";
+  const min = Math.max(0, Math.round((now - Date.parse(iso)) / 60_000));
+  if (!Number.isFinite(min)) return "";
+  if (min < 1) return tt(lang, "list.now");
+  if (min < 60) return tt(lang, "list.ago", { n: min });
+  if (min < 48 * 60) return tt(lang, "list.hoursAgo", { n: Math.round(min / 60) });
+  return tt(lang, "list.daysAgo", { n: Math.round(min / 1440) });
+}
+
+/** "1 min 40 s" from seconds. */
+export function duration(lang: Lang, seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  return s < 60 ? tt(lang, "dur.s", { s }) : tt(lang, "dur.ms", { m: Math.floor(s / 60), s: s % 60 });
+}
+
+/** "Tk 3,000" (Bangla digits in Bangla). */
+export const taka = (lang: Lang, n: number) => num(lang, `Tk ${n.toLocaleString("en-US")}`);
+
 /** 01000000101 → 01000-000101 (the handover's grouping). */
 export const groupPhone = (p: string) => (p.length === 11 ? `${p.slice(0, 5)}-${p.slice(5)}` : p);
 
+/** 14:05 in Dhaka time. */
 export function timeOfDay(lang: Lang, iso: string): string {
-  const d = new Date(iso);
-  return num(lang, `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`);
+  const s = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Dhaka" }).format(new Date(iso));
+  return num(lang, s);
+}
+
+/** "Fri 18 Dec · 3:30 AM" (Bangla: "শুক্র ১৮ ডিসে · ৩:৩০ AM"), in Dhaka time. */
+export function deskDateTime(lang: Lang, ms: number): string {
+  const d = new Date(ms);
+  const locale = lang === "bn" ? "bn-BD" : "en-GB";
+  const date = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Dhaka" }).format(d).replace(",", "");
+  const time = new Intl.DateTimeFormat(lang === "bn" ? "bn-BD" : "en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Dhaka" }).format(d);
+  return `${date} · ${time}`;
+}
+
+/** Up to two initials from a name: "Merul emergency desk" → "ME". */
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "?";
 }

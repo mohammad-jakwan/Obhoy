@@ -1,95 +1,72 @@
 "use client";
-// One request on the desk: the row in the list, and the full case with its
-// actions (accept, forward, bed hold, patient arrived, ask for blood).
+// One request on the desk: the row in a list (with its own Accept), and the
+// open case (Family said, Why, Needs, Distance, Contact, the map, and the
+// actions: accept, forward, bed hold, patient arrived, ask for blood).
 import { useState } from "react";
 import { PhoneIcon } from "@/help/icons";
 import { DANGER, EQUIP, SPEC, TYPE_NAME, UNIT, missingBloodLabel, pick, type Lang } from "@/help/texts";
-import { BLOOD_GROUPS, type DeskRequest, type Level } from "./api";
-import { clock, groupPhone, num, timeOfDay, tt, type TriageKey } from "./texts";
-
-const LEVEL_PILL: Record<Level, string> = {
-  red: "bg-danger text-white",
-  amber: "bg-amber-soft text-amber border border-amber/30",
-  // Green is allowed on Triage, for "no danger sign" only.
-  green: "bg-ok-soft text-ok border border-ok/30",
-};
-const LEVEL_EDGE: Record<Level, string> = { red: "border-l-danger", amber: "border-l-amber", green: "border-l-ok" };
-
-export function LevelPill({ lang, level }: { lang: Lang; level: Level }) {
-  return <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${LEVEL_PILL[level]}`}>{tt(lang, `level.${level}`)}</span>;
-}
-
-/** "AI said: urgent" — the AI's own reading, kept small: the level is what staff act on. */
-export function AiNote({ lang, r }: { lang: Lang; r: DeskRequest }) {
-  if (!r.case.ai) return null;
-  const u = r.case.aiUrgency;
-  return <span className="text-xs text-ink-2">{u ? tt(lang, "ai.said", { u: tt(lang, `ai.${u}`) }) : tt(lang, "ai.unsure")}</span>;
-}
+import { BLOOD_GROUPS, type DeskRequest, type Needs } from "./api";
+import { TriageMap } from "./TriageMap";
+import { ago, clock, groupPhone, num, timeOfDay, tt, type TriageKey } from "./texts";
+import { TIME_TEXT, TimeBar, UrgencyPill, timeTone } from "./ui";
 
 /** True while this hospital still has to answer. */
-export const isWaiting = (r: DeskRequest, now: number) => r.status === "waiting" && r.case.status === "asking" && new Date(r.deadline).getTime() > now;
+export const isWaiting = (r: DeskRequest, now: number) => r.status === "waiting" && r.case.status === "asking" && Date.parse(r.deadline) > now;
 /** True while the patient is on the way here (or the hold just ended). */
 export const isComing = (r: DeskRequest) => r.status === "accepted" && (r.case.status === "accepted" || r.case.status === "hold_expired");
 
-function ago(lang: Lang, iso: string, now: number) {
-  const min = Math.max(0, Math.round((now - Date.parse(iso)) / 60_000));
-  if (!Number.isFinite(min)) return "";
-  return min < 1 ? tt(lang, "list.now") : tt(lang, "list.ago", { n: min });
+const TIME_CRITICAL = new Set(["heart", "stroke", "snakebite", "poisoning"]);
+const DOCTOR_KEY = "obhoy.triage.doctor";
+export const readDoctor = () => {
+  try {
+    return localStorage.getItem(DOCTOR_KEY) ?? "";
+  } catch {
+    return "";
+  }
+};
+export const saveDoctor = (name: string) => {
+  try {
+    localStorage.setItem(DOCTOR_KEY, name);
+  } catch {
+    /* private mode: the name is just not remembered */
+  }
+};
+
+const areaName = (lang: Lang, r: DeskRequest) => (r.case.area ? (lang === "bn" ? r.case.area.nameBn : r.case.area.nameEn) : null);
+const yesSigns = (r: DeskRequest) => Object.entries(r.case.danger).filter(([, v]) => v === true).map(([id]) => id);
+const sentence = (lang: Lang, s: string) => (lang === "en" && s ? s[0]!.toUpperCase() + s.slice(1) : s);
+
+/** The row's one-line summary: the family's own words, or how many danger signs they said yes to. */
+function summary(lang: Lang, r: DeskRequest): string {
+  if (r.case.freeText) return `“${r.case.freeText}”`;
+  const n = yesSigns(r).length;
+  return n === 0 ? tt(lang, "row.noSigns") : n === 1 ? tt(lang, "row.oneSign") : tt(lang, "row.signs", { n });
 }
 
-/** The countdown turns red for its last 30 seconds. */
-const LAST_SECONDS = 30;
-
-/**
- * "2:41 left to answer", live, on a waiting card (small) and in the case (big).
- * Red in the last 30 seconds, before the request moves on to the next hospitals.
- */
-export function AnswerCountdown({ lang, deadline, now, big = false }: { lang: Lang; deadline: string; now: number; big?: boolean }) {
-  const ms = Date.parse(deadline) - now;
-  const last = ms <= LAST_SECONDS * 1000;
-  const MARK = "\u0000";
-  const [before, after] = tt(lang, "answer.left", { time: MARK }).split(MARK);
-  const colour = last ? "text-danger" : "text-wine";
-  return (
-    <span role="timer" className={`flex flex-wrap items-baseline gap-x-1.5 font-semibold ${big ? "text-base" : "text-sm"} ${colour}`}>
-      {before?.trim() ? <span>{before.trim()}</span> : null}
-      <span className={`tabular-nums ${big ? "text-3xl font-bold" : ""}`}>{clock(lang, ms)}</span>
-      {after?.trim() ? <span>{after.trim()}</span> : null}
-    </span>
-  );
+/** Why the case has its label, from the family's answers (never the AI alone). */
+function whyText(lang: Lang, r: DeskRequest): string {
+  const yes = yesSigns(r);
+  if (yes.length) return yes.map((id) => (DANGER[id] ? pick(lang, DANGER[id]) : id)).join(" ");
+  if (r.case.ai?.raisedBySafetyNet) return tt(lang, "ai.net");
+  if (r.case.level === "green") return tt(lang, "why.none");
+  const asked = Object.keys(DANGER).filter((id) => id.startsWith(`${r.case.type}.`));
+  if (asked.some((id) => typeof r.case.danger[id] !== "boolean")) return tt(lang, "why.skipped");
+  if (TIME_CRITICAL.has(r.case.type)) return tt(lang, "why.timeCritical");
+  return tt(lang, "why.none");
 }
 
-export function CaseRow({ lang, r, now, selected, onOpen }: { lang: Lang; r: DeskRequest; now: number; selected: boolean; onOpen: () => void }) {
-  const waiting = isWaiting(r, now);
-  const area = r.case.area ? (lang === "bn" ? r.case.area.nameBn : r.case.area.nameEn) : null;
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      aria-current={selected}
-      className={`tile flex w-full flex-col gap-1 border-l-[6px] p-3 text-left ${LEVEL_EDGE[r.case.level]} ${selected ? "tile-selected" : ""}`}
-    >
-      <span className="flex items-center gap-2">
-        <LevelPill lang={lang} level={r.case.level} />
-        {waiting && !r.readAt ? <span className="rounded-full bg-wine px-2 py-0.5 text-xs font-bold text-white">{tt(lang, "list.new")}</span> : null}
-        <span className="ml-auto text-xs text-ink-2">{ago(lang, r.sentAt, now)}</span>
-      </span>
-      <span className="text-lg font-bold leading-tight">{pick(lang, TYPE_NAME[r.case.type])}</span>
-      <span className="flex flex-wrap items-center gap-x-2 text-sm text-ink-2">
-        {area ? <span>{area}</span> : null}
-        {r.tMin != null ? <span>· {tt(lang, "common.min", { n: Math.round(r.tMin) })}</span> : null}
-        {r.case.bloodGroup ? <span>· {r.case.bloodGroup === "unknown" ? "?" : r.case.bloodGroup}</span> : null}
-      </span>
-      <AiNote lang={lang} r={r} />
-      {waiting ? (
-        <AnswerCountdown lang={lang} deadline={r.deadline} now={now} />
-      ) : isComing(r) && r.case.holdUntil && r.case.status === "accepted" ? (
-        <span className="text-sm font-semibold text-wine tabular-nums">
-          {tt(lang, "hold.left")} {clock(lang, new Date(r.case.holdUntil).getTime() - now)}
-        </span>
-      ) : null}
-    </button>
-  );
+/** "CCU (heart) bed, heart specialist, ECG, AB+ blood". */
+export function needsText(lang: Lang, n: Needs | undefined): string {
+  if (!n) return "—";
+  const name = (map: Record<string, { en: string; bn: string }>, k: string) => pick(lang, map[k] ?? { en: k.replace(/_/g, " "), bn: k });
+  const parts = [
+    ...(n.units[0] ? [tt(lang, "needs.bed", { unit: name(UNIT, n.units[0]) })] : []),
+    ...n.specialists.map((s) => name(SPEC, s)),
+    ...n.equipment.map((e) => name(EQUIP, e)),
+    ...(n.antivenom ? [tt(lang, "needs.antivenom")] : []),
+    ...(n.blood ? [tt(lang, "needs.blood", { group: missingBloodLabel(n.blood) })] : []),
+  ];
+  return sentence(lang, parts.join(", "));
 }
 
 function missingText(lang: Lang, m: { kind: string; item: string }): string {
@@ -102,56 +79,296 @@ function missingText(lang: Lang, m: { kind: string; item: string }): string {
   return lang === "bn" ? "অ্যান্টিভেনম" : "antivenom";
 }
 
-const STOCK: Record<string, { en: string; bn: string }> = {
-  Available: { en: "Available", bn: "আছে" },
-  Limited: { en: "Limited", bn: "অল্প আছে" },
-  None: { en: "None", bn: "নেই" },
-};
+/** "AI said: urgent", kept small: the label is what staff act on. */
+export function AiNote({ lang, r }: { lang: Lang; r: DeskRequest }) {
+  if (!r.case.ai) return null;
+  const u = r.case.aiUrgency;
+  return <span className="text-xs text-t-ink-3">{u ? tt(lang, "ai.said", { u: tt(lang, `ai.${u}`) }) : tt(lang, "ai.unsure")}</span>;
+}
+
+const PRIMARY = "inline-flex items-center justify-center rounded-[4px] bg-t-wine font-semibold text-white hover:brightness-110 disabled:opacity-50";
+const SECONDARY = "inline-flex items-center justify-center rounded-[4px] border border-t-line bg-white font-semibold text-t-ink hover:bg-t-hover disabled:opacity-50";
+const INPUT = "h-11 w-full rounded-[4px] border border-t-line bg-white px-3 text-[15px] text-t-ink outline-none focus:border-t-ink-2";
+
+export interface Actions {
+  accept: (id: string, doctorName: string) => Promise<void>;
+  forward: (id: string, reason: string) => Promise<void>;
+  arrived: (id: string) => Promise<void>;
+  askBlood: (id: string, bags: number, group?: string) => Promise<void>;
+}
+
+/** The doctor's name, filled in with the last one used, then Confirm. */
+function AcceptBox({ lang, onAccept, onCancel, compact = false }: { lang: Lang; onAccept: (doctor: string) => Promise<void>; onCancel: () => void; compact?: boolean }) {
+  const [doctor, setDoctor] = useState(readDoctor);
+  const [busy, setBusy] = useState(false);
+  const ok = doctor.trim().length >= 2;
+  async function go() {
+    if (!ok) return;
+    setBusy(true);
+    try {
+      saveDoctor(doctor.trim());
+      await onAccept(doctor.trim());
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void go();
+      }}
+      className={`flex flex-col gap-2 ${compact ? "" : "rounded-[4px] border border-t-line bg-white p-3"}`}
+    >
+      <label className="flex flex-col gap-1 text-sm font-semibold text-t-ink-2">
+        {tt(lang, "accept.doctor")}
+        <input autoFocus value={doctor} onChange={(e) => setDoctor(e.target.value)} maxLength={80} placeholder="Dr. …" className={INPUT} />
+      </label>
+      {!compact ? <p className="text-xs text-t-ink-3">{tt(lang, "accept.note")}</p> : null}
+      <div className="flex gap-2">
+        <button type="submit" disabled={!ok || busy} aria-busy={busy} className={`${PRIMARY} h-11 flex-1 px-4 text-[15px]`}>
+          {tt(lang, "accept.confirm")}
+        </button>
+        <button type="button" onClick={onCancel} className={`${SECONDARY} h-11 px-4 text-[15px]`}>
+          {tt(lang, "common.cancel")}
+        </button>
+      </div>
+    </form>
+  );
+}
 
 const REASONS: TriageKey[] = ["forward.r.bed", "forward.r.doctor", "forward.r.equipment", "forward.r.blood", "forward.r.full"];
 
-export interface Actions {
-  accept: (doctorName: string) => Promise<void>;
-  forward: (reason: string) => Promise<void>;
-  arrived: () => Promise<void>;
-  askBlood: (bags: number, group?: string) => Promise<void>;
+function ForwardBox({ lang, onForward, onCancel }: { lang: Lang; onForward: (reason: string) => Promise<void>; onCancel: () => void }) {
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const ok = reason.trim().length >= 2;
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!ok) return;
+        setBusy(true);
+        try {
+          await onForward(reason.trim());
+        } finally {
+          setBusy(false);
+        }
+      }}
+      className="flex flex-col gap-2 rounded-[4px] border border-t-line bg-white p-3"
+    >
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={tt(lang, "forward.reason")}>
+        {REASONS.map((k) => {
+          const text = tt(lang, k);
+          const on = reason === text;
+          return (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setReason(text)}
+              className={`min-h-9 rounded-[4px] border px-2.5 text-sm font-medium ${on ? "border-t-ink-2 bg-t-hover text-t-ink" : "border-t-line bg-white text-t-ink-2"}`}
+            >
+              {text}
+            </button>
+          );
+        })}
+      </div>
+      <label className="flex flex-col gap-1 text-sm font-semibold text-t-ink-2">
+        {tt(lang, "forward.reason")}
+        <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} className={INPUT} />
+      </label>
+      <div className="flex gap-2">
+        <button type="submit" disabled={!ok || busy} aria-busy={busy} className={`${SECONDARY} h-11 flex-1 px-4 text-[15px]`}>
+          {tt(lang, "forward.go")}
+        </button>
+        <button type="button" onClick={onCancel} className={`${SECONDARY} h-11 px-4 text-[15px]`}>
+          {tt(lang, "common.cancel")}
+        </button>
+      </div>
+    </form>
+  );
 }
 
-export function CaseDetail({ lang, r, now, actions }: { lang: Lang; r: DeskRequest; now: number; actions: Actions }) {
+/** One case in a list: urgency, type, summary, distance and age; for a waiting case, the countdown, Accept and the time bar. */
+export function CaseRow({
+  lang,
+  r,
+  now,
+  selected,
+  onOpen,
+  actions,
+}: {
+  lang: Lang;
+  r: DeskRequest;
+  now: number;
+  selected: boolean;
+  onOpen: () => void;
+  actions: Actions | null;
+}) {
+  const [accepting, setAccepting] = useState(false);
+  const waiting = isWaiting(r, now);
+  const coming = isComing(r);
+  const left = Date.parse(r.deadline) - now;
+  const area = areaName(lang, r);
+  const meta = [
+    r.km != null ? tt(lang, "common.km", { n: Math.round(r.km * 10) / 10 }) : null,
+    r.tMin != null ? tt(lang, "common.min", { n: Math.round(r.tMin) }) : null,
+    tt(lang, "row.sent", { ago: ago(lang, r.sentAt, now) }),
+  ].filter(Boolean);
+
+  return (
+    <div className={`relative border-l-[3px] ${selected ? "border-l-t-wine bg-t-hover" : "border-l-transparent bg-white/60 hover:bg-t-hover/70"}`}>
+      <div className="flex flex-wrap items-center gap-3 px-4 pb-3 pt-3.5">
+        <button type="button" onClick={onOpen} aria-current={selected} className="flex min-w-[min(100%,240px)] flex-1 flex-col gap-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-t-ink-2">
+          <span className="flex min-w-0 items-center gap-3">
+            <UrgencyPill lang={lang} level={r.case.level} />
+            <span className="truncate text-[19px] font-semibold leading-tight text-t-ink">{pick(lang, TYPE_NAME[r.case.type])}</span>
+          </span>
+          <span lang={r.case.freeText ? r.case.lang : undefined} className="truncate text-[15px] text-t-ink-2">
+            {area ? `${area} · ` : ""}
+            {summary(lang, r)}
+          </span>
+          <span className="text-[13px] text-t-ink-3">{meta.join(" · ")}</span>
+        </button>
+        {waiting ? (
+          <>
+            <div className="ml-auto flex w-[92px] shrink-0 flex-col items-end">
+              <span className={`text-[28px] font-bold leading-none tabular-nums ${TIME_TEXT[timeTone(left)]}`}>{clock(lang, left)}</span>
+              <span className="mt-1 text-xs text-t-ink-2">{tt(lang, "row.left")}</span>
+            </div>
+            {actions ? (
+              <button type="button" onClick={() => setAccepting((a) => !a)} aria-expanded={accepting} className={`${PRIMARY} h-[46px] w-[102px] shrink-0 text-[15px]`}>
+                {tt(lang, "accept.short")}
+              </button>
+            ) : null}
+          </>
+        ) : coming && r.case.status === "accepted" && r.case.holdUntil ? (
+          <div className="ml-auto flex shrink-0 flex-col items-end">
+            <span className="text-[22px] font-bold leading-none tabular-nums text-t-ink">{clock(lang, Date.parse(r.case.holdUntil) - now)}</span>
+            <span className="mt-1 text-xs text-t-ink-2">{tt(lang, "row.holdLeft")}</span>
+          </div>
+        ) : null}
+      </div>
+      {waiting && accepting && actions ? (
+        <div className="px-4 pb-3">
+          <AcceptBox lang={lang} compact onAccept={(d) => actions.accept(r.id, d)} onCancel={() => setAccepting(false)} />
+        </div>
+      ) : null}
+      {waiting ? <TimeBar start={r.sentAt} end={r.deadline} now={now} label={tt(lang, "row.leftFull", { time: clock(lang, left) })} /> : <div className="h-px bg-t-line" />}
+    </div>
+  );
+}
+
+/** A label and its value, as in the picture's "Why critical / Needs / Distance / Contact". */
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="grid grid-cols-[110px_minmax(0,1fr)] items-baseline gap-3">
+      <dt className="text-sm font-semibold text-t-ink-2">{label}</dt>
+      <dd className="text-[15px] font-semibold text-t-ink">{children}</dd>
+    </div>
+  );
+}
+
+/** The open case, on the right of a list. */
+export function CaseDetail({
+  lang,
+  r,
+  now,
+  actions,
+  hospital,
+}: {
+  lang: Lang;
+  r: DeskRequest;
+  now: number;
+  actions: Actions;
+  hospital: { lat: number; lng: number } | null;
+}) {
+  const [mode, setMode] = useState<"none" | "accept" | "forward">("none");
   const c = r.case;
   const waiting = isWaiting(r, now);
   const coming = isComing(r);
-  const area = c.area ? (lang === "bn" ? c.area.nameBn : c.area.nameEn) : null;
-  const dangerEntries = Object.entries(c.danger);
-  const why = c.ai?.why ? pick(lang, c.ai.why) : null;
-  // The case's accepted unit is this hospital's only if this hospital took the patient.
-  const unitKey = (c.acceptedHere ? c.acceptedUnit : null) ?? r.unit;
-  const unit = unitKey ? UNIT[unitKey] : undefined;
+  const left = Date.parse(r.deadline) - now;
+  const area = areaName(lang, r);
 
   return (
-    <article className="flex flex-col gap-3" aria-live="polite">
-      <section className={`glass flex flex-col gap-2 p-4 ${c.level === "red" ? "border-2 border-danger" : ""}`}>
-        <div className="flex flex-wrap items-center gap-2">
-          <LevelPill lang={lang} level={c.level} />
-          <span className="text-xs text-ink-2">{tt(lang, "case.round", { round: r.round, rank: r.rank })}</span>
+    <article className="flex min-h-0 flex-1 flex-col" aria-live="polite">
+      <div className="-mr-3 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pr-3 [&>*]:shrink-0">
+      <header className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <UrgencyPill lang={lang} level={c.level} />
+          {waiting ? (
+            <span className={`text-base font-semibold tabular-nums ${TIME_TEXT[timeTone(left)]}`}>{tt(lang, "row.leftFull", { time: clock(lang, left) })}</span>
+          ) : null}
+          <span className="ml-auto text-xs text-t-ink-3">{tt(lang, "case.round", { round: r.round, rank: r.rank })}</span>
         </div>
-        <h2 className="text-[26px] font-bold leading-tight">{pick(lang, TYPE_NAME[c.type])}</h2>
-        {c.level === "red" ? <p className="rounded-2xl bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">{tt(lang, "level.redNote")}</p> : null}
-        {c.ai ? (
-          <div className="flex flex-col gap-0.5 rounded-2xl border border-line bg-white/60 px-3 py-2">
-            <AiNote lang={lang} r={r} />
-            {why ? <span className="text-xs text-ink-2">{why}</span> : null}
-            {c.ai.raisedBySafetyNet ? <span className="text-xs font-semibold text-danger">{tt(lang, "ai.net")}</span> : null}
-            <span className="text-[11px] text-hint">{tt(lang, "ai.note")}</span>
-          </div>
-        ) : null}
-        {waiting ? <AnswerCountdown lang={lang} deadline={r.deadline} now={now} big /> : null}
-      </section>
+        {waiting ? <TimeBar start={r.sentAt} end={r.deadline} now={now} label={tt(lang, "row.leftFull", { time: clock(lang, left) })} /> : null}
+        <h2 className="text-2xl font-semibold leading-tight text-t-ink">{pick(lang, TYPE_NAME[c.type])}</h2>
+        <p className="text-[15px] text-t-ink-2">
+          {area ? `${area} · ` : ""}
+          {tt(lang, "row.sent", { ago: ago(lang, r.sentAt, now) })}
+        </p>
+      </header>
 
-      {waiting ? <Answer lang={lang} actions={actions} /> : null}
-      {coming || (r.status === "accepted" && c.status === "arrived") ? <Hold lang={lang} r={r} now={now} actions={actions} /> : null}
-      {!waiting && !coming && r.status !== "accepted" ? (
-        <p className="tile px-3 py-2 text-sm text-ink-2">
+      <div className="rounded-[4px] bg-t-hover px-4 py-3">
+        <p className="text-xs font-semibold text-t-ink-2">{tt(lang, "case.familySaid")}</p>
+        <p lang={c.freeText ? c.lang : undefined} className="mt-1 text-base text-t-ink">
+          {c.freeText ? `“${c.freeText}”` : tt(lang, "case.noWords", { type: pick(lang, TYPE_NAME[c.type]) })}
+        </p>
+      </div>
+
+      <dl className="flex flex-col gap-2.5">
+        <Field label={tt(lang, `case.why.${c.level}`)}>
+          <span>{whyText(lang, r)}</span>
+          {c.ai ? (
+            <span className="mt-0.5 block text-xs font-normal text-t-ink-3">
+              <AiNote lang={lang} r={r} />
+              {c.ai.why ? ` · ${pick(lang, c.ai.why)}` : ""}
+            </span>
+          ) : null}
+        </Field>
+        <Field label={tt(lang, "case.needs")}>{needsText(lang, c.needs)}</Field>
+        <Field label={tt(lang, "case.distance")}>
+          {r.km != null && r.tMin != null
+            ? tt(lang, "case.distanceValue", { km: tt(lang, "common.km", { n: Math.round(r.km * 10) / 10 }), time: tt(lang, "common.min", { n: Math.round(r.tMin) }) })
+            : "—"}
+        </Field>
+        <Field label={tt(lang, "case.contact")}>
+          {c.phone ? (
+            <a href={`tel:${c.phone}`} className="inline-flex items-center gap-1.5 text-t-ink underline-offset-2 hover:underline">
+              <PhoneIcon size={16} /> {num(lang, groupPhone(c.phone))}
+            </a>
+          ) : waiting ? (
+            tt(lang, "case.contactLater")
+          ) : (
+            <span className="font-normal text-t-ink-2">{tt(lang, "case.contactClosed")}</span>
+          )}
+        </Field>
+        {c.bloodGroup ? (
+          <Field label={tt(lang, "case.blood")}>
+            {c.bloodGroup === "unknown" ? tt(lang, "case.bloodUnknown") : c.bloodGroup}
+            {c.compatibleBags != null && c.compatibleLabel ? (
+              <span className="block text-sm font-normal text-t-ink-2">
+                {tt(lang, "case.bags", { n: c.compatibleBags, label: tt(lang, `stock.${c.compatibleLabel}`) })}
+              </span>
+            ) : null}
+          </Field>
+        ) : null}
+      </dl>
+
+      {r.missing.length ? (
+        <div className="rounded-[4px] border border-t-line bg-white px-3 py-2 text-sm text-t-ink-2">
+          <p className="font-semibold text-t-ink">{tt(lang, "case.lacks", { items: r.missing.map((m) => missingText(lang, m)).join(", ") })}</p>
+          <p>{tt(lang, "case.lacksNote")}</p>
+        </div>
+      ) : null}
+
+      <TriageMap patient={{ lat: c.lat, lng: c.lng }} hospital={hospital} label={tt(lang, "case.map")} />
+
+      {waiting ? null : coming || (r.status === "accepted" && c.status === "arrived") ? (
+        <Hold lang={lang} r={r} now={now} actions={actions} />
+      ) : (
+        <p className="rounded-[4px] border border-t-line bg-white px-3 py-2 text-sm text-t-ink-2">
           {r.status === "redirected"
             ? tt(lang, "state.redirected", { reason: r.redirectReason ?? "" })
             : r.status === "withdrawn"
@@ -160,182 +377,29 @@ export function CaseDetail({ lang, r, now, actions }: { lang: Lang; r: DeskReque
                 ? tt(lang, "state.timed_out")
                 : tt(lang, "state.closed")}
         </p>
-      ) : null}
+      )}
+      </div>
 
-      <section className="glass grid gap-3 p-4 sm:grid-cols-2">
-        {c.freeText ? (
-          <div className="sm:col-span-2">
-            <h3 className="text-sm font-semibold text-ink-2">{tt(lang, "case.words")}</h3>
-            <p lang={c.lang} className="text-[17px]">“{c.freeText}”</p>
-          </div>
-        ) : null}
-
-        {dangerEntries.length ? (
-          <div className="sm:col-span-2">
-            <h3 className="text-sm font-semibold text-ink-2">{tt(lang, "case.danger")}</h3>
-            <ul className="mt-1 flex flex-col gap-1">
-              {dangerEntries.map(([id, yes]) => (
-                <li key={id} className="flex items-start gap-2 text-[15px]">
-                  <span className={`mt-0.5 w-12 shrink-0 rounded-full text-center text-xs font-bold ${yes ? "bg-danger text-white" : "bg-line text-ink-2"}`}>
-                    {tt(lang, yes ? "case.yes" : "case.no")}
-                  </span>
-                  <span className={yes ? "font-semibold" : "text-ink-2"}>{DANGER[id] ? pick(lang, DANGER[id]) : id}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-
-        {c.bloodGroup ? (
-          <div>
-            <h3 className="text-sm font-semibold text-ink-2">{tt(lang, "case.blood")}</h3>
-            <p className="text-2xl font-bold">{c.bloodGroup === "unknown" ? "?" : c.bloodGroup}</p>
-            {c.bloodGroup === "unknown" ? <p className="text-xs text-ink-2">{tt(lang, "case.bloodUnknown")}</p> : null}
-            {c.compatibleBags != null && c.compatibleLabel ? (
-              <p className={`text-sm font-semibold ${c.compatibleLabel === "Available" ? "text-ok" : "text-amber"}`}>
-                {tt(lang, "case.bags", { n: c.compatibleBags, label: pick(lang, STOCK[c.compatibleLabel]!) })}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-
-        <div>
-          <h3 className="text-sm font-semibold text-ink-2">{tt(lang, "case.phone")}</h3>
-          {c.phone ? (
-            <a href={`tel:${c.phone}`} className="mt-1 inline-flex h-11 items-center gap-1.5 rounded-full border border-wine px-3 font-semibold text-wine">
-              <PhoneIcon size={18} /> {num(lang, groupPhone(c.phone))}
-            </a>
-          ) : (
-            <p className="text-sm text-ink-2">{tt(lang, "case.phoneHidden")}</p>
-          )}
-        </div>
-
-        <div>
-          <h3 className="text-sm font-semibold text-ink-2">{tt(lang, "case.from")}</h3>
-          <p className="text-[15px]">{area ?? "—"}</p>
-          {r.tMin != null && r.km != null ? (
-            <p className="text-sm text-ink-2">
-              {tt(lang, "case.travel", { time: tt(lang, "common.min", { n: Math.round(r.tMin) }), km: tt(lang, "common.km", { n: Math.round(r.km * 10) / 10 }) })}
-            </p>
-          ) : null}
-        </div>
-
-        {unit ? (
-          <div>
-            <h3 className="text-sm font-semibold text-ink-2">{tt(lang, "case.unit")}</h3>
-            <p className="text-[15px]">{pick(lang, unit)}</p>
-          </div>
-        ) : null}
-
-        {r.missing.length ? (
-          <div className="sm:col-span-2 rounded-2xl border border-amber/30 bg-amber-soft px-3 py-2 text-sm text-amber">
-            <p className="font-semibold">{tt(lang, "case.lacks", { items: r.missing.map((m) => missingText(lang, m)).join(", ") })}</p>
-            <p>{tt(lang, "case.lacksNote")}</p>
-          </div>
-        ) : null}
-      </section>
-    </article>
-  );
-}
-
-/** Accept (with the doctor's name) or forward (with a reason). */
-function Answer({ lang, actions }: { lang: Lang; actions: Actions }) {
-  const [doctor, setDoctor] = useState(() => (typeof window === "undefined" ? "" : (localStorage.getItem("obhoy.triage.doctor") ?? "")));
-  const [reason, setReason] = useState("");
-  const [forwarding, setForwarding] = useState(false);
-  const [busy, setBusy] = useState(false);
-
-  async function run(fn: () => Promise<void>) {
-    setBusy(true);
-    try {
-      await fn();
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <section className="glass flex flex-col gap-3 p-4">
-      {!forwarding ? (
-        <>
-          <h3 className="text-lg font-bold">{tt(lang, "accept.title")}</h3>
-          <label className="flex flex-col gap-1 text-sm font-semibold">
-            {tt(lang, "accept.doctor")}
-            <input
-              value={doctor}
-              onChange={(e) => setDoctor(e.target.value)}
-              maxLength={80}
-              placeholder="Dr. …"
-              className="h-12 rounded-2xl border border-line bg-white/80 px-3 text-base font-normal outline-none focus:border-wine"
-            />
-            <span className="text-xs font-normal text-ink-2">{tt(lang, "accept.doctorHint")}</span>
-          </label>
-          <p className="text-xs text-ink-2">{tt(lang, "accept.note")}</p>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={busy || doctor.trim().length < 2}
-              aria-busy={busy}
-              onClick={() =>
-                run(async () => {
-                  localStorage.setItem("obhoy.triage.doctor", doctor.trim());
-                  await actions.accept(doctor.trim());
-                })
-              }
-              className="h-12 flex-1 rounded-full bg-wine px-5 text-lg font-semibold text-white shadow-[0_4px_14px_rgb(140_28_46/0.3)] disabled:opacity-50"
-            >
+      {/* Kept in view below the scrolling details, as in the picture. */}
+      {waiting ? (
+        <div className="shrink-0 pt-4">
+        {mode === "accept" ? (
+          <AcceptBox lang={lang} onAccept={(d) => actions.accept(r.id, d)} onCancel={() => setMode("none")} />
+        ) : mode === "forward" ? (
+          <ForwardBox lang={lang} onForward={(reason) => actions.forward(r.id, reason)} onCancel={() => setMode("none")} />
+        ) : (
+          <div className="flex gap-3">
+            <button type="button" onClick={() => setMode("accept")} className={`${PRIMARY} h-[50px] flex-[1.5] px-4 text-base`}>
               {tt(lang, "accept.go")}
             </button>
-            <button type="button" onClick={() => setForwarding(true)} className="h-12 rounded-full border border-line bg-white px-4 font-semibold">
-              {tt(lang, "forward.title")}
+            <button type="button" onClick={() => setMode("forward")} className={`${SECONDARY} h-[50px] flex-1 px-4 text-base`}>
+              {tt(lang, "forward.short")}
             </button>
           </div>
-        </>
-      ) : (
-        <>
-          <h3 className="text-lg font-bold">{tt(lang, "forward.title")}</h3>
-          <div className="flex flex-wrap gap-2" role="group" aria-label={tt(lang, "forward.reason")}>
-            {REASONS.map((k) => {
-              const text = tt(lang, k);
-              return (
-                <button
-                  key={k}
-                  type="button"
-                  aria-pressed={reason === text}
-                  onClick={() => setReason(text)}
-                  className={`min-h-11 rounded-full px-3 text-sm font-semibold ${reason === text ? "tile-selected text-wine" : "tile"}`}
-                >
-                  {text}
-                </button>
-              );
-            })}
-          </div>
-          <label className="flex flex-col gap-1 text-sm font-semibold">
-            {tt(lang, "forward.reason")}
-            <input
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              maxLength={200}
-              className="h-12 rounded-2xl border border-line bg-white/80 px-3 text-base font-normal outline-none focus:border-wine"
-            />
-          </label>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={busy || reason.trim().length < 2}
-              aria-busy={busy}
-              onClick={() => run(() => actions.forward(reason.trim()))}
-              className="h-12 flex-1 rounded-full bg-wine px-5 font-semibold text-white disabled:opacity-50"
-            >
-              {tt(lang, "forward.go")}
-            </button>
-            <button type="button" onClick={() => setForwarding(false)} className="h-12 rounded-full border border-line bg-white px-4 font-semibold">
-              {tt(lang, "common.cancel")}
-            </button>
-          </div>
-        </>
-      )}
-    </section>
+        )}
+        </div>
+      ) : null}
+    </article>
   );
 }
 
@@ -343,12 +407,8 @@ function Answer({ lang, actions }: { lang: Lang; actions: Actions }) {
 function Hold({ lang, r, now, actions }: { lang: Lang; r: DeskRequest; now: number; actions: Actions }) {
   const c = r.case;
   const [busy, setBusy] = useState(false);
-  const knownGroup = c.bloodGroup && c.bloodGroup !== "unknown" ? c.bloodGroup : "";
-  const [group, setGroup] = useState(knownGroup);
+  const [group, setGroup] = useState(c.bloodGroup && c.bloodGroup !== "unknown" ? c.bloodGroup : "");
   const [bags, setBags] = useState(1);
-  const holdEnd = c.holdUntil ? new Date(c.holdUntil).getTime() : null;
-  const acceptedAt = c.acceptedAt ? new Date(c.acceptedAt).getTime() : null;
-  const share = holdEnd && acceptedAt ? Math.max(0, Math.min(1, (holdEnd - now) / (holdEnd - acceptedAt))) : 0;
 
   async function run(fn: () => Promise<void>) {
     setBusy(true);
@@ -360,52 +420,39 @@ function Hold({ lang, r, now, actions }: { lang: Lang; r: DeskRequest; now: numb
   }
 
   return (
-    <section className="glass flex flex-col gap-3 border-2 border-wine p-4">
+    <section className="flex flex-col gap-3 rounded-[4px] border border-t-line bg-white p-4">
       {c.status === "accepted" ? (
         <>
-          <p className="text-xl font-bold text-wine">{tt(lang, "hold.title")}</p>
-          {c.doctorName ? <p className="text-sm text-ink-2">{tt(lang, "hold.by", { doctor: c.doctorName })}</p> : null}
-          {holdEnd ? (
+          <p className="text-lg font-semibold text-t-ink">{tt(lang, "hold.title")}</p>
+          {c.doctorName ? <p className="text-sm text-t-ink-2">{tt(lang, "hold.by", { doctor: c.doctorName })}</p> : null}
+          {c.holdUntil && c.acceptedAt ? (
             <>
-              <p className="flex items-baseline gap-2">
-                <span className="text-sm text-ink-2">{tt(lang, "hold.left")}</span>
-                <span className="text-3xl font-bold tabular-nums text-wine">{clock(lang, holdEnd - now)}</span>
+              <p className={`text-base font-semibold tabular-nums ${TIME_TEXT[timeTone(Date.parse(c.holdUntil) - now)]}`}>
+                {tt(lang, "hold.left", { time: clock(lang, Date.parse(c.holdUntil) - now) })}
               </p>
-              <div className="h-2 overflow-hidden rounded-full bg-line" aria-hidden>
-                <div className={`h-full rounded-full ${share < 0.2 ? "bg-amber" : "bg-wine"}`} style={{ width: `${share * 100}%` }} />
-              </div>
+              <TimeBar start={c.acceptedAt} end={c.holdUntil} now={now} label={tt(lang, "hold.left", { time: clock(lang, Date.parse(c.holdUntil) - now) })} />
             </>
           ) : null}
         </>
       ) : c.status === "hold_expired" ? (
-        <p className="rounded-2xl border border-amber/30 bg-amber-soft px-3 py-2 text-sm text-amber">{tt(lang, "hold.ended")}</p>
+        <p className="text-sm text-t-ink-2">{tt(lang, "hold.ended")}</p>
       ) : c.arrivedAt ? (
-        <p className="text-xl font-bold text-ok">{tt(lang, "arrived.done", { time: timeOfDay(lang, c.arrivedAt) })}</p>
+        <p className="text-lg font-semibold text-t-ink">{tt(lang, "arrived.done", { time: timeOfDay(lang, c.arrivedAt) })}</p>
       ) : null}
 
       {c.status === "accepted" || c.status === "hold_expired" ? (
-        <button
-          type="button"
-          disabled={busy}
-          aria-busy={busy}
-          onClick={() => run(actions.arrived)}
-          className="h-12 rounded-full bg-wine text-lg font-semibold text-white shadow-[0_4px_14px_rgb(140_28_46/0.3)] disabled:opacity-50"
-        >
+        <button type="button" disabled={busy} aria-busy={busy} onClick={() => run(() => actions.arrived(r.id))} className={`${PRIMARY} h-[50px] text-base`}>
           {tt(lang, "arrived.go")}
         </button>
       ) : null}
 
-      <div className="flex flex-col gap-2 rounded-2xl border border-line bg-white/60 p-3">
-        <h3 className="font-bold">{tt(lang, "blood.title")}</h3>
-        <p className="text-xs text-ink-2">{tt(lang, "blood.note")}</p>
+      <div className="flex flex-col gap-2 border-t border-t-line pt-3">
+        <h3 className="font-semibold text-t-ink">{tt(lang, "blood.title")}</h3>
+        <p className="text-xs text-t-ink-3">{tt(lang, "blood.note")}</p>
         <div className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1 text-sm font-semibold">
+          <label className="flex flex-col gap-1 text-sm font-semibold text-t-ink-2">
             {tt(lang, "blood.group")}
-            <select
-              value={group}
-              onChange={(e) => setGroup(e.target.value)}
-              className="h-11 rounded-2xl border border-line bg-white px-3 text-base font-normal"
-            >
+            <select value={group} onChange={(e) => setGroup(e.target.value)} className="h-11 rounded-[4px] border border-t-line bg-white px-3 text-base font-normal text-t-ink">
               <option value="" disabled>
                 {tt(lang, "blood.pickGroup")}
               </option>
@@ -416,30 +463,24 @@ function Hold({ lang, r, now, actions }: { lang: Lang; r: DeskRequest; now: numb
               ))}
             </select>
           </label>
-          <div className="flex flex-col gap-1 text-sm font-semibold">
+          <div className="flex flex-col gap-1 text-sm font-semibold text-t-ink-2">
             {tt(lang, "blood.bags")}
             <div className="flex items-center gap-1">
-              <button type="button" aria-label="−" onClick={() => setBags((b) => Math.max(1, b - 1))} className="h-11 w-11 rounded-full border border-line bg-white text-xl">
+              <button type="button" aria-label={tt(lang, "bloodp.less")} onClick={() => setBags((b) => Math.max(1, b - 1))} className={`${SECONDARY} h-11 w-11 text-xl`}>
                 −
               </button>
-              <span className="w-8 text-center text-lg tabular-nums">{num(lang, bags)}</span>
-              <button type="button" aria-label="+" onClick={() => setBags((b) => Math.min(10, b + 1))} className="h-11 w-11 rounded-full border border-line bg-white text-xl">
+              <span className="w-8 text-center text-lg tabular-nums text-t-ink">{num(lang, bags)}</span>
+              <button type="button" aria-label={tt(lang, "bloodp.more")} onClick={() => setBags((b) => Math.min(10, b + 1))} className={`${SECONDARY} h-11 w-11 text-xl`}>
                 +
               </button>
             </div>
           </div>
-          <button
-            type="button"
-            disabled={busy || !group}
-            aria-busy={busy}
-            onClick={() => run(() => actions.askBlood(bags, group || undefined))}
-            className="h-11 flex-1 rounded-full border-2 border-wine px-4 font-semibold text-wine disabled:opacity-50"
-          >
-            {group ? tt(lang, "blood.go", { n: bags, group }) : tt(lang, "blood.pickGroup")}
-          </button>
         </div>
+        <button type="button" disabled={busy || !group} aria-busy={busy} onClick={() => run(() => actions.askBlood(r.id, bags, group || undefined))} className={`${SECONDARY} h-11 w-full px-4`}>
+          {group ? tt(lang, "blood.go", { n: bags, group }) : tt(lang, "blood.pickGroup")}
+        </button>
         {r.bloodRequests.map((b) => (
-          <p key={b.at} className="text-sm text-ink-2">
+          <p key={b.at} className="text-sm text-t-ink-2">
             {tt(lang, "blood.asked", { n: b.bags, group: b.group ?? "", time: timeOfDay(lang, b.at) })}
           </p>
         ))}

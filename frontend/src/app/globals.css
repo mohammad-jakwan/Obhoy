@@ -32,6 +32,20 @@
   --color-amber-soft: #fff4e0;
   --color-ok: #2e7d4f;
   --color-ok-soft: #e8f5ec;
+  /* Obhoy Triage (the hospital desk): plain and clinical, its own palette. */
+  --color-t-page: #f7f3f2;
+  --color-t-ink: #1f2933;
+  --color-t-ink-2: #52606d;
+  --color-t-ink-3: #7b8794;
+  --color-t-line: #e1e4e8;
+  --color-t-hover: #f1f2f4;
+  --color-t-wine: #8e3a49;
+  --color-t-red: #b42318;
+  --color-t-red-soft: #fbe9e8;
+  --color-t-amber: #b7791f;
+  --color-t-amber-soft: #fbf0e0;
+  --color-t-green: #2f7d4f;
+  --color-t-green-soft: #e7f3eb;
   --font-sans: "Anek Latin", "Anek Bangla", "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif;
 }
 
@@ -111,6 +125,58 @@ body {
     -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
   }
+}
+
+/*
+ * Obhoy Triage's page: #F7F3F2 with soft, muted peach and wine glows. It sits
+ * over the Help glow layer (same z-index, later in the page).
+ */
+.triage-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(50% 40% at 0% 0%, rgb(255 196 168 / 0.28), transparent 70%),
+    radial-gradient(45% 35% at 100% 0%, rgb(240 214 206 / 0.35), transparent 70%),
+    radial-gradient(50% 40% at 100% 100%, rgb(142 58 73 / 0.08), transparent 70%),
+    var(--color-t-page);
+}
+
+@layer components {
+  /* A Triage panel: white at about 80%, 1px #E1E4E8 border, 4px corners. */
+  .t-panel {
+    background: rgb(255 255 255 / 0.8);
+    border: 1px solid var(--color-t-line);
+    border-radius: 4px;
+  }
+}
+
+/* The bell rings when a new case arrives. */
+@keyframes t-ring {
+  0%, 100% { transform: rotate(0); }
+  15% { transform: rotate(14deg); }
+  30% { transform: rotate(-12deg); }
+  45% { transform: rotate(9deg); }
+  60% { transform: rotate(-6deg); }
+  75% { transform: rotate(3deg); }
+}
+.t-ring {
+  animation: t-ring 0.9s ease-in-out 2;
+  transform-origin: 50% 10%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-ring { animation: none; }
+}
+
+/* The desk map's patient pin: a wine dot with a white ring. */
+.t-pin-patient {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--color-t-wine);
+  border: 3px solid #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
 }
 
 /* Leaflet's own pin images don't survive bundling; we draw our own. */

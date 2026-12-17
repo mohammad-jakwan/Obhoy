@@ -36,10 +36,10 @@ export function SignIn({ lang, onSignedIn, note }: { lang: Lang; onSignedIn: (s:
   }
 
   return (
-    <form onSubmit={submit} className="glass mx-auto mt-10 flex w-full max-w-[420px] flex-col gap-3 p-6">
-      <h1 className="text-2xl font-bold leading-tight">{tt(lang, "signin.title")}</h1>
-      <p className="text-sm text-ink-2">{tt(lang, "signin.note")}</p>
-      <label className="flex flex-col gap-1 text-sm font-semibold">
+    <form onSubmit={submit} className="t-panel mx-auto mt-16 flex w-full max-w-[420px] flex-col gap-3 bg-white/90 p-6">
+      <h1 className="text-2xl font-bold leading-tight text-t-ink">{tt(lang, "signin.title")}</h1>
+      <p className="text-sm text-t-ink-2">{tt(lang, "signin.note")}</p>
+      <label className="flex flex-col gap-1 text-sm font-semibold text-t-ink-2">
         {tt(lang, "signin.email")}
         <input
           type="email"
@@ -47,10 +47,10 @@ export function SignIn({ lang, onSignedIn, note }: { lang: Lang; onSignedIn: (s:
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="h-12 rounded-2xl border border-line bg-white/80 px-3 text-base font-normal outline-none focus:border-wine"
+          className="h-12 rounded-[4px] border border-t-line bg-white px-3 text-base font-normal text-t-ink outline-none focus:border-t-ink-2"
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm font-semibold">
+      <label className="flex flex-col gap-1 text-sm font-semibold text-t-ink-2">
         {tt(lang, "signin.password")}
         <input
           type="password"
@@ -58,15 +58,15 @@ export function SignIn({ lang, onSignedIn, note }: { lang: Lang; onSignedIn: (s:
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="h-12 rounded-2xl border border-line bg-white/80 px-3 text-base font-normal outline-none focus:border-wine"
+          className="h-12 rounded-[4px] border border-t-line bg-white px-3 text-base font-normal text-t-ink outline-none focus:border-t-ink-2"
         />
       </label>
       {error ? (
-        <p role="alert" className="rounded-2xl border border-amber/30 bg-amber-soft px-3 py-2 text-sm text-amber">
+        <p role="alert" className="rounded-[4px] border border-t-line bg-t-hover px-3 py-2 text-sm text-t-ink">
           {error}
         </p>
       ) : null}
-      <button type="submit" disabled={busy} aria-busy={busy} className="h-12 rounded-full bg-wine text-lg font-semibold text-white disabled:opacity-50">
+      <button type="submit" disabled={busy} aria-busy={busy} className="h-12 rounded-[4px] bg-t-wine text-base font-semibold text-white hover:brightness-110 disabled:opacity-50">
         {tt(lang, "signin.go")}
       </button>
     </form>

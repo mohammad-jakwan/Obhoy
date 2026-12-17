@@ -1,17 +1,41 @@
 "use client";
-// Obhoy Triage: the hospital emergency desk. A live list of this hospital's
-// requests, red first, with a bell (Socket.io) and a sound for new ones; the
-// chosen case on the right (on a phone, full screen with a back button).
+// Obhoy Triage: the hospital emergency desk. A sidebar with 8 pages, a top bar
+// with the live dot, the time, the language switch and the bell, and the page.
+// Live updates come over Socket.io (with a slow poll as a fallback); all
+// countdowns run on the server's clock.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { io } from "socket.io-client";
 import { SOCKET_URL } from "@/help/api";
 import type { Lang } from "@/help/texts";
 import * as api from "./api";
 import { CaseDetail, CaseRow, isComing, isWaiting, type Actions } from "./CaseView";
+import { BedsPage, BloodPage, DoctorsPage, Empty, ForecastPage, LangSwitch, PricesPage, SettingsPage, StatCards, lowBlood } from "./pages";
 import { SignIn } from "./SignIn";
-import { tt, type TriageKey } from "./texts";
+import { deskDateTime, initials, tt, type TriageKey } from "./texts";
+import { LEVEL_RANK } from "./ui";
 
 const POLL_MS = 20_000;
+const DESK_POLL_MS = 60_000;
+
+const PAGES = ["overview", "incoming", "beds", "blood", "doctors", "forecast", "prices", "settings"] as const;
+type Page = (typeof PAGES)[number];
+const PAGE_TITLE: Record<Page, TriageKey> = {
+  overview: "nav.overview",
+  incoming: "nav.incoming",
+  beds: "nav.beds",
+  blood: "nav.blood",
+  doctors: "nav.doctors",
+  forecast: "nav.forecast",
+  prices: "nav.prices",
+  settings: "nav.settings",
+};
+/** The case list beside the open case; on a wide screen both fill the window, as in the picture. */
+const CASE_GRID = "grid items-start gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1.42fr)_minmax(0,1fr)] lg:items-stretch";
+
+const pageFromHash = (): Page => {
+  const h = typeof window === "undefined" ? "" : window.location.hash.replace("#", "");
+  return (PAGES as readonly string[]).includes(h) ? (h as Page) : "overview";
+};
 
 /**
  * How far the server's clock is ahead of this browser's (ms). Falls back to 0
@@ -22,9 +46,8 @@ function clockOffset(serverTime: unknown): number {
   const t = typeof serverTime === "string" ? Date.parse(serverTime) : NaN;
   return Number.isFinite(t) ? t - Date.now() : 0;
 }
-const LEVEL_RANK = { red: 0, amber: 1, green: 2 } as const;
 
-/** A short two-tone chime for a new request (no sound file needed). */
+/** A short two-tone chime for a new case (no sound file needed). */
 function chime() {
   try {
     const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -50,9 +73,17 @@ function chime() {
 
 function BellIcon() {
   return (
-    <svg viewBox="0 0 24 24" width={24} height={24} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16Z" />
-      <path d="M10 20a2 2 0 0 0 4 0" />
+    <svg viewBox="0 0 24 24" width={24} height={24} fill="currentColor" aria-hidden>
+      <path d="M12 2.5a6.5 6.5 0 0 0-6.5 6.5v4.3l-1.6 2.6A1 1 0 0 0 4.8 17.5h14.4a1 1 0 0 0 .9-1.6l-1.6-2.6V9A6.5 6.5 0 0 0 12 2.5Z" />
+      <path d="M9.5 19a2.5 2.5 0 0 0 5 0h-5Z" />
+    </svg>
+  );
+}
+
+function MenuIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width={22} height={22} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
+      <path d="M4 7h16M4 12h16M4 17h16" />
     </svg>
   );
 }
@@ -64,42 +95,77 @@ const readStore = (k: string) => {
     return null;
   }
 };
+const writeStore = (k: string, v: string) => {
+  try {
+    localStorage.setItem(k, v);
+  } catch {
+    /* private mode */
+  }
+};
 const noSubscribe = () => () => {};
 
 /** The desk keeps its sign-in, language and sound setting in the browser, so it only runs there. */
 export function TriageApp() {
   const inBrowser = useSyncExternalStore(noSubscribe, () => true, () => false);
-  return inBrowser ? <Desk /> : <p className="py-20 text-center text-2xl font-bold text-wine">Obhoy Triage</p>;
+  return (
+    <>
+      <div className="triage-bg" aria-hidden />
+      {inBrowser ? <Desk /> : <p className="py-20 text-center text-2xl font-bold text-t-ink">Obhoy Triage</p>}
+    </>
+  );
 }
 
 function Desk() {
   const [lang, setLangState] = useState<Lang>(() => (readStore("obhoy.triage.lang") === "bn" ? "bn" : "en"));
   const [session, setSession] = useState<api.Session | null>(() => api.loadSession());
   const [me, setMe] = useState<api.Me | null>(null);
+  const [desk, setDesk] = useState<api.Desk | null>(null);
+  const [deskFailed, setDeskFailed] = useState(false);
   const [requests, setRequests] = useState<api.DeskRequest[]>([]);
   const [unread, setUnread] = useState(0);
   const [offset, setOffset] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const [online, setOnline] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [sound, setSound] = useState(() => readStore("obhoy.triage.sound") !== "off");
+  const [sound, setSoundState] = useState(() => readStore("obhoy.triage.sound") !== "off");
   const [toast, setToast] = useState<string | null>(null);
   const [signInNote, setSignInNote] = useState<string | null>(null);
+  const [page, setPageState] = useState<Page>(pageFromHash);
+  const [menuOpen, setMenuOpen] = useState(false);
+  /** Bumped on each new case, so the bell's ring animation plays again. */
+  const [rings, setRings] = useState(0);
+  /** Bumped after each action, so the lists and the desk are fetched again at once. */
+  const [reloads, setReloads] = useState(0);
   const soundRef = useRef(sound);
   useEffect(() => {
     soundRef.current = sound;
   }, [sound]);
-  /** Bumped after each action, so the list is fetched again at once. */
-  const [reloads, setReloads] = useState(0);
+
   const setLang = (l: Lang) => {
     setLangState(l);
-    localStorage.setItem("obhoy.triage.lang", l);
+    writeStore("obhoy.triage.lang", l);
   };
+  const setSound = (on: boolean) => {
+    setSoundState(on);
+    writeStore("obhoy.triage.sound", on ? "on" : "off");
+    if (on) chime();
+  };
+  const go = useCallback((p: Page) => {
+    setPageState(p);
+    setMenuOpen(false);
+    if (window.location.hash !== `#${p}`) window.history.replaceState(null, "", `#${p}`);
+  }, []);
+  useEffect(() => {
+    const onHash = () => setPageState(pageFromHash());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
 
   const signOut = useCallback((note?: string) => {
     api.clearSession();
     setSession(null);
     setMe(null);
+    setDesk(null);
     setRequests([]);
     setSelectedId(null);
     setSignInNote(note ?? null);
@@ -107,7 +173,7 @@ function Desk() {
 
   const token = session?.token ?? null;
 
-  // Who we are, the list, live updates, a slow poll as a fallback, and the clock.
+  // Who we are, the lists, the hospital at a glance, live updates and slow polls.
   useEffect(() => {
     if (!token) return;
     let alive = true;
@@ -126,15 +192,29 @@ function Desk() {
           else setOnline(false);
         },
       );
+    const loadDesk = () =>
+      api.getDesk(token).then(
+        (d) => {
+          if (!alive) return;
+          setDesk(d);
+          setDeskFailed(false);
+        },
+        () => alive && setDeskFailed(true),
+      );
     api.getMe(token).then((m) => alive && setMe(m), () => undefined);
     void load();
+    void loadDesk();
     const socket = io(SOCKET_URL, { auth: { token }, transports: ["websocket", "polling"] });
     socket.on("bell", (p: { unread: number }) => setUnread(p.unread));
     socket.on("request:new", () => {
       if (soundRef.current) chime();
+      setRings((n) => n + 1);
       void load();
     });
-    socket.on("request:changed", () => void load());
+    socket.on("request:changed", () => {
+      void load();
+      void loadDesk();
+    });
     socket.on("connect", () => {
       setOnline(true);
       void load();
@@ -145,10 +225,12 @@ function Desk() {
       else setOnline(false);
     });
     const poll = setInterval(load, POLL_MS);
+    const deskPoll = setInterval(loadDesk, DESK_POLL_MS);
     return () => {
       alive = false;
       socket.disconnect();
       clearInterval(poll);
+      clearInterval(deskPoll);
     };
   }, [token, signOut]);
 
@@ -164,6 +246,7 @@ function Desk() {
       },
       () => undefined,
     );
+    api.getDesk(token).then((d) => alive && setDesk(d), () => undefined);
     return () => {
       alive = false;
     };
@@ -187,7 +270,10 @@ function Desk() {
     return { waiting, coming, earlier };
   }, [requests, serverNow]);
 
-  const selected = requests.find((r) => r.id === selectedId) ?? null;
+  // The open case: the one chosen, else the most urgent waiting one (or, on
+  // Incoming cases, the first case coming in).
+  const chosen = requests.find((r) => r.id === selectedId) ?? null;
+  const selected = chosen ?? waiting[0] ?? (page === "incoming" ? (coming[0] ?? null) : null);
 
   const open = (r: api.DeskRequest) => {
     setSelectedId(r.id);
@@ -198,8 +284,8 @@ function Desk() {
     }
   };
 
-  const say = (key: TriageKey) => {
-    setToast(tt(lang, key));
+  const say = (text: string) => {
+    setToast(text);
     setTimeout(() => setToast(null), 5000);
   };
   const guard = async (fn: () => Promise<unknown>) => {
@@ -208,77 +294,49 @@ function Desk() {
     } catch (e) {
       if (e instanceof api.ApiError && e.status === 401) return signOut();
       const reason = e instanceof api.ApiError ? e.body.reason : undefined;
-      say(reason === "already_taken" || reason === "timed_out" || reason === "not_waiting" ? (`err.${reason}` as TriageKey) : "err.generic");
+      say(tt(lang, reason === "already_taken" || reason === "timed_out" || reason === "not_waiting" ? (`err.${reason}` as TriageKey) : "err.generic"));
     }
     setReloads((n) => n + 1);
   };
-  const actions: Actions | null =
-    token && selected
-      ? {
-          accept: (doctorName) => guard(() => api.accept(token, selected.id, doctorName)),
-          forward: (reason) => guard(() => api.redirect(token, selected.id, reason)),
-          arrived: () => guard(() => api.arrived(token, selected.id)),
-          askBlood: (bags, group) => guard(() => api.requestBlood(token, selected.id, bags, group)),
-        }
-      : null;
+  const actions: Actions | null = token
+    ? {
+        accept: (id, doctorName) => guard(() => api.accept(token, id, doctorName)),
+        forward: (id, reason) => guard(() => api.redirect(token, id, reason)),
+        arrived: (id) => guard(() => api.arrived(token, id)),
+        askBlood: (id, bags, group) => guard(() => api.requestBlood(token, id, bags, group)),
+      }
+    : null;
+  const saveStock = async (blood: { group: string; bags: number }[], vials: number) => {
+    if (!token || !desk) return false;
+    try {
+      await api.saveStock(token, desk.id, blood, vials);
+      setReloads((n) => n + 1);
+      return true;
+    } catch (e) {
+      if (e instanceof api.ApiError && e.status === 401) signOut();
+      else say(tt(lang, "err.generic"));
+      return false;
+    }
+  };
 
-  const hospitalName = me?.hospital ? (lang === "bn" ? me.hospital.nameBn : me.hospital.nameEn) : (session?.user.displayName ?? "");
+  const hospitalName = me?.hospital ? (lang === "bn" ? me.hospital.nameBn : me.hospital.nameEn) : desk ? (lang === "bn" ? desk.nameBn : desk.nameEn) : "";
+  const displayName = me?.displayName ?? session?.user.displayName ?? "";
+  const hospitalPoint = desk ? { lat: desk.lat, lng: desk.lng } : me?.hospital?.lat != null && me.hospital.lng != null ? { lat: me.hospital.lat, lng: me.hospital.lng } : null;
+  const bloodLow = lowBlood(desk).length > 0;
 
-  return (
-    <div lang={lang} className="mx-auto flex min-h-dvh max-w-[1200px] flex-col px-3 pb-6 sm:px-5">
-      <header className="sticky top-0 z-[1000] -mx-3 flex flex-wrap items-center gap-2 px-3 py-3 bottom-bar sm:-mx-5 sm:px-5" style={{ borderTop: 0 }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/obhoy-logo.svg" alt="" width={34} height={34} className="h-[34px] w-[34px]" />
-        <div className="leading-tight">
-          <p className="text-[24px] font-bold tracking-tight">
-            Obhoy <span className="text-base font-medium text-wine">{tt(lang, "app.name")}</span>
+  if (!session) {
+    return (
+      <div lang={lang} className="mx-auto flex min-h-dvh max-w-[1200px] flex-col px-4 py-4 text-t-ink">
+        <header className="flex items-center gap-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/obhoy-logo.svg" alt="" width={30} height={30} />
+          <p className="text-[22px] font-bold tracking-tight">
+            Obhoy <span className="text-sm font-medium text-t-wine">{tt(lang, "app.name")}</span>
           </p>
-          <p className="text-xs text-ink-2">{session ? hospitalName : tt(lang, "app.tagline")}</p>
-        </div>
-        <div className="ml-auto flex items-center gap-2">
-          {session ? (
-            <>
-              <span className={`hidden items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold sm:flex ${online ? "bg-white/80 text-ink-2" : "bg-amber-soft text-amber"}`}>
-                <span className={`h-2 w-2 rounded-full ${online ? "bg-ok" : "bg-amber"}`} />
-                {online ? tt(lang, "common.live") : tt(lang, "common.reconnecting")}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  const next = !sound;
-                  setSound(next);
-                  localStorage.setItem("obhoy.triage.sound", next ? "on" : "off");
-                  if (next) chime();
-                }}
-                aria-pressed={sound}
-                className="h-11 rounded-full border border-line bg-white/80 px-3 text-sm font-semibold text-ink-2"
-              >
-                {tt(lang, sound ? "sound.on" : "sound.off")}
-              </button>
-              <span className="relative flex h-11 w-11 items-center justify-center rounded-full border border-line bg-white/80 text-wine" role="status" aria-label={tt(lang, "bell.label", { n: unread })}>
-                <BellIcon />
-                {unread > 0 ? (
-                  <span className="absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-danger px-1.5 text-xs font-bold text-white">{unread}</span>
-                ) : null}
-              </span>
-            </>
-          ) : null}
-          <div className="flex rounded-full border border-white bg-white/70 p-1 text-sm font-semibold" role="group" aria-label="Language">
-            {(["en", "bn"] as const).map((l) => (
-              <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)} className={`h-9 min-w-12 rounded-full px-3 ${lang === l ? "bg-wine text-white" : "text-ink-2"}`}>
-                {l === "en" ? "EN" : "বাং"}
-              </button>
-            ))}
+          <div className="ml-auto">
+            <LangSwitch lang={lang} setLang={setLang} />
           </div>
-          {session ? (
-            <button type="button" onClick={() => signOut()} className="h-11 rounded-full border border-line bg-white/80 px-3 text-sm font-semibold">
-              {tt(lang, "common.signOut")}
-            </button>
-          ) : null}
-        </div>
-      </header>
-
-      {!session ? (
+        </header>
         <SignIn
           lang={lang}
           note={signInNote}
@@ -289,47 +347,195 @@ function Desk() {
             chime(); // the click unlocks sound for later chimes
           }}
         />
+        <p className="mt-auto pt-6 text-center text-xs text-t-ink-3">{tt(lang, "common.demo")}</p>
+      </div>
+    );
+  }
+
+  const nav = (
+    <nav aria-label="Triage" className="flex flex-col gap-1">
+      {PAGES.map((p) => {
+        const on = page === p;
+        return (
+          <button
+            key={p}
+            type="button"
+            onClick={() => go(p)}
+            aria-current={on ? "page" : undefined}
+            className={`relative flex h-12 items-center gap-2 rounded-[4px] pl-5 pr-3 text-left text-base ${on ? "bg-t-hover font-semibold text-t-ink" : "text-t-ink hover:bg-t-hover/60"}`}
+          >
+            {on ? <span className="absolute inset-y-0 left-0 w-1 rounded-l-[4px] bg-t-wine" aria-hidden /> : null}
+            <span className="flex-1">{tt(lang, PAGE_TITLE[p])}</span>
+            {p === "incoming" && waiting.length ? (
+              <span className="rounded-[4px] bg-t-red-soft px-2 py-0.5 text-[13px] font-semibold tabular-nums text-t-red">{waiting.length}</span>
+            ) : null}
+            {p === "blood" && bloodLow ? (
+              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-t-amber text-[11px] font-bold text-white" role="img" aria-label={tt(lang, "nav.bloodLow")}>
+                !
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
+    </nav>
+  );
+
+  const dutyCard = (
+    <div className="rounded-[4px] border border-t-line bg-white/70 px-4 py-3">
+      <p className="text-sm font-semibold leading-tight text-t-ink">{hospitalName}</p>
+      <p className="mt-1 text-xs text-t-ink-2">{tt(lang, "desk.duty", { name: displayName })}</p>
+      <button type="button" onClick={() => signOut()} className="mt-1 text-xs font-semibold text-t-wine hover:underline">
+        {tt(lang, "common.signOut")}
+      </button>
+    </div>
+  );
+
+  const caseList = (rows: api.DeskRequest[]) =>
+    rows.map((r) => (
+      <CaseRow key={r.id} lang={lang} r={r} now={serverNow} selected={selected?.id === r.id} onOpen={() => open(r)} actions={actions} />
+    ));
+
+  const detail = (
+    <section className={`t-panel min-w-0 flex-col p-5 lg:min-h-0 ${chosen ? "flex" : "hidden lg:flex"}`} aria-label={tt(lang, "list.pick")}>
+      {chosen ? (
+        <button type="button" onClick={() => setSelectedId(null)} className="mb-3 h-10 rounded-[4px] border border-t-line bg-white px-3 text-sm font-semibold text-t-ink lg:hidden">
+          ← {tt(lang, "common.back")}
+        </button>
+      ) : null}
+      {selected && actions ? (
+        <CaseDetail key={selected.id} lang={lang} r={selected} now={serverNow} actions={actions} hospital={hospitalPoint} />
       ) : (
-        <div className="mt-2 grid flex-1 gap-4 lg:grid-cols-[380px_minmax(0,1fr)]">
-          <nav className={`flex flex-col gap-4 ${selected ? "hidden lg:flex" : ""}`} aria-label="Cases">
+        <p className="py-10 text-center text-[15px] text-t-ink-2">{tt(lang, "list.pick")}</p>
+      )}
+    </section>
+  );
+
+  const listPanel = (title: string, body: React.ReactNode, seeAll?: boolean) => (
+    <section className={`t-panel flex min-w-0 flex-col lg:min-h-0 ${chosen ? "hidden lg:flex" : ""}`}>
+      <div className="flex items-center justify-between px-5 pb-3 pt-5">
+        <h2 className="text-[21px] font-semibold text-t-ink">{title}</h2>
+        {seeAll ? (
+          <button type="button" onClick={() => go("incoming")} className="text-sm font-semibold text-t-wine hover:underline">
+            {tt(lang, "list.seeAll")}
+          </button>
+        ) : null}
+      </div>
+      <div className="flex flex-col gap-1 px-3 pb-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">{body}</div>
+    </section>
+  );
+
+  const deskPage = (render: (d: api.Desk) => React.ReactNode) => (desk ? render(desk) : <Empty title={deskFailed ? tt(lang, "err.load") : "…"} />);
+
+  const fits = page === "overview" || page === "incoming";
+  const content =
+    page === "overview" ? (
+      <div className="flex flex-col gap-4 lg:h-full">
+        <StatCards lang={lang} desk={desk} waiting={waiting} />
+        <div className={CASE_GRID}>
+          {listPanel(tt(lang, "list.title"), waiting.length ? caseList(waiting) : <p className="px-2 py-6 text-[15px] text-t-ink-2">{tt(lang, "list.none")}</p>, true)}
+          {detail}
+        </div>
+      </div>
+    ) : page === "incoming" ? (
+      <div className={`${CASE_GRID} lg:h-full`}>
+        {listPanel(
+          tt(lang, "nav.incoming"),
+          <>
             {[
               { key: "list.waiting" as const, rows: waiting },
               { key: "list.coming" as const, rows: coming },
               { key: "list.earlier" as const, rows: earlier },
             ].map(({ key, rows }) =>
               rows.length ? (
-                <section key={key} className="flex flex-col gap-2">
-                  <h2 className="px-1 text-sm font-semibold text-ink-2">
+                <div key={key} className="flex flex-col gap-1">
+                  <h3 className="px-2 pb-1 pt-3 text-sm font-semibold text-t-ink-2">
                     {tt(lang, key)} · {rows.length}
-                  </h2>
-                  {rows.map((r) => (
-                    <CaseRow key={r.id} lang={lang} r={r} now={serverNow} selected={r.id === selectedId} onOpen={() => open(r)} />
-                  ))}
-                </section>
+                  </h3>
+                  {caseList(rows)}
+                </div>
               ) : null,
             )}
-            {!waiting.length && !coming.length ? <p className="glass p-4 text-sm text-ink-2">{tt(lang, "list.none")}</p> : null}
-          </nav>
+            {!waiting.length ? <p className="px-2 py-4 text-[15px] text-t-ink-2">{tt(lang, "list.none")}</p> : null}
+          </>,
+        )}
+        {detail}
+      </div>
+    ) : page === "beds" ? (
+      deskPage((d) => <BedsPage lang={lang} desk={d} now={serverNow} />)
+    ) : page === "blood" ? (
+      deskPage((d) => <BloodPage key={`${d.antivenomUpdatedAt ?? ""}|${d.blood.map((b) => b.updatedAt).join()}`} lang={lang} desk={d} now={serverNow} onSave={saveStock} />)
+    ) : page === "doctors" ? (
+      deskPage((d) => <DoctorsPage lang={lang} desk={d} now={serverNow} />)
+    ) : page === "forecast" ? (
+      <ForecastPage lang={lang} />
+    ) : page === "prices" ? (
+      deskPage((d) => <PricesPage lang={lang} desk={d} />)
+    ) : (
+      <SettingsPage lang={lang} setLang={setLang} sound={sound} setSound={setSound} testSound={chime} me={me} email={null} onSignOut={() => signOut()} />
+    );
 
-          <main className={selected ? "" : "hidden lg:block"}>
-            {selected && actions ? (
-              <div className="flex flex-col gap-2">
-                <button type="button" onClick={() => setSelectedId(null)} className="h-11 self-start rounded-full border border-line bg-white/80 px-4 text-sm font-semibold lg:hidden">
-                  ← {tt(lang, "common.back")}
-                </button>
-                <CaseDetail key={selected.id} lang={lang} r={selected} now={serverNow} actions={actions} />
-              </div>
-            ) : (
-              <p className="glass p-6 text-center text-ink-2">{tt(lang, "list.pick")}</p>
-            )}
-          </main>
+  return (
+    <div lang={lang} className={`flex min-h-dvh gap-[18px] p-3.5 text-t-ink ${fits ? "lg:h-dvh lg:min-h-[720px]" : ""}`}>
+      {/* Sidebar: always shown on a wide screen, a drawer on a narrow one. */}
+      <aside
+        className={`t-panel fixed inset-y-3.5 left-3.5 z-[1100] w-[228px] flex-col justify-between p-3 lg:sticky lg:top-3.5 lg:z-auto lg:flex lg:h-[calc(100dvh-28px)] ${menuOpen ? "flex bg-white" : "hidden"}`}
+      >
+        <div className="flex flex-col gap-6">
+          <div className="flex items-center gap-2 px-2 pt-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/obhoy-logo.svg" alt="" width={30} height={30} className="h-[30px] w-[30px]" />
+            <p className="text-[22px] font-bold tracking-tight text-t-ink">
+              Obhoy <span className="text-sm font-medium text-t-wine">{tt(lang, "app.name")}</span>
+            </p>
+          </div>
+          {nav}
         </div>
-      )}
+        <div className="flex flex-col gap-2">
+          {dutyCard}
+          <p className="px-1 text-[11px] leading-snug text-t-ink-3">{tt(lang, "common.demo")}</p>
+        </div>
+      </aside>
+      {menuOpen ? <button type="button" aria-label={tt(lang, "common.cancel")} onClick={() => setMenuOpen(false)} className="fixed inset-0 z-[1050] bg-black/20 lg:hidden" /> : null}
 
-      <p className="mt-6 text-center text-xs text-ink-2">{tt(lang, "common.demo")}</p>
+      <div className="flex min-w-0 flex-1 flex-col gap-[18px] lg:min-h-0">
+        <header className="t-panel flex flex-wrap items-center gap-x-5 gap-y-2 px-6 py-2.5">
+          <button type="button" onClick={() => setMenuOpen(true)} aria-label={tt(lang, "nav.menu")} className="-ml-2 flex h-10 w-10 items-center justify-center rounded-[4px] text-t-ink-2 hover:bg-t-hover lg:hidden">
+            <MenuIcon />
+          </button>
+          <h1 className="text-2xl font-bold text-t-ink">{tt(lang, PAGE_TITLE[page])}</h1>
+          <span className={`flex items-center gap-1.5 text-[15px] font-semibold ${online ? "text-t-green" : "text-t-amber"}`} role="status">
+            <span className={`h-2.5 w-2.5 rounded-full ${online ? "bg-t-green" : "bg-t-amber"}`} aria-hidden />
+            {online ? tt(lang, "common.live") : tt(lang, "common.reconnecting")}
+          </span>
+          <span className="hidden text-[15px] text-t-ink-2 sm:inline">{deskDateTime(lang, serverNow)}</span>
+          <div className="ml-auto flex items-center gap-4">
+            <LangSwitch lang={lang} setLang={setLang} />
+            <button
+              key={rings}
+              type="button"
+              onClick={() => go("incoming")}
+              aria-label={tt(lang, "bell.label", { n: unread })}
+              className={`relative flex h-11 w-11 items-center justify-center rounded-[4px] bg-t-hover text-t-ink-2 hover:text-t-ink ${rings ? "t-ring" : ""}`}
+            >
+              <BellIcon />
+              {unread > 0 ? (
+                <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-t-wine px-1 text-[11px] font-bold text-white ring-2 ring-white">
+                  {unread}
+                </span>
+              ) : null}
+            </button>
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-t-hover text-sm font-semibold text-t-ink" title={displayName} aria-label={displayName}>
+              {initials(displayName)}
+            </span>
+          </div>
+        </header>
+
+        <main className="min-w-0 flex-1 lg:min-h-0">{content}</main>
+        <p className="text-center text-xs text-t-ink-3 lg:hidden">{tt(lang, "common.demo")}</p>
+      </div>
 
       {toast ? (
-        <p role="alert" className="fixed inset-x-0 bottom-4 z-[1100] mx-auto w-fit max-w-[90vw] rounded-full bg-ink px-5 py-3 text-sm font-semibold text-white shadow-lg">
+        <p role="alert" className="fixed inset-x-0 bottom-4 z-[1200] mx-auto w-fit max-w-[90vw] rounded-[4px] bg-t-ink px-5 py-3 text-sm font-semibold text-white shadow-lg">
           {toast}
         </p>
       ) : null}
