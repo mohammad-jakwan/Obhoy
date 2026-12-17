@@ -99,7 +99,8 @@ export function assessDanger(type: EmergencyType, answers: Record<string, boolea
   return {
     level,
     red,
-    bleeding: yesQs.some((q) => q.bleeding),
+    // A bleeding danger word counts like a "yes" to the bleeding question.
+    bleeding: yesQs.some((q) => q.bleeding) || dangerWords.some((w) => w.bleeding),
     needsVentilator: yesQs.some((q) => q.ventilator),
     needsAtropine: yesQs.some((q) => q.atropine),
     yes: yesQs.map((q) => q.id),

@@ -242,6 +242,21 @@ describe("bed hold", () => {
   });
 });
 
+describe("a bleeding danger word", () => {
+  it("asks the blood group and needs a blood bank, like a bleeding yes", async () => {
+    const { id } = await newCase({ freeText: "accident, onek rokto porche", bloodGroup: "A+" });
+    const c = await prisma.case.findUniqueOrThrow({ where: { id } });
+    assert.equal(c.red, true);
+    assert.equal(c.bleeding, true);
+    assert.equal(c.bloodGroup, "A_POS");
+    // Every hospital asked has a working blood bank with a bag an A+ patient can take.
+    for (const q of await requestsOf(id, 1)) {
+      const bank = await prisma.equipment.findUnique({ where: { hospitalId_equipment: { hospitalId: q.hospitalId, equipment: "blood_bank" } } });
+      assert.equal(bank?.working, true, q.hospitalId);
+    }
+  });
+});
+
 describe("bed hold when no bed was free", () => {
   it("takes no bed and gives none back", async () => {
     const { id } = await newCase();

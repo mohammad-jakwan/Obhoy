@@ -31,6 +31,8 @@ export interface DangerGroup {
   banglish: string[];
   /** Words that, in the same clause, turn it off (numb fingers alone aren't a stroke sign). */
   unlessWith?: string[];
+  /** Counts like a "yes" to a bleeding question: ask the blood group, need a blood bank. */
+  bleeding?: boolean;
 }
 
 export const DANGER_GROUPS: DangerGroup[] = [
@@ -78,6 +80,7 @@ export const DANGER_GROUPS: DangerGroup[] = [
   },
   {
     id: "heavy bleeding",
+    bleeding: true,
     negatable: true,
     en: ["heavy bleeding", "bleeding heavily", "bleeding a lot", "bleeding badly", "bleeding profusely", "lots of blood", "a lot of blood", "so much blood", "too much blood", "blood everywhere", "losing blood", "losing a lot of blood", "spurting", "vomiting blood"],
     bn: ["প্রচুর রক্ত", "অনেক রক্ত", "খুব রক্ত", "রক্তে ভেসে", "ফিনকি দিয়ে রক্ত", "রক্ত বমি"],
@@ -85,6 +88,7 @@ export const DANGER_GROUPS: DangerGroup[] = [
   },
   {
     id: "bleeding will not stop",
+    bleeding: true,
     negatable: false,
     en: ["won't stop bleeding", "wont stop bleeding", "bleeding won't stop", "bleeding wont stop", "bleeding not stopping", "bleeding is not stopping", "bleeding will not stop", "bleeding doesn't stop", "bleeding does not stop"],
     bn: ["রক্ত থামছে না", "রক্ত বন্ধ হচ্ছে না", "রক্ত পড়া বন্ধ হচ্ছে না", "রক্ত পড়া থামছে না", "রক্ত বন্ধ হয় না", "রক্তপাত থামছে না", "রক্তপাত বন্ধ হচ্ছে না", "ব্লিডিং থামছে না", "ব্লিডিং বন্ধ হচ্ছে না", "ব্লিডিং থামে না"],
@@ -198,6 +202,8 @@ export interface DangerHit {
   group: string;
   /** The words as the family wrote them (normalised). */
   words: string;
+  /** A bleeding danger: counts like a "yes" to a bleeding question. */
+  bleeding: boolean;
 }
 
 /** Danger words in the family's text, in the order they appear, one per danger. */
@@ -217,7 +223,7 @@ export function findDangerWords(text: string): DangerHit[] {
         const clause = `${wordsBefore(t, at).join(" ")} ${m[0]} ${wordsAfter(t, end).join(" ")}`;
         if (unless.some((u) => clause.match(u))) continue;
       }
-      found.push({ at, hit: { group: group.id, words: m[0] } });
+      found.push({ at, hit: { group: group.id, words: m[0], bleeding: !!group.bleeding } });
       seen.add(group.id);
       break;
     }

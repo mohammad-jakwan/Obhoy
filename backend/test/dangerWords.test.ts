@@ -122,7 +122,15 @@ describe("danger words make the case red", () => {
     assert.equal(a.red, true);
     assert.equal(a.level, "red");
     assert.deepEqual(a.dangerWords.map((w) => w.group), ["unconscious"]);
-    assert.equal(a.bleeding, false, "the blood group still comes only from a bleeding question");
+    assert.equal(a.bleeding, false, "not a bleeding word");
+  });
+
+  it("a bleeding word counts like a yes to the bleeding question", () => {
+    for (const text of ["matha theke onek rokto porche", "রক্ত থামছে না", "the cut won't stop bleeding"]) {
+      const a = assessDanger("injury", { "injury.bleeding": false }, text);
+      assert.deepEqual([text, a.red, a.bleeding], [text, true, true]);
+    }
+    assert.equal(assessDanger("injury", {}, "no heavy bleeding").bleeding, false);
   });
 
   it("a negated phrase is not red", () => {
