@@ -1,0 +1,41 @@
+// Shared test setup. Tests run against the seeded demo database (npx prisma
+// db seed) and delete every case they create.
+import request from "supertest";
+import { prisma } from "../src/db.js";
+import { createApp } from "../src/app.js";
+import { LoginLimiter } from "../src/auth/loginLimiter.js";
+
+export { prisma };
+
+export const STAFF_PASSWORD = must("DEMO_STAFF_PASSWORD");
+export const ADMIN_PASSWORD = must("DEMO_ADMIN_PASSWORD");
+
+function must(name: string): string {
+  const v = process.env[name];
+  if (!v) throw new Error(`${name} must be set in backend/.env to run the tests`);
+  return v;
+}
+
+/** A fresh app with its own attempt counter, so tests don't affect each other. */
+export function newApp() {
+  return createApp({ prisma, limiter: new LoginLimiter() });
+}
+
+export async function login(app: ReturnType<typeof newApp>, email: string, password: string): Promise<string> {
+  const res = await request(app).post("/auth/login").send({ email, password });
+  if (res.status !== 200) throw new Error(`login ${email} failed: ${res.status} ${JSON.stringify(res.body)}`);
+  return res.body.token as string;
+}
+
+/** A demo case as a family would send it (fictional 0100 phone). */
+export const sampleCase = {
+  type: "maternal",
+  lang: "bn",
+  danger: { "maternal.bleeding": true, "maternal.faint": false },
+  bloodGroup: "O+",
+  lat: 23.774,
+  lng: 90.45,
+  areaId: "aftabnagar",
+  phone: "01009990001",
+  consent: true,
+};

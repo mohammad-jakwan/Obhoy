@@ -388,7 +388,8 @@ model Case {
   demoMode      Boolean    @default(false) @map("demo_mode")
   roundSeconds  Int        @map("round_seconds")
   status        CaseStatus
-  match         MatchKind
+  /// Empty until the matching step has run.
+  match         MatchKind?
   /// Ranked hospitals for all rounds, worked out when the case is sent.
   plan          Json       @default("[]")
   /// Hospitals left out and why (too far, missing what the type needs).

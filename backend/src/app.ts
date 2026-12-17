@@ -1,0 +1,47 @@
+import cors from "cors";
+import express from "express";
+import type { PrismaClient } from "./generated/prisma/client.js";
+import { config } from "./config.js";
+import { errorHandler } from "./http.js";
+import { LoginLimiter } from "./auth/loginLimiter.js";
+import { requireAuth, requireRole } from "./auth/middleware.js";
+import { authRoutes } from "./routes/auth.js";
+import { caseRoutes } from "./routes/cases.js";
+import { triageRoutes } from "./routes/triage.js";
+import { radarRoutes } from "./routes/radar.js";
+
+export interface AppDeps {
+  prisma: PrismaClient;
+  limiter?: LoginLimiter;
+}
+
+/**
+ * The HTTP API. The frontend runs on another domain, so staff send their
+ * token as `Authorization: Bearer <jwt>` (no cookies).
+ *
+ *   POST /auth/login                       staff and admin
+ *   POST /cases                            family, no login: returns the case code
+ *   GET  /cases/:code                      family, the code is the key
+ *   /triage/...                            HOSPITAL_STAFF (own hospital) or ADMIN (read)
+ *   /radar/...                             ADMIN
+ */
+export function createApp({ prisma, limiter = new LoginLimiter() }: AppDeps) {
+  const app = express();
+  app.use(cors({ origin: config.frontendOrigin }));
+  app.use(express.json({ limit: "50kb" }));
+
+  app.get("/health", (_req, res) => {
+    res.json({ ok: true, service: "obhoy-backend" });
+  });
+
+  app.use("/auth", authRoutes(prisma, limiter));
+  app.use("/cases", caseRoutes(prisma));
+  app.use("/triage", requireAuth(prisma), requireRole("HOSPITAL_STAFF", "ADMIN"), triageRoutes(prisma));
+  app.use("/radar", requireAuth(prisma), requireRole("ADMIN"), radarRoutes(prisma));
+
+  app.use((_req, res) => {
+    res.status(404).json({ error: "Not found" });
+  });
+  app.use(errorHandler);
+  return app;
+}
