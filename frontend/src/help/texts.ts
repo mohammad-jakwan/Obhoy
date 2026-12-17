@@ -181,6 +181,10 @@ const T = {
 
   "check.title": { en: "What we think", bn: "আমাদের ধারণা" },
   "check.loading": { en: "One moment…", bn: "এক মুহূর্ত…" },
+  // NEW, not native-checked yet: AI pending / not available / rate-limited
+  "check.ai.pending": { en: "The AI is still reading your words…", bn: "AI এখনও আপনার কথা পড়ছে…" },
+  "check.ai.none": { en: "The AI could not read your words just now. Your answers below decide.", bn: "AI এই মুহূর্তে আপনার কথা পড়তে পারেনি। নিচের উত্তরগুলোই আসল।" },
+  "check.ai.limited": { en: "Too many requests from this network, so the AI was skipped. Your answers below decide.", bn: "এই নেটওয়ার্ক থেকে অনেক বেশি অনুরোধ এসেছে, তাই AI বাদ দেওয়া হয়েছে। নিচের উত্তরগুলোই আসল।" },
   "check.reading": { en: "Reading your words…", bn: "আপনার কথা পড়ছি…" },
   "check.why.ai": { en: "From your words, our AI thinks this is {type}.", bn: "আপনার কথা থেকে আমাদের AI মনে করছে এটা {type}।" },
   "check.ai.label": { en: "AI reading ({source}): {urgency}", bn: "AI-এর ধারণা ({source}): {urgency}" },
@@ -200,7 +204,7 @@ const T = {
   "check.why.green": { en: "No danger signs. We'll still find a hospital that can help.", bn: "বিপদের লক্ষণ নেই। তবুও সাহায্য করতে পারে এমন হাসপাতাল খুঁজে দেব।" },
   "level.red": { en: "Red: life may be at risk", bn: "লাল: জীবন ঝুঁকিতে থাকতে পারে" },
   "level.amber": { en: "Amber: urgent", bn: "হলুদ: দ্রুত দরকার" },
-  "level.green": { en: "Green: no danger signs", bn: "সবুজ: বিপদের লক্ষণ নেই" },
+  "level.green": { en: "No danger signs", bn: "বিপদের লক্ষণ নেই" },
   "red.note": { en: "Call 999 now if you can. You can still send this to find a hospital.", bn: "পারলে এখনই ৯৯৯-এ কল করুন। হাসপাতাল খুঁজতে এটা পাঠাতেও পারবেন।" },
   "danger.title": { en: "Is any of this happening now?", bn: "এখন কি এর কোনোটি হচ্ছে?" },
   "danger.draft": { en: "Draft questions, awaiting review by our doctors.", bn: "খসড়া প্রশ্ন, আমাদের চিকিৎসকদের পর্যালোচনার অপেক্ষায়।" },
@@ -238,11 +242,17 @@ const T = {
   "status.answerWithin": { en: "Time left for them to answer", bn: "উত্তর দেওয়ার জন্য বাকি সময়" },
   "status.forwarded": { en: "{hospital} can't take the patient ({reason}). Asking the next hospitals.", bn: "{hospital} রোগী নিতে পারবে না ({reason})। পরের হাসপাতালগুলোকে জিজ্ঞেস করা হচ্ছে।" },
   "status.accepted": { en: "Bed confirmed", bn: "বেড নিশ্চিত" },
+  // NEW, not native-checked yet
+  "status.acceptedEarlier": { en: "Accepted earlier", bn: "আগে গ্রহণ করেছিল" },
+  "status.partial.title": { en: "No hospital nearby has everything this case needs", bn: "কাছের কোনো হাসপাতালে এই রোগীর জন্য দরকারি সবকিছু নেই" },
+  "status.partial.body": {
+    en: "Call 999 now, and go to the nearest emergency room below. We are still asking the 3 closest hospitals; each shows what it lacks.",
+    bn: "এখনই ৯৯৯-এ কল করুন, আর নিচের সবচেয়ে কাছের জরুরি বিভাগে যান। তবুও সবচেয়ে কাছের ৩টি হাসপাতালকে জিজ্ঞেস করা হচ্ছে; প্রতিটিতে কী নেই তা দেখানো আছে।",
+  },
   "status.acceptedBy": { en: "{doctor} at {hospital} has accepted.", bn: "{hospital}: {doctor} গ্রহণ করেছেন।" },
   "status.goNow": { en: "Go to {hospital} now.", bn: "এখনই রওনা দিন: {hospital}" },
   "status.holdUntil": { en: "Your bed is held for", bn: "আপনার বেড ধরে রাখা আছে আরও" },
   "status.arrived": { en: "Patient arrived at {hospital}", bn: "রোগী পৌঁছেছেন: {hospital}" },
-  "status.partial": { en: "No hospital nearby has everything this case needs. We asked the 3 closest anyway; each shows what it lacks.", bn: "কাছের কোনো হাসপাতালে এই রোগীর জন্য দরকারি সবকিছু নেই। তবুও সবচেয়ে কাছের ৩টিকে জিজ্ঞেস করা হয়েছে; প্রতিটিতে কী নেই তা দেখানো আছে।" },
   "status.red": { en: "Danger signs: call 999 now if you can, and keep this page open.", bn: "বিপদের লক্ষণ: পারলে এখনই ৯৯৯-এ কল করুন, আর এই পেজটি খোলা রাখুন।" },
   "status.nearestEr": { en: "Nearest emergency room", bn: "সবচেয়ে কাছের জরুরি বিভাগ" },
   "status.hospitals": { en: "Hospitals asked", bn: "যেসব হাসপাতালকে জিজ্ঞেস করা হয়েছে" },

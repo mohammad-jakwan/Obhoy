@@ -16,6 +16,8 @@ import { asciiDigits, t, type EmergencyType, type Lang } from "./texts";
 const PHONE_RE = /^(01[3-9]\d{8}|0100\d{7})$/;
 const NEAR_AREA_KM = 8;
 const KEY = { lang: "obhoy.lang", phone: "obhoy.phone", case: "obhoy.case" };
+/** A sent case is remembered on the phone for 6 hours, or until it is closed. */
+const KEEP_CASE_MS = 6 * 60 * 60 * 1000;
 
 function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   const r = (d: number) => (d * Math.PI) / 180;
@@ -48,11 +50,21 @@ export function HelpApp() {
   return inBrowser ? <HelpFlow /> : <p className="py-20 text-center text-2xl font-bold text-wine">Obhoy</p>;
 }
 
-/** A case left open on this phone: from the link (#case=...) or from the last send. */
+/** A case left open on this phone: from the link (#case=...), or from a send in the last 6 hours. */
 function openCase(): string | null {
   if (typeof window === "undefined") return null;
-  return /(?:^|[#&])case=([A-Za-z0-9_-]{16})/.exec(window.location.hash)?.[1] ?? readStore(KEY.case);
+  const fromLink = /(?:^|[#&])case=([A-Za-z0-9_-]{16})/.exec(window.location.hash)?.[1];
+  if (fromLink) return fromLink;
+  try {
+    const kept = JSON.parse(readStore(KEY.case) ?? "null") as { code?: unknown; at?: unknown } | null;
+    if (kept && typeof kept.code === "string" && typeof kept.at === "number" && Date.now() - kept.at < KEEP_CASE_MS) return kept.code;
+  } catch {
+    /* an old or broken entry: forget it below */
+  }
+  writeStore(KEY.case, null);
+  return null;
 }
+const forgetCase = () => writeStore(KEY.case, null);
 const hasGps = () => typeof navigator !== "undefined" && "geolocation" in navigator;
 
 function HelpFlow() {
@@ -62,7 +74,7 @@ function HelpFlow() {
   const [type, setTypeState] = useState<EmergencyType | null>(null);
   const [text, setText] = useState("");
   /** The assessment and the input it was made for, so a stale one is never used. */
-  const [assessed, setAssessed] = useState<{ key: string; a: Assessment } | null>(null);
+  const [assessed, setAssessed] = useState<{ key: string; aiKey: string; a: Assessment } | null>(null);
   const [assessFailed, setAssessFailed] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
   const [blood, setBlood] = useState<string | null>(null);
@@ -102,15 +114,21 @@ function HelpFlow() {
 
   // Screen 2 asks the backend: the type, its questions, the level and why.
   // The backend reads the words with the AI (one call per text, cached) and adds it as `a.ai`.
-  const assessKey = JSON.stringify({ type, text: text.trim(), answers, lang });
+  // Red never waits: a case already red without the AI comes back at once with
+  // `aiPending`; one more ask waits for the AI, then the screen asks again and
+  // the AI's line fills in.
+  const aiKey = JSON.stringify({ type, text: text.trim(), lang });
+  const [aiReady, setAiReady] = useState<string | null>(null);
+  const assessKey = JSON.stringify({ type, text: text.trim(), answers, lang, aiReady: aiReady === aiKey });
   useEffect(() => {
     if (step !== 2) return;
     let current = true;
     const input = JSON.parse(assessKey) as { type: EmergencyType | null; text: string; answers: Record<string, boolean>; lang: Lang };
-    assess({ type: input.type ?? undefined, text: input.text || undefined, lang: input.lang, danger: input.answers }).then(
+    const forAi = JSON.stringify({ type: input.type, text: input.text, lang: input.lang });
+    assess({ type: input.type ?? undefined, text: input.text || undefined, lang: input.lang, danger: input.answers, redFirst: true }).then(
       (a) => {
         if (!current) return;
-        setAssessed({ key: assessKey, a });
+        setAssessed({ key: assessKey, aiKey: forAi, a });
         setAssessFailed(null);
       },
       () => current && setAssessFailed(assessKey),
@@ -121,6 +139,14 @@ function HelpFlow() {
   }, [step, assessKey]);
   const a = assessed?.a ?? null;
   const assessing = assessed?.key !== assessKey && assessFailed !== assessKey;
+
+  const aiPendingFor = assessed?.a.aiPending ? assessed.aiKey : null;
+  useEffect(() => {
+    if (step !== 2 || !aiPendingFor) return;
+    const input = JSON.parse(aiPendingFor) as { type: EmergencyType | null; text: string; lang: Lang };
+    const done = () => setAiReady(aiPendingFor);
+    assess({ type: input.type ?? undefined, text: input.text, lang: input.lang }).then(done, done);
+  }, [step, aiPendingFor]);
 
   const nearArea = useMemo(() => {
     if (place.state !== "ok" || !areas.length) return null;
@@ -170,10 +196,10 @@ function HelpFlow() {
         areaId: place.source === "area" ? place.areaId : nearArea?.id,
         phone: p,
         consent: true,
-        typeSource: a.typeSource,
+        tile: type ?? undefined,
       });
       writeStore(KEY.phone, p);
-      writeStore(KEY.case, out.code);
+      writeStore(KEY.case, JSON.stringify({ code: out.code, at: Date.now() }));
       window.history.replaceState(null, "", `#case=${out.code}`);
       setCode(out.code);
       setStep(4);
@@ -185,7 +211,7 @@ function HelpFlow() {
   }
 
   function startOver() {
-    writeStore(KEY.case, null);
+    forgetCase();
     window.history.replaceState(null, "", window.location.pathname);
     setCode(null);
     setTypeState(null);
@@ -202,7 +228,7 @@ function HelpFlow() {
   if (step === 4 && code) {
     return (
       <Shell {...shell} step={4} action={{ label: t(lang, "status.newRequest"), onClick: startOver }}>
-        <StatusView lang={lang} code={code} />
+        <StatusView lang={lang} code={code} onClosed={forgetCase} />
       </Shell>
     );
   }
@@ -269,6 +295,10 @@ function HelpFlow() {
         text={text}
         setText={(s) => {
           setText(s);
+          setProblem(null);
+        }}
+        addText={(s) => {
+          setText((cur) => (cur.trim() ? `${cur.trim()} ${s}` : s));
           setProblem(null);
         }}
         problem={problem}

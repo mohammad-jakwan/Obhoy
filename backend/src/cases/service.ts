@@ -41,8 +41,8 @@ export interface NewCase {
   lng: number;
   areaId?: string;
   phone?: string;
-  /** How the type was chosen: the family's tile, the AI, or "other" by default. */
-  typeSource?: "tile" | "ai" | "default";
+  /** The tile the family tapped, if any. The server decides the type source from it. */
+  tile?: EmergencyType;
 }
 
 export interface CaseServiceOptions {
@@ -109,17 +109,41 @@ export class CaseService {
    * Help screen 2, before sending. The family's tile wins; with words alone the
    * AI's type is used, or "other" when no AI answered. The level comes from the
    * danger answers and danger words; the AI can only raise green to amber.
+   *
+   * Red never waits: with `redFirst`, a case that is already red without the AI
+   * is answered at once (`aiPending`), while the AI reads the words in the
+   * background; the screen asks again for the AI's line. With `aiAllowed`
+   * false (the caller hit the rate limit) no provider is called (`aiLimited`).
    */
-  async assess(input: { type?: EmergencyType; text?: string; lang: Lang; danger: Record<string, boolean> }) {
-    const ai = input.text?.trim() ? await this.classifier.classify(input.text, input.lang) : null;
+  async assess(input: {
+    type?: EmergencyType;
+    text?: string;
+    lang: Lang;
+    danger: Record<string, boolean>;
+    redFirst?: boolean;
+    aiAllowed?: boolean;
+  }) {
+    const text = input.text?.trim() ?? "";
+    let ai = text ? this.classifier.peek(text) : null;
+    let aiPending = false;
+    let aiLimited = false;
+    if (text && !ai) {
+      const before = input.type ?? "other";
+      if (input.aiAllowed === false) aiLimited = true;
+      else if (input.redFirst && assessDanger(before, onlyQuestionsOf(before, input.danger), text).red) {
+        aiPending = true;
+        void this.classifier.classify(text, input.lang); // fills the cache; never rejects
+      } else ai = await this.classifier.classify(text, input.lang);
+    }
     const type: EmergencyType = input.type ?? ai?.type ?? "other";
     const typeSource = input.type ? "tile" : ai?.type ? "ai" : "default";
-    const danger = Object.fromEntries(Object.entries(input.danger).filter(([k]) => DANGER_QUESTIONS[type].some((q) => q.id === k)));
-    const a = assessDanger(type, danger, input.text);
+    const a = assessDanger(type, onlyQuestionsOf(type, input.danger), text);
     return {
       type,
       typeSource,
       ai: ai ? aiForScreen(ai) : null,
+      aiPending,
+      aiLimited,
       level: raiseForAi(a.level, ai?.urgency),
       red: a.red,
       bleeding: a.bleeding,
@@ -130,12 +154,13 @@ export class CaseService {
     };
   }
 
-  /** Save the case, plan who to ask, and ask round 1. */
+  /** Save the case, plan who to ask, and ask round 1. Never waits for the AI. */
   async create(input: NewCase): Promise<{ code: string; level: string; status: string }> {
     const now = this.now();
     const danger = assessDanger(input.type, input.danger, input.freeText);
-    // The same text was read on screen 2, so this is a cache hit: one AI call per case.
-    const ai = input.freeText?.trim() ? await this.classifier.classify(input.freeText, input.lang) : null;
+    // Screen 2 already read these words; only that cached answer is used, so
+    // sending never waits on a provider, and there is one AI call per case.
+    const ai = input.freeText?.trim() ? this.classifier.peek(input.freeText) : null;
     const level = raiseForAi(danger.level, ai?.urgency);
     const bloodGroup = danger.bleeding ? (input.bloodGroup ?? "unknown") : null;
 
@@ -159,9 +184,10 @@ export class CaseService {
           createdAt: now,
           lang: input.lang,
           type: input.type,
-          typeSource: input.typeSource ?? "tile",
+          typeSource: typeSourceOf(input.type, input.tile, ai),
           ai: ai ? (aiForScreen(ai) as unknown as Prisma.InputJsonValue) : undefined,
-          urgency: danger.red ? "emergency" : ai && ai.urgency !== "unsure" ? ai.urgency : null,
+          // The AI's own reading; `level` is what the family and the desk act on.
+          aiUrgency: ai && ai.modelUrgency !== "unsure" ? ai.modelUrgency : null,
           danger: input.danger,
           level,
           red: danger.red,
@@ -558,7 +584,31 @@ export class CaseService {
 
 /** What the screen and the case keep of the AI's reading. */
 function aiForScreen(ai: Classification) {
-  return { type: ai.type, urgency: ai.urgency, why: ai.why, source: ai.source, model: ai.model, raisedBySafetyNet: ai.raisedBySafetyNet };
+  return {
+    type: ai.type,
+    urgency: ai.urgency,
+    modelUrgency: ai.modelUrgency,
+    why: ai.why,
+    source: ai.source,
+    model: ai.model,
+    raisedBySafetyNet: ai.raisedBySafetyNet,
+  };
+}
+
+/** Danger answers that belong to this type's questions; the rest are dropped. */
+function onlyQuestionsOf(type: EmergencyType, danger: Record<string, boolean>) {
+  return Object.fromEntries(Object.entries(danger).filter(([k]) => DANGER_QUESTIONS[type].some((q) => q.id === k)));
+}
+
+/**
+ * How the type was chosen, decided here rather than trusted from the browser:
+ * the tile the family tapped, else the AI's answer for these words, else
+ * "default" (words only and no AI answer, or a type neither of them gave).
+ */
+export function typeSourceOf(type: EmergencyType, tile: EmergencyType | undefined, ai: Classification | null): "tile" | "ai" | "default" {
+  if (tile && tile === type) return "tile";
+  if (ai?.type === type) return "ai";
+  return "default";
 }
 
 export type { PlanResult };

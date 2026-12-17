@@ -10,12 +10,13 @@ import { DANGER, TYPE_NAME, pick, t, type Lang, type TextKey } from "./texts";
 /** Same order as the Triage desk: A+ B+ O+ AB+ / A- B- O- AB-. */
 const BLOOD_CHIPS = ["A+", "B+", "O+", "AB+", "A-", "B-", "O-", "AB-"];
 const TIME_CRITICAL = new Set(["heart", "stroke", "snakebite", "poisoning"]);
-const AI_NAME = { openrouter: "OpenRouter", gemini: "Gemini", groq: "Groq", "obhoy-ai": "Obhoy word model", none: "—" } as const;
+const AI_NAME = { openrouter: "OpenRouter", gemini: "Gemini", groq: "Groq", "obhoy-ai": "Obhoy word model" } as const;
 
 const LEVEL_STYLE: Record<Level, string> = {
   red: "bg-danger text-white",
   amber: "bg-amber-soft text-amber border border-amber/40",
-  green: "bg-ok-soft text-ok border border-ok/30",
+  // Help uses no green (CLAUDE.md): wine for a good state.
+  green: "bg-wine-soft text-wine border border-wine/30",
 };
 
 /** The one line that best explains the colour. */
@@ -65,7 +66,10 @@ export function StepCheck({
         <p className="text-[15px] leading-snug text-ink">{why(lang, a)}</p>
         {a.typeSource === "ai" ? <p className="text-sm text-ink-2">{t(lang, "check.why.ai", { type: pick(lang, TYPE_NAME[a.type]) })}</p> : null}
         {a.typeSource === "default" ? <p className="text-xs text-ink-2">{t(lang, "check.why.default")}</p> : null}
-        {a.ai ? (
+        {a.aiPending ? <p className="text-sm text-ink-2">{t(lang, "check.ai.pending")}</p> : null}
+        {a.aiLimited ? <p className="text-sm text-ink-2">{t(lang, "check.ai.limited")}</p> : null}
+        {a.ai?.source === "none" ? <p className="text-sm text-ink-2">{t(lang, "check.ai.none")}</p> : null}
+        {a.ai && a.ai.source !== "none" ? (
           <div className="rounded-2xl border border-line bg-white/70 px-3 py-2 text-sm text-ink-2">
             <p className="font-semibold text-ink">
               {t(lang, "check.ai.label", { source: AI_NAME[a.ai.source], urgency: t(lang, `urgency.${a.ai.urgency}` as TextKey) })}

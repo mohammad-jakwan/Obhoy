@@ -45,7 +45,7 @@ function BloodLine({ lang, b, now }: { lang: Lang; b: BloodInfo; now: number }) 
       ? t(lang, "status.bloodUnknown", { label, compatible: b.compatibleBags })
       : t(lang, "status.blood", { group: b.group, label, exact: b.exactBags, compatible: b.compatibleBags });
   const checked = ago(lang, b.updatedAt, now);
-  const tone = b.label === "Available" ? "text-ok" : "text-amber";
+  const tone = b.label === "Available" ? "text-wine" : "text-amber";
   return (
     <p className="text-sm">
       <span className={`font-semibold ${tone}`}>{line}</span>
@@ -119,7 +119,21 @@ function HospitalCard({
   );
 }
 
-export function StatusView({ lang, code }: { lang: Lang; code: string }) {
+/** The red 999 box: a closed case's notice, or a partial match. */
+function Call999({ lang, title, body }: { lang: Lang; title: string; body: string }) {
+  return (
+    <section className="flex flex-col gap-2 rounded-[26px] border-2 border-danger bg-danger-soft p-4">
+      <p className="text-xl font-bold text-danger">{title}</p>
+      <p className="text-ink">{body}</p>
+      <a href="tel:999" className="flex h-12 items-center justify-center gap-2 rounded-full bg-danger text-lg font-bold text-white">
+        <PhoneIcon /> {t(lang, "common.call999")}
+      </a>
+    </section>
+  );
+}
+
+/** `onClosed` runs once the case is over, so the phone can forget it. */
+export function StatusView({ lang, code, onClosed }: { lang: Lang; code: string; onClosed?: () => void }) {
   const [s, setS] = useState<FamilyStatus | null>(null);
   const [offset, setOffset] = useState(0);
   const [now, setNow] = useState(() => Date.now());
@@ -161,6 +175,11 @@ export function StatusView({ lang, code }: { lang: Lang; code: string }) {
     };
   }, [code]);
 
+  const closed = !!s?.closedAt;
+  useEffect(() => {
+    if (closed) onClosed?.();
+  }, [closed, onClosed]);
+
   const serverNow = now + offset;
   const rounds = useMemo(() => {
     const by = new Map<number, FamilyStatus["asked"]>();
@@ -174,28 +193,32 @@ export function StatusView({ lang, code }: { lang: Lang; code: string }) {
   const lastForward = s.status === "asking" ? [...s.asked].reverse().find((q) => q.status === "redirected" && q.round === s.round - 1) : undefined;
   const acceptedAsk = s.accepted ? s.asked.find((q) => q.hospital.id === s.accepted!.hospital.id) : undefined;
   const hName = (h: { nameBn: string; nameEn: string }) => (lang === "bn" ? h.nameBn : h.nameEn);
+  // A partial match: no hospital nearby has everything, so 999 comes first while we still ask.
+  const partial = s.match === "partial" && s.status === "asking";
 
   return (
     <div className="flex flex-col gap-3" aria-live="polite">
       <div className="flex items-center gap-2">
         <h1 className="flex-1 text-[28px] font-bold leading-tight">{t(lang, "status.title")}</h1>
         <span className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${online ? "bg-white/80 text-ink-2" : "bg-amber-soft text-amber"}`}>
-          <span className={`h-2 w-2 rounded-full ${online ? "bg-ok" : "bg-amber"}`} />
+          <span className={`h-2 w-2 rounded-full ${online ? "bg-wine" : "bg-amber"}`} />
           {online ? t(lang, "status.live") : t(lang, "common.reconnecting")}
         </span>
       </div>
       <p className="text-sm text-ink-2">{pick(lang, TYPE_NAME[s.type])}{s.bloodGroup ? ` · ${s.bloodGroup === "unknown" ? t(lang, "blood.unknown") : s.bloodGroup}` : ""}</p>
 
       {s.red && !s.notice ? <Note tone="red">{t(lang, "status.red")}</Note> : null}
-      {s.match === "partial" && s.status === "asking" ? <Note tone="amber">{t(lang, "status.partial")}</Note> : null}
 
       {s.notice ? (
-        <section className="flex flex-col gap-2 rounded-[26px] border-2 border-danger bg-danger-soft p-4">
-          <p className="text-xl font-bold text-danger">{s.notice.title[lang]}</p>
-          <p className="text-ink">{s.notice.body[lang]}</p>
-          <a href="tel:999" className="flex h-12 items-center justify-center gap-2 rounded-full bg-danger text-lg font-bold text-white">
-            <PhoneIcon /> {t(lang, "common.call999")}
-          </a>
+        <Call999 lang={lang} title={s.notice.title[lang]} body={s.notice.body[lang]} />
+      ) : partial ? (
+        <Call999 lang={lang} title={t(lang, "status.partial.title")} body={t(lang, "status.partial.body")} />
+      ) : null}
+
+      {s.nearestEr && (s.notice || partial) ? (
+        <section className="flex flex-col gap-2">
+          <h2 className="px-1 font-semibold">{t(lang, "status.nearestEr")}</h2>
+          <HospitalCard lang={lang} h={s.nearestEr.hospital} km={s.nearestEr.km} tMin={s.nearestEr.tMin} now={serverNow} />
         </section>
       ) : null}
 
@@ -218,7 +241,7 @@ export function StatusView({ lang, code }: { lang: Lang; code: string }) {
 
       {s.accepted && (s.status === "accepted" || s.status === "hold_expired") ? (
         <section className="glass flex flex-col gap-2 border-2 border-wine p-4">
-          <p className="text-xl font-bold text-wine">{t(lang, "status.accepted")}</p>
+          <p className="text-xl font-bold text-wine">{t(lang, s.status === "accepted" ? "status.accepted" : "status.acceptedEarlier")}</p>
           <p>{t(lang, "status.acceptedBy", { doctor: s.accepted.doctorName ?? "", hospital: hName(s.accepted.hospital) })}</p>
           {s.status === "accepted" ? <p className="text-lg font-semibold">{t(lang, "status.goNow", { hospital: hName(s.accepted.hospital) })}</p> : null}
           {s.status === "accepted" && s.accepted.holdUntil ? (
@@ -234,16 +257,10 @@ export function StatusView({ lang, code }: { lang: Lang; code: string }) {
 
       {s.status === "arrived" && s.accepted ? (
         <section className="glass p-4">
-          <p className="text-xl font-bold text-ok">{t(lang, "status.arrived", { hospital: hName(s.accepted.hospital) })}</p>
+          <p className="text-xl font-bold text-wine">{t(lang, "status.arrived", { hospital: hName(s.accepted.hospital) })}</p>
         </section>
       ) : null}
 
-      {s.nearestEr && (s.notice || s.match === "partial") ? (
-        <section className="flex flex-col gap-2">
-          <h2 className="px-1 font-semibold">{t(lang, "status.nearestEr")}</h2>
-          <HospitalCard lang={lang} h={s.nearestEr.hospital} km={s.nearestEr.km} tMin={s.nearestEr.tMin} now={serverNow} />
-        </section>
-      ) : null}
 
       {rounds.length ? (
         <section className="flex flex-col gap-2">

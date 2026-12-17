@@ -10,15 +10,22 @@ export interface Assessment {
   type: EmergencyType;
   /** "tile": the family tapped it. "default": words only, no AI yet, so "other". */
   typeSource: "tile" | "default" | "ai";
-  /** The AI's reading of the family's words (backend/src/ai); null when there are no words. */
+  /** The AI's reading of the family's words (backend/src/ai); null when there are no words, or it isn't in yet. */
   ai: null | {
     type: EmergencyType | null;
+    /** After the danger-word safety net. */
     urgency: "emergency" | "urgent" | "routine" | "general" | "unsure";
+    /** What the model itself said. */
+    modelUrgency: "emergency" | "urgent" | "routine" | "general" | "unsure";
     why: { en: string; bn: string } | null;
     source: "openrouter" | "gemini" | "groq" | "obhoy-ai" | "none";
     model: string | null;
     raisedBySafetyNet: boolean;
   };
+  /** Already red, so answered at once: ask again (without redFirst) for the AI's line. */
+  aiPending: boolean;
+  /** Too many requests from this network: no AI this time, the tile's type is used. */
+  aiLimited: boolean;
   level: Level;
   red: boolean;
   bleeding: boolean;
@@ -126,7 +133,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-export const assess = (body: { type?: EmergencyType; text?: string; lang: Lang; danger?: Record<string, boolean> }) =>
+export const assess = (body: { type?: EmergencyType; text?: string; lang: Lang; danger?: Record<string, boolean>; redFirst?: boolean }) =>
   call<Assessment>("/cases/assess", { method: "POST", body: JSON.stringify(body) });
 
 export const getAreas = () => call<{ areas: Area[] }>("/places/areas").then((r) => r.areas);
@@ -142,7 +149,8 @@ export interface NewCase {
   areaId?: string;
   phone?: string;
   consent: true;
-  typeSource?: "tile" | "ai" | "default";
+  /** The tile the family tapped, if any; the server works out how the type was chosen. */
+  tile?: EmergencyType;
 }
 
 export const sendCase = (body: NewCase) =>

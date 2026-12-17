@@ -115,7 +115,8 @@ function chatProvider(
         {
           model,
           temperature: 0,
-          max_tokens: 300,
+          // Room for models that think before they answer; the JSON itself is short.
+          max_tokens: 1000,
           messages: [
             { role: "system", content: SYSTEM_PROMPT },
             { role: "user", content: userMessage(text, lang) },
@@ -141,7 +142,13 @@ function geminiProvider(fetchImpl: Fetch, key: string, model: string): Provider 
         {
           systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
           contents: [{ role: "user", parts: [{ text: userMessage(text, lang) }] }],
-          generationConfig: { responseMimeType: "application/json", temperature: 0, maxOutputTokens: 300 },
+          generationConfig: {
+            responseMimeType: "application/json",
+            temperature: 0,
+            maxOutputTokens: 1000,
+            // 2.5 Flash thinks by default, and thinking eats the output budget: switch it off.
+            ...(/2\.5-flash/.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+          },
         },
         signal,
       )) as { candidates?: { content?: { parts?: { text?: unknown }[] } }[] };

@@ -49,21 +49,21 @@ describe("AI providers, in order", () => {
     const { c, calls } = classifier({ openrouter: openrouterSays(llmJson({})) });
     const a = await c.classify("buke betha", "bn");
     assert.deepEqual([a.source, a.type, a.urgency, a.why?.en], ["openrouter", "heart", "urgent", "Chest pain."]);
-    assert.deepEqual(calls, ["openrouter"]);
+    assert.deepEqual(calls, ["openrouter", "obhoy-ai"], "the word-based AI starts with the first LLM");
   });
 
   it("moves to Gemini on a 429 from OpenRouter", async () => {
     const { c, calls } = classifier({ openrouter: { status: 429 }, gemini: geminiSays(llmJson({ type: "stroke" })) });
     const a = await c.classify("mukh beke gese", "bn");
     assert.deepEqual([a.source, a.type], ["gemini", "stroke"]);
-    assert.deepEqual(calls, ["openrouter", "gemini"]);
+    assert.deepEqual(calls, ["openrouter", "obhoy-ai", "gemini"]);
   });
 
   it("moves on when a provider doesn't answer in time", async () => {
     const { c, calls } = classifier({ openrouter: "hang", gemini: geminiSays(llmJson({})) });
     const a = await c.classify("buke betha", "en");
     assert.equal(a.source, "gemini");
-    assert.deepEqual(calls, ["openrouter", "gemini"]);
+    assert.deepEqual(calls, ["openrouter", "obhoy-ai", "gemini"]);
   });
 
   it("uses Groq when that is the key set, instead of Gemini", async () => {
@@ -71,7 +71,7 @@ describe("AI providers, in order", () => {
     const { c, calls } = classifier({ openrouter: "throw", groq: groqSays(llmJson({ type: "burns" })) }, env);
     const a = await c.classify("agune pure gese", "bn");
     assert.deepEqual([a.source, a.type], ["groq", "burns"]);
-    assert.deepEqual(calls, ["openrouter", "groq"]);
+    assert.deepEqual(calls, ["openrouter", "obhoy-ai", "groq"]);
   });
 
   it("falls back to the word-based AI when both LLMs fail", async () => {
@@ -79,14 +79,55 @@ describe("AI providers, in order", () => {
     const a = await c.classify("chest pain hocche, ghamche", "bn");
     assert.deepEqual([a.source, a.type, a.urgency], ["obhoy-ai", "heart", "emergency"]);
     assert.match(a.why!.en, /chest, pain/);
-    assert.deepEqual(calls, ["openrouter", "gemini", "obhoy-ai"]);
+    assert.deepEqual(calls, ["openrouter", "obhoy-ai", "gemini"]);
   });
 
   it("answers 'not sure' with no type when every provider fails, so the tile is kept", async () => {
     const { c, calls } = classifier({ openrouter: "throw", gemini: "hang", "obhoy-ai": { status: 503 } });
     const a = await c.classify("kichu ekta hoyeche", "bn");
     assert.deepEqual([a.source, a.type, a.urgency, a.why], ["none", null, "unsure", null]);
-    assert.deepEqual(calls, ["openrouter", "gemini", "obhoy-ai"]);
+    assert.deepEqual(calls, ["openrouter", "obhoy-ai", "gemini"]);
+  });
+
+  it("an LLM's answer wins over the word-based AI's, even when that came first", async () => {
+    const { c } = classifier({ openrouter: { status: 500 }, gemini: geminiSays(llmJson({ type: "stroke" })), "obhoy-ai": wordAiSays });
+    assert.equal((await c.classify("mukh beke gese", "bn")).source, "gemini");
+  });
+});
+
+describe("the whole chain has one deadline", () => {
+  it("stops at the deadline and uses the best answer so far", async () => {
+    const { c, logs } = classifier({ openrouter: "hang", "obhoy-ai": wordAiSays }, ENV, { timeoutMs: 5_000, totalMs: 80 });
+    const started = Date.now();
+    const a = await c.classify("chest pain hocche", "bn");
+    assert.ok(Date.now() - started < 1_000, "did not wait for the hanging LLM");
+    assert.equal(a.source, "obhoy-ai");
+    assert.ok(logs.some((l) => l.includes("chain stopped at 80 ms")));
+  });
+
+  it("the word-based AI may take longer than one LLM's time, up to the deadline", async () => {
+    const slowWords = (async (input: string | URL | Request) => {
+      if (!String(input).includes("obhoy-ai")) return new Response("{}", { status: 500 });
+      await new Promise((r) => setTimeout(r, 60));
+      return new Response(JSON.stringify((wordAiSays as { body: unknown }).body), { status: 200 });
+    }) as typeof fetch;
+    const c = new Classifier(providersFromEnv(ENV, slowWords), { timeoutMs: 20, totalMs: 500, log: () => {} });
+    assert.equal((await c.classify("chest pain hocche", "bn")).source, "obhoy-ai");
+  });
+
+  it("with no answer by the deadline: 'not sure', so the screen keeps the tile", async () => {
+    const { c } = classifier({ openrouter: "hang", "obhoy-ai": "hang" }, ENV, { timeoutMs: 5_000, totalMs: 80 });
+    const a = await c.classify("kichu ekta", "bn");
+    assert.deepEqual([a.source, a.urgency], ["none", "unsure"]);
+  });
+
+  it("peek() reads only the cache and never calls a provider", async () => {
+    const { c, calls } = classifier({ openrouter: openrouterSays(llmJson({})) });
+    assert.equal(c.peek("buke betha"), null);
+    assert.deepEqual(calls, []);
+    await c.classify("buke betha", "bn");
+    assert.equal(c.peek(" buke betha ")?.source, "openrouter");
+    assert.equal(calls.filter((x) => x === "openrouter").length, 1);
   });
 
   it("skips a provider with no key", async () => {
@@ -120,6 +161,7 @@ describe("the danger-word safety net always wins", () => {
     const { c } = classifier({ openrouter: openrouterSays(llmJson({ type: "other", urgency: "routine" })) });
     const a = await c.classify("abbu oggan", "bn");
     assert.deepEqual([a.urgency, a.raisedBySafetyNet, a.source], ["emergency", true, "openrouter"]);
+    assert.equal(a.modelUrgency, "routine", "what the model itself said is kept");
   });
 
   it("an emergency stays an emergency even when no provider answers", async () => {
@@ -141,10 +183,11 @@ describe("one call per text, and private logs", () => {
     await c.classify("buke betha", "bn");
     await c.classify("  buke betha ", "en");
     await Promise.all([c.classify("buke betha", "bn"), c.classify("buke betha", "bn")]);
-    assert.deepEqual(calls, ["openrouter"]);
+    const llmCalls = () => calls.filter((x) => x === "openrouter").length;
+    assert.equal(llmCalls(), 1);
     now += 61 * 60 * 1000;
     await c.classify("buke betha", "bn");
-    assert.deepEqual(calls, ["openrouter", "openrouter"]);
+    assert.equal(llmCalls(), 2);
   });
 
   it("logs which provider answered, never the text", async () => {

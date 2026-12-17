@@ -188,15 +188,94 @@ describe("the AI on screen 2 and on the case", () => {
     await request(a).post("/cases/assess").send({ text, lang: "bn", danger: { "heart.pain": true } });
     const sent = await request(a)
       .post("/cases")
-      .send({ ...sampleCase, type: "heart", typeSource: "ai", danger: { "heart.pain": false, "heart.spread": false, "heart.breath": false }, bloodGroup: undefined, freeText: text, phone: "01009990007" });
+      .send({ ...sampleCase, type: "heart", danger: { "heart.pain": false, "heart.spread": false, "heart.breath": false }, bloodGroup: undefined, freeText: text, phone: "01009990007" });
     assert.equal(sent.status, 201, JSON.stringify(sent.body));
     made.push(sent.body.code);
     assert.equal(provider.calls, 1);
     const c = await prisma.case.findUniqueOrThrow({ where: { code: sent.body.code } });
-    assert.equal(c.typeSource, "ai");
-    assert.equal(c.urgency, "emergency");
-    assert.equal(c.level, "amber");
+    assert.equal(c.typeSource, "ai", "no tile, and the AI said heart");
+    assert.equal(c.aiUrgency, "emergency", "the AI's own reading");
+    assert.equal(c.level, "amber", "what the family and the desk act on");
     assert.equal((c.ai as { source: string }).source, "openrouter");
+  });
+
+  it("sending never calls the AI, and the server decides the type source", async () => {
+    const { app: a, provider } = fakeAi();
+    const base = { ...sampleCase, type: "heart", danger: { "heart.pain": false, "heart.spread": false, "heart.breath": false }, bloodGroup: undefined };
+    // Words never read on screen 2: nothing cached, so no AI and no wait.
+    const lied = await request(a).post("/cases").send({ ...base, freeText: "baba ar buke chap", typeSource: "ai", phone: "01009990008" });
+    assert.equal(lied.status, 201, JSON.stringify(lied.body));
+    made.push(lied.body.code);
+    const tapped = await request(a).post("/cases").send({ ...base, tile: "heart", phone: "01009990009" });
+    assert.equal(tapped.status, 201, JSON.stringify(tapped.body));
+    made.push(tapped.body.code);
+    assert.equal(provider.calls, 0);
+    const [l, t] = await Promise.all([lied, tapped].map((r) => prisma.case.findUniqueOrThrow({ where: { code: r.body.code } })));
+    assert.deepEqual([l!.typeSource, l!.aiUrgency, l!.ai], ["default", null, null], "the browser's claim is ignored");
+    assert.equal(t!.typeSource, "tile");
+  });
+
+  it("red never waits: with redFirst a red case answers at once, and the AI line comes on the next ask", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const slow: Provider = {
+      name: "openrouter",
+      async ask() {
+        await gate;
+        return { type: "injury", urgency: "routine", why: { en: "A fall.", bn: "পড়ে গেছে।" }, model: "fake" };
+      },
+    };
+    const a = createApp({ prisma, cases: new CaseService(prisma, { classifier: new Classifier([slow], { log: () => {} }) }) });
+    const body = { type: "injury", text: "pore gese, onek rokto porche", lang: "bn", redFirst: true };
+    const first = await request(a).post("/cases/assess").send(body);
+    assert.equal(first.body.red, true);
+    assert.equal(first.body.aiPending, true);
+    assert.equal(first.body.ai, null);
+    release();
+    const second = await request(a).post("/cases/assess").send({ ...body, redFirst: false });
+    assert.equal(second.body.aiPending, false);
+    assert.equal(second.body.ai.source, "openrouter");
+    assert.equal(second.body.ai.urgency, "emergency", "raised by the danger word");
+    assert.equal(second.body.ai.modelUrgency, "routine", "what the model said");
+  });
+
+  it("over 20 a minute, screen 2 still answers without the AI", async () => {
+    const provider: Provider & { calls: number } = {
+      name: "openrouter",
+      calls: 0,
+      async ask() {
+        provider.calls++;
+        return { type: "heart", urgency: "urgent", why: null, model: "fake" };
+      },
+    };
+    const a = createApp({
+      prisma,
+      cases: new CaseService(prisma, { classifier: new Classifier([provider], { log: () => {} }) }),
+      requestLimit: { windowMs: 60_000, limit: 2 },
+    });
+    for (const text of ["one", "two"]) await request(a).post("/cases/assess").send({ type: "stroke", text, lang: "en" });
+    const res = await request(a).post("/cases/assess").send({ type: "stroke", text: "three", lang: "en" });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.aiLimited, true);
+    assert.equal(res.body.ai, null);
+    assert.equal(res.body.type, "stroke", "the tile's type");
+    assert.ok(res.body.questions.length > 0);
+    assert.equal(provider.calls, 2);
+  });
+
+  it("over 20 sends a minute, a case is refused in both languages, but never a red one", async () => {
+    const a = createApp({ prisma, caseLimiter: new CaseLimiter(), requestLimit: { windowMs: 60_000, limit: 1 } });
+    const calm = { ...sampleCase, danger: { "maternal.bleeding": false, "maternal.faint": false }, bloodGroup: undefined };
+    const ok = await request(a).post("/cases").send({ ...calm, phone: "01009990021" });
+    assert.equal(ok.status, 201, JSON.stringify(ok.body));
+    made.push(ok.body.code);
+    const no = await request(a).post("/cases").send({ ...calm, phone: "01009990022" });
+    assert.equal(no.status, 429);
+    assert.match(no.body.error, /999/);
+    assert.match(no.body.errorBn, /৯৯৯/);
+    const red = await request(a).post("/cases").send({ ...sampleCase, phone: "01009990023" });
+    assert.equal(red.status, 201);
+    made.push(red.body.code);
   });
 
   it("with no AI available, words alone stay 'other' and the screen still answers", async () => {

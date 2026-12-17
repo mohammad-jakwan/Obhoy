@@ -1,4 +1,5 @@
-import { Router } from "express";
+import { Router, type Request } from "express";
+import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { BLOOD_FROM_LABEL, DANGER_QUESTIONS, EMERGENCY_TYPES, assessDanger } from "../lib/catalog.js";
 import type { CaseService } from "../cases/service.js";
@@ -23,7 +24,8 @@ const CreateCase = z
     phone: z.string().regex(/^(01[3-9]\d{8}|0100\d{7})$/).optional(),
     /** The family agreed to share the phone with the hospitals asked. */
     consent: z.literal(true),
-    typeSource: z.enum(["tile", "ai", "default"]).optional(),
+    /** The tile the family tapped, if any: the server works out how the type was chosen. */
+    tile: z.enum(EMERGENCY_TYPES).optional(),
   })
   .refine((b) => Object.keys(b.danger).every((k) => DANGER_QUESTIONS[b.type].some((q) => q.id === k)), {
     message: "Danger answers must be questions of the chosen type",
@@ -37,6 +39,8 @@ const AssessBody = z.object({
   /** What the family typed or said. */
   text: z.string().trim().max(1000).optional(),
   danger: z.record(z.string(), z.boolean()).default({}),
+  /** Already red without the AI? Answer at once; the screen asks again for the AI's line. */
+  redFirst: z.boolean().default(false),
 });
 
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
@@ -54,15 +58,57 @@ function limitError(hit: CaseLimitHit): HttpError {
   return new HttpError(429, en, { errorBn: bn, limit: hit.by, retryAfterSeconds: Math.ceil(hit.retryAfterMs / 1000) });
 }
 
-export function caseRoutes(service: CaseService, limiter = new CaseLimiter()): Router {
+export interface RequestLimit {
+  windowMs: number;
+  limit: number;
+}
+
+/** POST /cases/assess and POST /cases: 20 a minute per IP each (TRUST_PROXY makes req.ip the caller's). */
+export const REQUEST_LIMIT: RequestLimit = { windowMs: 60_000, limit: 20 };
+
+const isRedCase = (req: Request) => {
+  const b = CreateCase.safeParse(req.body);
+  return b.success && assessDanger(b.data.type, b.data.danger, b.data.freeText).red;
+};
+
+export function caseRoutes(service: CaseService, limiter = new CaseLimiter(), requestLimit: RequestLimit = REQUEST_LIMIT): Router {
   const r = Router();
+  const common = { ...requestLimit, standardHeaders: "draft-8", legacyHeaders: false } as const;
+
+  // Over the limit, screen 2 still answers, just without asking any AI: the
+  // tile's type, the questions and the danger words, so the family can go on.
+  const assessLimit = rateLimit({
+    ...common,
+    handler: (_req, res, next) => {
+      res.locals.aiLimited = true;
+      next();
+    },
+  });
+
+  // Sending: 20 a minute per IP, never for a red case.
+  const sendLimit = rateLimit({
+    ...common,
+    skip: isRedCase,
+    handler: (_req, res, next, options) => {
+      const seconds = Math.ceil(options.windowMs / 1000);
+      res.setHeader("Retry-After", seconds);
+      next(
+        new HttpError(429, "Too many requests from this network. Try again in a minute. If someone is in danger now, call 999.", {
+          errorBn: "এই নেটওয়ার্ক থেকে অনেক বেশি অনুরোধ এসেছে। এক মিনিট পরে আবার চেষ্টা করুন। কেউ এখনই বিপদে থাকলে ৯৯৯-এ কল করুন।",
+          limit: "rate",
+          retryAfterSeconds: seconds,
+        }),
+      );
+    },
+  });
 
   /**
    * A family sends a case. No login: the answer holds the random case code,
    * the only way to read the case afterwards. Round 1 is asked at once.
-   * At most 3 cases per phone and 10 per IP an hour, except red cases.
+   * At most 3 cases per phone and 10 per IP an hour, and 20 requests per IP a
+   * minute, except red cases.
    */
-  r.post("/", async (req, res) => {
+  r.post("/", sendLimit, async (req, res) => {
     const b = CreateCase.parse(req.body);
     const ip = req.ip ?? "unknown";
     // Never refuse a red case: a danger answer is yes, or the family's words hold a danger word.
@@ -88,9 +134,9 @@ export function caseRoutes(service: CaseService, limiter = new CaseLimiter()): R
    * and why, with the AI's reading of the family's words (src/ai) when there
    * are words. The danger answers and danger words decide red, never the AI.
    */
-  r.post("/assess", async (req, res) => {
+  r.post("/assess", assessLimit, async (req, res) => {
     const b = AssessBody.parse(req.body);
-    res.json(await service.assess(b));
+    res.json(await service.assess({ ...b, aiAllowed: res.locals.aiLimited !== true }));
   });
 
   /** Live status for the family. A wrong and a malformed code get the same 404. */

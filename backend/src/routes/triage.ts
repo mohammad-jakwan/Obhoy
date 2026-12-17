@@ -22,7 +22,7 @@ const RedirectBody = z.object({ reason: z.string().trim().min(2).max(200) });
 
 // What a desk sees of the case. Never the case code: that is the family's key.
 const CASE_FOR_DESK = {
-  id: true, createdAt: true, lang: true, type: true, level: true, red: true, urgency: true, danger: true, bleeding: true,
+  id: true, createdAt: true, lang: true, type: true, level: true, red: true, aiUrgency: true, danger: true, bleeding: true,
   bloodGroup: true, freeText: true, ai: true, lat: true, lng: true, phone: true, status: true, match: true, round: true,
   acceptedHospitalId: true, acceptedUnit: true, acceptedAt: true, doctorName: true, holdUntil: true, arrivedAt: true,
   area: { select: { id: true, nameBn: true, nameEn: true } },

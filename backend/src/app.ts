@@ -6,7 +6,7 @@ import { errorHandler } from "./http.js";
 import { LoginLimiter } from "./auth/loginLimiter.js";
 import { requireAuth, requireRole } from "./auth/middleware.js";
 import { authRoutes } from "./routes/auth.js";
-import { caseRoutes } from "./routes/cases.js";
+import { caseRoutes, REQUEST_LIMIT, type RequestLimit } from "./routes/cases.js";
 import { triageRoutes } from "./routes/triage.js";
 import { radarRoutes } from "./routes/radar.js";
 import { placeRoutes } from "./routes/places.js";
@@ -20,6 +20,8 @@ export interface AppDeps {
   cases?: CaseService;
   /** Limits on sending cases (3 per phone, 10 per IP an hour unless given). */
   caseLimiter?: CaseLimiter;
+  /** Requests per IP on /cases/assess and POST /cases (20 a minute unless given). */
+  requestLimit?: RequestLimit;
 }
 
 /**
@@ -40,6 +42,7 @@ export function createApp({
   limiter = new LoginLimiter(),
   cases = new CaseService(prisma, { demoMode: config.demoMode }),
   caseLimiter = new CaseLimiter(),
+  requestLimit = REQUEST_LIMIT,
 }: AppDeps) {
   const app = express();
   // Behind a proxy (Render, Railway ...) req.ip must be the caller, not the proxy.
@@ -52,7 +55,7 @@ export function createApp({
   });
 
   app.use("/auth", authRoutes(prisma, limiter));
-  app.use("/cases", caseRoutes(cases, caseLimiter));
+  app.use("/cases", caseRoutes(cases, caseLimiter, requestLimit));
   app.use("/places", placeRoutes(prisma));
   app.use("/triage", requireAuth(prisma), requireRole("HOSPITAL_STAFF", "ADMIN"), triageRoutes(prisma, cases));
   app.use("/radar", requireAuth(prisma), requireRole("ADMIN"), radarRoutes(prisma));

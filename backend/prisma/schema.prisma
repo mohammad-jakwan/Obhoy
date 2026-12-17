@@ -375,7 +375,8 @@ model Case {
   typeSource   TypeSource    @map("type_source")
   /// The AI's reading: {type, urgency, dangerSigns, language, why}.
   ai           Json?
-  urgency      Urgency?
+  /// The AI's own reading of the words (null: no answer). Not what anyone acts on: that is `level`.
+  aiUrgency    Urgency?      @map("ai_urgency")
   /// Danger answers, e.g. {"maternal.bleeding": true, "maternal.faint": false}.
   danger       Json          @default("{}")
   level        CaseLevel     @default(amber)

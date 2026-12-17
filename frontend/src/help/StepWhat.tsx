@@ -13,6 +13,7 @@ export function StepWhat({
   setType,
   text,
   setText,
+  addText,
   problem,
 }: {
   lang: Lang;
@@ -20,6 +21,8 @@ export function StepWhat({
   setType: (t: EmergencyType | null) => void;
   text: string;
   setText: (s: string) => void;
+  /** Adds spoken words to whatever is in the box by then, typed words included. */
+  addText: (s: string) => void;
   problem: string | null;
 }) {
   const box = useRef<HTMLTextAreaElement>(null);
@@ -53,7 +56,7 @@ export function StepWhat({
             }`}
           />
         </label>
-        <Voice lang={lang} onText={(s) => setText(text.trim() ? `${text.trim()} ${s}` : s)} />
+        <Voice lang={lang} onText={addText} />
       </div>
 
       <p className="text-sm font-semibold text-ink">{t(lang, "help.orTap")}</p>
