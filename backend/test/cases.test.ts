@@ -110,3 +110,31 @@ describe("case limits", () => {
     assert.equal(red.body.level, "red");
   });
 });
+
+describe("assess before sending", () => {
+  it("gives the tile's questions, and danger words make it red and bleeding", async () => {
+    const res = await request(app).post("/cases/assess").send({ type: "injury", text: "bike accident, onek rokto porche" });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.type, "injury");
+    assert.equal(res.body.red, true);
+    assert.equal(res.body.bleeding, true);
+    assert.deepEqual(res.body.dangerWords.map((w: { group: string }) => w.group), ["heavy bleeding"]);
+    assert.equal(res.body.questions.length, 4);
+    assert.equal(res.body.ai, null);
+  });
+
+  it("words alone default to 'other'; answering every question no is green", async () => {
+    const res = await request(app)
+      .post("/cases/assess")
+      .send({ text: "small cut on my hand", danger: { "other.unconscious": false, "other.bleeding": false, "other.severe": false } });
+    assert.equal(res.body.type, "other");
+    assert.equal(res.body.typeSource, "default");
+    assert.equal(res.body.level, "green");
+  });
+
+  it("lists the areas a family can pick", async () => {
+    const res = await request(app).get("/places/areas");
+    assert.equal(res.status, 200);
+    assert.ok(res.body.areas.some((a: { id: string }) => a.id === "aftabnagar"));
+  });
+});

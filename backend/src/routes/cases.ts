@@ -29,6 +29,14 @@ const CreateCase = z
     path: ["danger"],
   });
 
+const AssessBody = z.object({
+  /** The tile the family tapped, if any. */
+  type: z.enum(EMERGENCY_TYPES).optional(),
+  /** What the family typed or said. */
+  text: z.string().trim().max(1000).optional(),
+  danger: z.record(z.string(), z.boolean()).default({}),
+});
+
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
 const bnNumber = (n: number) => String(n).replace(/\d/g, (d) => BN_DIGITS[Number(d)]!);
 
@@ -71,6 +79,33 @@ export function caseRoutes(service: CaseService, limiter = new CaseLimiter()): R
       limiter.forget(b.phone, ip, counted); // not saved: doesn't count
       throw err;
     }
+  });
+
+  /**
+   * Help screen 2, before sending: the type, its danger questions, the level
+   * and why. Today the type is the tile's (or "other" for words alone) and the
+   * only reading of the words is the danger-word safety net.
+   * AI HOOK: the OpenRouter step goes here. It may suggest the type and the
+   * urgency and fill `ai`, but the level stays this rule: the danger answers
+   * and the danger words decide red, never the AI alone.
+   */
+  r.post("/assess", (req, res) => {
+    const b = AssessBody.parse(req.body);
+    const type = b.type ?? "other";
+    const danger = Object.fromEntries(Object.entries(b.danger).filter(([k]) => DANGER_QUESTIONS[type].some((q) => q.id === k)));
+    const a = assessDanger(type, danger, b.text);
+    res.json({
+      type,
+      typeSource: b.type ? "tile" : "default",
+      ai: null,
+      level: a.level,
+      red: a.red,
+      bleeding: a.bleeding,
+      dangerWords: a.dangerWords,
+      yes: a.yes,
+      unanswered: a.unanswered,
+      questions: DANGER_QUESTIONS[type].map((q) => ({ id: q.id, bleeding: !!q.bleeding })),
+    });
   });
 
   /** Live status for the family. A wrong and a malformed code get the same 404. */

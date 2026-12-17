@@ -9,6 +9,7 @@ import { authRoutes } from "./routes/auth.js";
 import { caseRoutes } from "./routes/cases.js";
 import { triageRoutes } from "./routes/triage.js";
 import { radarRoutes } from "./routes/radar.js";
+import { placeRoutes } from "./routes/places.js";
 import { CaseService } from "./cases/service.js";
 import { CaseLimiter } from "./cases/caseLimiter.js";
 
@@ -27,7 +28,9 @@ export interface AppDeps {
  *
  *   POST /auth/login                       staff and admin
  *   POST /cases                            family, no login: returns the case code
+ *   POST /cases/assess                     family, before sending: level, questions, danger words
  *   GET  /cases/:code                      family, the code is the key
+ *   GET  /places/areas                     family: areas to pick by hand
  *   /triage/...                            HOSPITAL_STAFF (own hospital) or ADMIN (read)
  *     POST /triage/requests/:id/accept|redirect|arrived|read   staff of that hospital
  *   /radar/...                             ADMIN
@@ -50,6 +53,7 @@ export function createApp({
 
   app.use("/auth", authRoutes(prisma, limiter));
   app.use("/cases", caseRoutes(cases, caseLimiter));
+  app.use("/places", placeRoutes(prisma));
   app.use("/triage", requireAuth(prisma), requireRole("HOSPITAL_STAFF", "ADMIN"), triageRoutes(prisma, cases));
   app.use("/radar", requireAuth(prisma), requireRole("ADMIN"), radarRoutes(prisma));
 
