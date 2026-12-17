@@ -8,6 +8,7 @@ import { createApp } from "../src/app.js";
 import { LoginLimiter } from "../src/auth/loginLimiter.js";
 import { CaseService } from "../src/cases/service.js";
 import { CaseLimiter } from "../src/cases/caseLimiter.js";
+import { stockLabel } from "../src/lib/catalog.js";
 import type { Notifier } from "../src/notify.js";
 import { STAFF_PASSWORD, login, prisma } from "./helpers.js";
 
@@ -285,8 +286,15 @@ describe("Triage bell and family blood stock", () => {
     const stock = await prisma.bloodStock.findUnique({ where: { hospitalId_bloodGroup: { hospitalId: q!.hospitalId, bloodGroup: "B_POS" } } });
     assert.equal(s.bloodGroup, "B+");
     assert.equal(s.accepted.blood.group, "B+");
-    assert.equal(s.accepted.blood.bags, stock?.bags ?? 0);
-    assert.ok(s.accepted.blood.compatibleBags >= s.accepted.blood.bags);
+    assert.equal(s.accepted.blood.exactBags, stock?.bags ?? 0);
+    assert.ok(s.accepted.blood.compatibleBags >= s.accepted.blood.exactBags);
+    // The label follows every bag the patient can receive, like the matching.
+    const compatible = await prisma.bloodStock.aggregate({
+      where: { hospitalId: s.accepted.hospital.id, bloodGroup: { in: ["B_POS", "B_NEG", "O_POS", "O_NEG"] } },
+      _sum: { bags: true },
+    });
+    assert.equal(s.accepted.blood.compatibleBags, compatible._sum.bags ?? 0);
+    assert.equal(s.accepted.blood.label, stockLabel(s.accepted.blood.compatibleBags));
     assert.equal(new Date(s.accepted.blood.updatedAt).getTime(), stock!.updatedAt.getTime());
   });
 });

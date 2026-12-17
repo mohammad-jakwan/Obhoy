@@ -237,23 +237,21 @@ export class CaseService {
   }
 
   /**
-   * A hospital's stock for the case's blood group: the exact group's bags,
-   * every bag the patient can receive, and when those counts were last updated.
-   * "unknown" counts O- only.
+   * A hospital's stock for the case's blood group, for the card
+   * "AB+ blood: Available (2 AB+, 10 compatible)". The label counts every bag
+   * the patient can receive, the same rule the matching uses; exactBags is the
+   * chosen group alone (null for "don't know", which counts O- only).
    */
   async bloodFor(hospitalId: string, group: BloodAnswer) {
-    const donors = DONORS[group];
-    const rows = await this.prisma.bloodStock.findMany({ where: { hospitalId, bloodGroup: { in: donors } } });
+    const rows = await this.prisma.bloodStock.findMany({ where: { hospitalId, bloodGroup: { in: DONORS[group] } } });
     const exact = group === "unknown" ? undefined : rows.find((r) => r.bloodGroup === group);
     const last = rows.reduce<Date | null>((d, r) => (!d || r.updatedAt > d ? r.updatedAt : d), null);
-    const bags = exact?.bags ?? (group === "unknown" ? rows.reduce((n, r) => n + r.bags, 0) : 0);
     const compatibleBags = rows.reduce((n, r) => n + r.bags, 0);
     return {
       group: BLOOD_LABEL[group],
-      bags,
-      label: stockLabel(bags),
+      label: stockLabel(compatibleBags),
+      exactBags: group === "unknown" ? null : (exact?.bags ?? 0),
       compatibleBags,
-      compatibleLabel: stockLabel(compatibleBags),
       updatedAt: exact?.updatedAt ?? last,
     };
   }
