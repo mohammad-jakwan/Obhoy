@@ -137,6 +137,81 @@ describe("the whole chain has one deadline", () => {
   });
 });
 
+describe("a list of models per provider", () => {
+  /** A fetch that answers by model name, and records which models were asked. */
+  function byModel(replies: Record<string, number | string | "hang">) {
+    const asked: string[] = [];
+    const fetchImpl = (async (_input: string | URL | Request, init?: RequestInit) => {
+      const model = String(JSON.parse(String(init?.body)).model);
+      asked.push(model);
+      const r = replies[model] ?? 500;
+      if (r === "hang") {
+        return new Promise((_, reject) => init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))));
+      }
+      if (typeof r === "number") return new Response("{}", { status: r });
+      return new Response(JSON.stringify({ choices: [{ message: { content: r } }] }), { status: 200 });
+    }) as typeof fetch;
+    return { fetchImpl, asked };
+  }
+
+  it("a 404 or 429 moves straight to the next model of the same provider", async () => {
+    const { fetchImpl, asked } = byModel({ gone: 404, busy: 429, works: llmJson({ type: "stroke" }) });
+    const env = { GROQ_API_KEY: "test-groq", GROQ_MODEL: " gone, busy ,works,gone", OBHOY_AI_URL: "" };
+    const c = new Classifier(providersFromEnv(env, fetchImpl), { log: () => {} });
+    const a = await c.classify("mukh beke gese", "bn");
+    assert.deepEqual([a.source, a.model, a.type], ["groq", "works", "stroke"]);
+    assert.deepEqual(asked, ["gone", "busy", "works"], "in order, each once");
+  });
+
+  it("any other failure ends the provider: the next provider is tried, not the next model", async () => {
+    const { fetchImpl, asked } = byModel({ broken: 500, spare: llmJson({}), "groq-model": llmJson({ type: "burns" }) });
+    const env = { OPENROUTER_API_KEY: "k", OPENROUTER_MODEL: "broken,spare", GROQ_API_KEY: "k", GROQ_MODEL: "groq-model", OBHOY_AI_URL: "" };
+    const a = await new Classifier(providersFromEnv(env, fetchImpl), { log: () => {} }).classify("agune pure gese", "bn");
+    assert.deepEqual([a.source, a.type], ["groq", "burns"]);
+    assert.deepEqual(asked, ["broken", "groq-model"]);
+  });
+
+  it("every model gone or busy: the provider fails and the chain moves on", async () => {
+    const { fetchImpl, asked } = byModel({ a: 429, b: 404 });
+    const env = { OPENROUTER_API_KEY: "k", OPENROUTER_MODEL: "a,b", OBHOY_AI_URL: "" };
+    const logs: string[] = [];
+    const r = await new Classifier(providersFromEnv(env, fetchImpl), { log: (l) => logs.push(l) }).classify("kichu ekta", "bn");
+    assert.equal(r.source, "none");
+    assert.deepEqual(asked, ["a", "b"]);
+    assert.ok(logs.some((l) => l.includes("openrouter failed: http_404")));
+  });
+
+  it("Groq's default list: gpt-oss-120b, then gpt-oss-20b, then qwen", async () => {
+    const { fetchImpl, asked } = byModel({ "openai/gpt-oss-120b": 429, "openai/gpt-oss-20b": 404, "qwen/qwen3.8-27b": llmJson({}) });
+    const a = await new Classifier(providersFromEnv({ GROQ_API_KEY: "k", OBHOY_AI_URL: "" }, fetchImpl), { log: () => {} }).classify("buke betha", "bn");
+    assert.equal(a.model, "qwen/qwen3.8-27b");
+    assert.deepEqual(asked, ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"]);
+  });
+
+  it("each model has its own time: a slow one hands over to the next model", async () => {
+    const { fetchImpl, asked } = byModel({ slow: "hang", quick: llmJson({ type: "dengue" }) });
+    const env = { GROQ_API_KEY: "k", GROQ_MODEL: "slow,quick", OBHOY_AI_URL: "" };
+    const logs: string[] = [];
+    const started = Date.now();
+    const a = await new Classifier(providersFromEnv(env, fetchImpl), { timeoutMs: 60, totalMs: 2_000, log: (l) => logs.push(l) }).classify("jor", "bn");
+    assert.deepEqual([a.source, a.model, a.type], ["groq", "quick", "dengue"]);
+    assert.deepEqual(asked, ["slow", "quick"]);
+    assert.ok(Date.now() - started < 1_000, "about one model's time, not the whole chain's");
+    assert.ok(!logs.some((l) => l.includes("failed")), logs.join("\n"));
+  });
+
+  it("the whole chain's deadline still holds with many models", async () => {
+    const { fetchImpl, asked } = byModel({ a: "hang", b: "hang", c: "hang" });
+    const env = { GROQ_API_KEY: "k", GROQ_MODEL: "a,b,c", OBHOY_AI_URL: "" };
+    const started = Date.now();
+    const r = await new Classifier(providersFromEnv(env, fetchImpl), { timeoutMs: 60, totalMs: 100, log: () => {} }).classify("jor", "bn");
+    assert.equal(r.source, "none");
+    assert.ok(Date.now() - started < 500);
+    assert.equal(asked[0], "a");
+    assert.ok(!asked.includes("c"), "the third model never started: time was up");
+  });
+});
+
 describe("bad JSON is a failure", () => {
   for (const [what, content] of [
     ["not JSON at all", "It sounds like a heart problem."],

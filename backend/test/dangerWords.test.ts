@@ -45,12 +45,25 @@ const SENTENCES: [string, "en" | "bn" | "banglish", string][] = [
   ["drowning", "en", "my nephew nearly drowned in the pond"],
   ["drowning", "bn", "ছেলে পানিতে ডুবে গিয়েছিল"],
   ["drowning", "banglish", "pukure panite dube gesilo"],
+  ["snakebite", "en", "a snake bite on his leg in the field"],
+  ["snakebite", "en", "she was bitten by a snake"],
+  ["snakebite", "bn", "ছেলেকে সাপে কামড়েছে"],
+  ["snakebite", "bn", "মাঠে সাপে কেটেছে"],
+  ["snakebite", "banglish", "sap kamorese"],
+  ["snakebite", "banglish", "abbu ke sape kamrise"],
+  ["overdose", "en", "my brother took a lot of sleeping pills"],
+  ["overdose", "en", "i think she overdosed"],
+  ["overdose", "bn", "ভাই ঘুমের ওষুধ খেয়েছে"],
+  ["overdose", "bn", "আমার ভাই অনেকগুলো ঘুমের ওষুধ খেয়ে ফেলেছে"],
+  ["overdose", "banglish", "ghumer oshud kheyeche"],
+  ["overdose", "banglish", "bhai onekgula ghumer oshud kheye feleche"],
 ];
 
 // Everyday complaints: these must stay quiet.
 const EVERYDAY = [
   "i have a headache", "im having a headache", "toothache since morning", "small cut on my finger", "acid reflux after dinner",
   "আমার মাথা ব্যথা করছে", "পেট ব্যথা করছে", "এসিডিটি হয়েছে", "matha betha korche", "khichuri kheye pet betha", "chest pain hocche, ghamche",
+  "we saw a snake near the pond", "উঠানে একটা সাপ দেখেছি", "ghum hocche na", "ঘুম আসছে না",
 ];
 
 describe("danger words", () => {
@@ -82,6 +95,7 @@ describe("danger words", () => {
     for (const text of [
       "he is not unconscious", "no fits so far", "did not faint, just dizzy", "অজ্ঞান হয়নি", "অজ্ঞান না, শুধু মাথা ঘুরছে",
       "oggan hoy nai", "abbu oggan na", "khichuni hocche na", "খিঁচুনি হচ্ছে না", "no heavy bleeding",
+      "not a snake bite, just a thorn", "no overdose",
     ]) {
       assert.deepEqual([text, findDangerWords(text)], [text, []]);
     }
@@ -131,6 +145,13 @@ describe("danger words make the case red", () => {
       assert.deepEqual([text, a.red, a.bleeding], [text, true, true]);
     }
     assert.equal(assessDanger("injury", {}, "no heavy bleeding").bleeding, false);
+  });
+
+  it("snakebite and an overdose are red whatever the type and answers", () => {
+    for (const text of ["sap kamorese", "সাপে কামড়েছে", "snake bite", "sleeping pills", "ghumer oshud kheyeche", "ঘুমের ওষুধ খেয়েছে", "overdose"]) {
+      const a = assessDanger("other", allNo, text);
+      assert.deepEqual([text, a.red, a.level], [text, true, "red"]);
+    }
   });
 
   it("a negated phrase is not red", () => {

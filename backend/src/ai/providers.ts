@@ -22,7 +22,10 @@ export interface ProviderAnswer {
 export interface Provider {
   /** Logged and returned as `source`. */
   name: "openrouter" | "gemini" | "groq" | "obhoy-ai";
-  ask(text: string, lang: "bn" | "en", signal: AbortSignal): Promise<ProviderAnswer>;
+  /** The models tried in order, when there is more than one to try. */
+  models?: readonly string[];
+  /** `perModelMs`: the time each model gets before the next is tried. */
+  ask(text: string, lang: "bn" | "en", signal: AbortSignal, perModelMs?: number): Promise<ProviderAnswer>;
 }
 
 export type Fetch = typeof fetch;
@@ -95,39 +98,63 @@ async function postJson(fetchImpl: Fetch, url: string, headers: Record<string, s
   }
 }
 
-/** OpenAI-style chat completions (OpenRouter and Groq). */
+/** A model that is gone (404) or busy (429): try the provider's next model straight away. */
+const NEXT_MODEL = new Set(["http_404", "http_429"]);
+
+/**
+ * OpenAI-style chat completions (OpenRouter and Groq). `models` are tried in
+ * order, each with its own time (`perModelMs`); a 404, a 429 or running out
+ * of time moves to the next one. Anything else ends this provider.
+ */
 function chatProvider(
   name: "openrouter" | "groq",
   fetchImpl: Fetch,
   url: string,
   key: string,
-  model: string,
+  models: string[],
   extra: Record<string, unknown>,
   headers: Record<string, string> = {},
 ): Provider {
   return {
     name,
-    async ask(text, lang, signal) {
-      const j = (await postJson(
-        fetchImpl,
-        url,
-        { authorization: `Bearer ${key}`, ...headers },
-        {
-          model,
-          temperature: 0,
-          // Room for models that think before they answer; the JSON itself is short.
-          max_tokens: 1000,
-          messages: [
-            { role: "system", content: SYSTEM_PROMPT },
-            { role: "user", content: userMessage(text, lang) },
-          ],
-          ...extra,
-        },
-        signal,
-      )) as { choices?: { message?: { content?: unknown } }[] };
-      return { ...parseLlmJson(j.choices?.[0]?.message?.content), model };
+    models,
+    async ask(text, lang, signal, perModelMs) {
+      let last: unknown = new ProviderError("no_model");
+      for (const model of models) {
+        const own = perModelMs ? AbortSignal.timeout(perModelMs) : undefined;
+        try {
+          return await askModel(model, text, lang, own ? AbortSignal.any([signal, own]) : signal);
+        } catch (err) {
+          if (signal.aborted) throw err; // the whole chain is over
+          if (own?.aborted) last = new ProviderError("timeout");
+          else if (err instanceof ProviderError && NEXT_MODEL.has(err.message)) last = err;
+          else throw err;
+        }
+      }
+      throw last;
     },
   };
+
+  async function askModel(model: string, text: string, lang: "bn" | "en", signal: AbortSignal) {
+    const j = (await postJson(
+      fetchImpl,
+      url,
+      { authorization: `Bearer ${key}`, ...headers },
+      {
+        model,
+        temperature: 0,
+        // Room for models that think before they answer; the JSON itself is short.
+        max_tokens: 1000,
+        messages: [
+          { role: "system", content: SYSTEM_PROMPT },
+          { role: "user", content: userMessage(text, lang) },
+        ],
+        ...extra,
+      },
+      signal,
+    )) as { choices?: { message?: { content?: unknown } }[] };
+    return { ...parseLlmJson(j.choices?.[0]?.message?.content), model };
+  }
 }
 
 function geminiProvider(fetchImpl: Fetch, key: string, model: string): Provider {
@@ -186,27 +213,36 @@ function wordAiProvider(fetchImpl: Fetch, baseUrl: string): Provider {
 
 export interface AiEnv {
   OPENROUTER_API_KEY?: string;
+  /** One model, or a comma-separated list tried in order. */
   OPENROUTER_MODEL?: string;
   GEMINI_API_KEY?: string;
   GEMINI_MODEL?: string;
   GROQ_API_KEY?: string;
+  /** One model, or a comma-separated list tried in order. */
   GROQ_MODEL?: string;
   /** The word-based AI; set it to an empty value to switch it off. */
   OBHOY_AI_URL?: string;
 }
 
 const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
-const DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile";
+// From a 15-phrase test (5 English, 5 Banglish, 5 Bangla) on Groq: gpt-oss-120b
+// got every type right and missed no emergency the danger words don't catch
+// (about 0.9 s); gpt-oss-20b next; qwen is fastest but called a snakebite
+// routine, so it comes last.
+const DEFAULT_GROQ_MODELS = "openai/gpt-oss-120b,openai/gpt-oss-20b,qwen/qwen3.8-27b";
 const DEFAULT_OBHOY_AI_URL = "https://obhoy-ai.vercel.app";
 
 const set = (v: string | undefined) => (v ?? "").trim();
+/** "a, b ,a" → ["a", "b"] */
+const modelList = (v: string) => [...new Set(v.split(",").map((m) => m.trim()).filter(Boolean))];
 
 /** The providers to try, in order, from whichever keys are set. */
 export function providersFromEnv(env: AiEnv, fetchImpl: Fetch = fetch): Provider[] {
   const list: Provider[] = [];
-  if (set(env.OPENROUTER_API_KEY) && set(env.OPENROUTER_MODEL)) {
+  const openrouterModels = modelList(set(env.OPENROUTER_MODEL));
+  if (set(env.OPENROUTER_API_KEY) && openrouterModels.length) {
     list.push(
-      chatProvider("openrouter", fetchImpl, "https://openrouter.ai/api/v1/chat/completions", set(env.OPENROUTER_API_KEY), set(env.OPENROUTER_MODEL), {}, {
+      chatProvider("openrouter", fetchImpl, "https://openrouter.ai/api/v1/chat/completions", set(env.OPENROUTER_API_KEY), openrouterModels, {}, {
         "x-title": "Obhoy",
       }),
     );
@@ -214,7 +250,7 @@ export function providersFromEnv(env: AiEnv, fetchImpl: Fetch = fetch): Provider
   if (set(env.GEMINI_API_KEY)) list.push(geminiProvider(fetchImpl, set(env.GEMINI_API_KEY), set(env.GEMINI_MODEL) || DEFAULT_GEMINI_MODEL));
   if (set(env.GROQ_API_KEY)) {
     list.push(
-      chatProvider("groq", fetchImpl, "https://api.groq.com/openai/v1/chat/completions", set(env.GROQ_API_KEY), set(env.GROQ_MODEL) || DEFAULT_GROQ_MODEL, {
+      chatProvider("groq", fetchImpl, "https://api.groq.com/openai/v1/chat/completions", set(env.GROQ_API_KEY), modelList(set(env.GROQ_MODEL) || DEFAULT_GROQ_MODELS), {
         response_format: { type: "json_object" },
       }),
     );

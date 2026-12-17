@@ -1,7 +1,7 @@
 // The danger-word safety net, on the server. A short, fixed list of words
 // that mean a life may be at risk right now (unconscious, not breathing, no
 // pulse, fits, heavy bleeding, sudden numbness, choking, drowning, acid thrown
-// or swallowed) in English, Bangla and Banglish. Word list and negation rules
+// or swallowed, snakebite, an overdose) in English, Bangla and Banglish. Word list and negation rules
 // ported from v2 (web/src/lib/danger-words.ts); the Bangla and Banglish
 // spellings still await a native speaker's and the team's doctors' check.
 //
@@ -124,6 +124,21 @@ export const DANGER_GROUPS: DangerGroup[] = [
     en: ["drown*", "pulled from water", "pulled out of the water"],
     bn: ["পানিতে ডুব", "পানিতে পড়ে ডুব"],
     banglish: ["panite dube", "pani te dube", "panite dub*", "dube gese", "dube geche"],
+  },
+  {
+    // Antivenom is needed fast: always red, even when the AI reads it as minor.
+    id: "snakebite",
+    negatable: true,
+    en: ["snake bite", "snakebite", "snake bit*", "bitten by a snake", "bit by a snake"],
+    bn: ["সাপে কামড়েছে", "সাপে কামড়", "সাপ কামড়", "সাপের কামড়", "সাপে কেটেছে", "সাপে কাট"],
+    banglish: ["sap kamorese", "sap kamor*", "sape kamor*", "sap kamr*", "sape kamr*", "shap kamor*", "shape kamor*", "shap kamr*", "shape kamr*", "saper kamor", "sape kat*", "shape kat*"],
+  },
+  {
+    id: "overdose",
+    negatable: true,
+    en: ["overdose*", "over dose", "sleeping pills", "sleeping pill", "sleeping tablets", "too many pills", "too many tablets"],
+    bn: ["ঘুমের ওষুধ খেয়েছে", "ঘুমের ওষুধ খেয়ে", "ঘুমের ঔষধ খেয়ে", "ওভারডোজ"],
+    banglish: ["ghumer oshud kheyeche", "ghumer oshud khey*", "ghumer oshudh khey*", "ghumer osud khey*", "ghumer oushod khey*", "ghumer oshud khaise", "ghumer oshud khaiche", "ghumer bori khey*"],
   },
 ];
 
