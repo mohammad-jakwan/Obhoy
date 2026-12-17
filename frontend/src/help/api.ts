@@ -77,6 +77,9 @@ export interface FamilyStatus {
   red: boolean;
   bleeding: boolean;
   bloodGroup: string | null;
+  /** Where the patient is; missing on servers older than the status map. */
+  lat?: number;
+  lng?: number;
   status: "asking" | "accepted" | "arrived" | "no_answer" | "no_hospital" | "hold_expired";
   match: "full" | "partial" | "none" | null;
   round: number;

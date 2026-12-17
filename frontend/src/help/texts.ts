@@ -13,7 +13,8 @@ type Pair = { en: string; bn: string };
 
 /** Tile names and hints (handover section 3). */
 export const TILES: Record<EmergencyType, { name: Pair; hint: Pair }> = {
-  maternal: { name: { en: "Pregnancy", bn: "প্রসব বা গর্ভ" }, hint: { en: "Bleeding, fits, labour", bn: "রক্তপাত, খিঁচুনি" } },
+  // NEW (Bangla hint)
+  maternal: { name: { en: "Pregnancy", bn: "প্রসব বা গর্ভ" }, hint: { en: "Bleeding, fits, labour stuck", bn: "রক্তপাত, খিঁচুনি, প্রসব আটকে" } },
   injury: { name: { en: "Accident", bn: "দুর্ঘটনা" }, hint: { en: "Crash, fall, deep cut", bn: "আঘাত, পড়ে যাওয়া" } },
   child: { name: { en: "Sick child", bn: "অসুস্থ শিশু" }, hint: { en: "Breathing, sleepy", bn: "শ্বাসকষ্ট, ঝিমুনি" } },
   heart: { name: { en: "Chest pain", bn: "বুকে ব্যথা" }, hint: { en: "Heart, tight chest", bn: "হার্ট, বুকে চাপ" } },
@@ -23,7 +24,7 @@ export const TILES: Record<EmergencyType, { name: Pair; hint: Pair }> = {
   // NEW
   snakebite: { name: { en: "Snakebite", bn: "সাপে কাটা" }, hint: { en: "Any snake, even harmless-looking", bn: "যেকোনো সাপ, নিরীহ মনে হলেও" } },
   // NEW
-  poisoning: { name: { en: "Poisoning", bn: "বিষক্রিয়া" }, hint: { en: "Pesticide, kerosene, pills", bn: "কীটনাশক, কেরোসিন, ওষুধ" } },
+  poisoning: { name: { en: "Poisoning", bn: "বিষক্রিয়া" }, hint: { en: "Pesticide, kerosene, too many pills", bn: "কীটনাশক, কেরোসিন, বেশি ওষুধ" } },
   other: { name: { en: "Something else", bn: "অন্য কিছু" }, hint: { en: "Tell us in your own words", bn: "নিজের ভাষায় জানান" } },
 };
 
@@ -107,15 +108,15 @@ export const TIPS: Record<EmergencyType, Pair> = {
 };
 
 export const UNIT: Record<string, Pair> = {
-  emergency: { en: "emergency", bn: "জরুরি বিভাগ" },
+  emergency: { en: "Emergency department", bn: "জরুরি বিভাগ" },
   icu: { en: "ICU", bn: "আইসিইউ" },
   hdu: { en: "HDU", bn: "এইচডিইউ" },
   ccu: { en: "CCU (heart)", bn: "সিসিইউ (হৃদ্‌রোগ)" },
   picu: { en: "PICU (children)", bn: "পিআইসিইউ (শিশু)" },
   nicu: { en: "NICU (newborns)", bn: "এনআইসিইউ (নবজাতক)" },
-  maternity: { en: "maternity", bn: "প্রসূতি ওয়ার্ড" },
-  burn: { en: "burn unit", bn: "বার্ন ইউনিট" },
-  dengue: { en: "dengue ward", bn: "ডেঙ্গু ওয়ার্ড" },
+  maternity: { en: "Maternity ward", bn: "প্রসূতি ওয়ার্ড" },
+  burn: { en: "Burn unit", bn: "বার্ন ইউনিট" },
+  dengue: { en: "Dengue ward", bn: "ডেঙ্গু ওয়ার্ড" },
 };
 
 export const SPEC: Record<string, Pair> = {
@@ -161,8 +162,9 @@ const T = {
   "help.title": { en: "What happened?", bn: "কী হয়েছে?" },
   "help.orTap": { en: "Or tap one", bn: "অথবা একটি বেছে নিন" },
   "help.describe": { en: "Tell us in your own words", bn: "নিজের ভাষায় জানান" },
-  "help.describe.placeholder": { en: "e.g. my mother has chest pain and is sweating", bn: "যেমন: মায়ের বুকে ব্যথা, খুব ঘামছেন" },
-  "help.describe.other": { en: "Tell us in a few words what happened", bn: "কয়েক কথায় জানান কী হয়েছে" },
+  // NEW (Bangla)
+  "help.describe.placeholder": { en: "Or type: my mother has chest pain...", bn: "অথবা লিখুন: মায়ের বুকে ব্যথা..." },
+  "help.describe.other": { en: "Tell us what happened", bn: "কয়েক কথায় জানান কী হয়েছে" },
   "help.need.type": { en: "First, tap what happened or tell us in your own words.", bn: "প্রথমে কী হয়েছে, সেটায় চাপুন বা নিজের ভাষায় লিখুন।" },
   "help.need.other": { en: "Tell us in a few words what happened.", bn: "কয়েক কথায় জানান কী হয়েছে।" },
 
@@ -179,6 +181,8 @@ const T = {
   "voice.inApp": { en: "Voice doesn't work inside this app's browser. Open this page in Chrome, or type instead.", bn: "এই অ্যাপের ভেতরের ব্রাউজারে কণ্ঠস্বর কাজ করে না। পেজটি Chrome-এ খুলুন, অথবা লিখে দিন।" },
   "voice.note": { en: "Voice uses your browser's speech recognition (in Chrome it sends the audio to Google).", bn: "কণ্ঠস্বর চেনার কাজটি করে আপনার ব্রাউজার (Chrome-এ শব্দ Google-এর কাছে যায়)।" },
 
+  // NEW
+  "check.heading": { en: "Is this right?", bn: "এটা কি ঠিক?" },
   "check.title": { en: "What we think", bn: "আমাদের ধারণা" },
   "check.loading": { en: "One moment…", bn: "এক মুহূর্ত…" },
   // NEW, not native-checked yet: AI pending / not available / rate-limited
@@ -238,6 +242,8 @@ const T = {
 
   "status.title": { en: "Your request", bn: "আপনার অনুরোধ" },
   "status.asking": { en: "Asking hospitals", bn: "হাসপাতালকে জিজ্ঞেস করা হচ্ছে" },
+  // NEW
+  "status.mapLegend": { en: "Wine pin: the patient · White circle: {hospital}", bn: "মেরুন পিন: রোগী · সাদা বৃত্ত: {hospital}" },
   "status.round": { en: "Round {round} of {max}", bn: "রাউন্ড {round}/{max}" },
   "status.answerWithin": { en: "Time left for them to answer", bn: "উত্তর দেওয়ার জন্য বাকি সময়" },
   "status.forwarded": { en: "{hospital} can't take the patient ({reason}). Asking the next hospitals.", bn: "{hospital} রোগী নিতে পারবে না ({reason})। পরের হাসপাতালগুলোকে জিজ্ঞেস করা হচ্ছে।" },

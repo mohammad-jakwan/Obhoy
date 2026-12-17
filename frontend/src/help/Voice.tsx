@@ -116,7 +116,7 @@ export function Voice({ lang, onText }: { lang: Lang; onText: (text: string) => 
         onClick={listening ? stop : start}
         aria-label={listening ? t(lang, "voice.stop") : t(lang, "voice.start")}
         aria-pressed={listening}
-        className={`flex h-12 w-12 items-center justify-center rounded-full ${listening ? "animate-pulse bg-wine text-white" : "border border-line bg-white text-wine"}`}
+        className={`flex h-[46px] w-[46px] items-center justify-center rounded-full ${listening ? "animate-pulse bg-wine text-white" : "border border-line bg-white text-wine"}`}
       >
         <MicIcon />
       </button>

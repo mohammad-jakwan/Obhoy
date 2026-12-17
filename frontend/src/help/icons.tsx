@@ -92,8 +92,8 @@ export const PinIcon = () => (
   </Icon>
 );
 
-export const CheckIcon = () => (
-  <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+export const CheckIcon = ({ size = 16 }: { size?: number }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="m5 12 5 5 9-10" />
   </svg>
 );

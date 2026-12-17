@@ -59,16 +59,17 @@ export function Shell({
         <p className="mt-1 text-xs text-ink-2">{t(lang, "common.step", { n: step })}</p>
       </div>
 
-      <main className="flex-1 px-4 pb-32 pt-2">{children}</main>
+      <main className="flex-1 px-4 pb-2 pt-1">{children}</main>
 
-      <p className="px-4 pb-28 text-center text-xs text-ink-2">{t(lang, "common.demo")}</p>
+      {/* The bottom padding is the fixed bar's height, so nothing hides under it. */}
+      <p className="px-4 pb-[86px] text-center text-[11px] leading-tight text-ink-2">{t(lang, "common.demo")}</p>
 
       <nav className="bottom-bar fixed inset-x-0 bottom-0 z-[1000]">
         <div className="mx-auto flex max-w-[480px] items-center gap-3 px-4 py-3">
           <a
             href="tel:999"
             aria-label={t(lang, "common.call999")}
-            className="flex h-14 shrink-0 items-center gap-1.5 rounded-full bg-danger px-4 text-lg font-bold text-white shadow-[0_4px_14px_rgb(185_15_11/0.35)]"
+            className="flex h-14 shrink-0 items-center gap-1.5 rounded-full bg-danger px-4 text-lg font-bold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_4px_0_#7a0b08,0_9px_18px_rgb(185_15_11/0.35)] active:translate-y-[2px] active:shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_2px_0_#7a0b08,0_5px_12px_rgb(185_15_11/0.35)]"
           >
             <PhoneIcon />
             <span>{lang === "bn" ? "৯৯৯" : "999"}</span>

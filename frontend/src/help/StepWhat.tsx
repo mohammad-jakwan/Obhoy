@@ -35,10 +35,10 @@ export function StepWhat({
   }
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-2">
       <div>
         <p className="text-sm text-ink-2">{t(lang, "app.tagline")}</p>
-        <h1 className="text-[28px] font-bold leading-tight">{t(lang, "help.title")}</h1>
+        <h1 className="text-[33px] font-bold leading-tight">{t(lang, "help.title")}</h1>
       </div>
 
       <div className="flex items-start gap-2">
@@ -48,10 +48,11 @@ export function StepWhat({
             ref={box}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            rows={2}
+            rows={1}
             maxLength={1000}
             placeholder={type === "other" ? t(lang, "help.describe.other") : t(lang, "help.describe.placeholder")}
-            className={`w-full resize-none rounded-2xl border bg-white/85 px-3 py-2.5 text-base outline-none placeholder:text-hint focus:border-wine ${
+            // A one-line pill, 46px tall, that grows to about three lines as the family types.
+            className={`block max-h-[96px] min-h-[46px] w-full resize-none rounded-[23px] border bg-white/85 px-4 py-[10px] text-base leading-6 outline-none [field-sizing:content] placeholder:text-hint focus:border-wine ${
               type === "other" && !text.trim() ? "border-2 border-wine" : "border-line"
             }`}
           />
@@ -61,7 +62,7 @@ export function StepWhat({
 
       <p className="text-sm font-semibold text-ink">{t(lang, "help.orTap")}</p>
 
-      <div className="glass grid grid-cols-3 gap-2 p-2">
+      <div className="glass grid grid-cols-3 gap-1.5 p-2">
         {EMERGENCY_TYPES.map((k) => {
           const selected = type === k;
           return (
@@ -70,17 +71,17 @@ export function StepWhat({
               type="button"
               aria-pressed={selected}
               onClick={() => choose(k)}
-              className={`tile relative flex items-start p-2 text-left ${k === "other" ? "col-span-3 min-h-14 flex-row items-center gap-3" : "min-h-[88px] flex-col gap-0.5"} ${
+              className={`tile relative flex items-start p-3.5 text-left ${k === "other" ? "col-span-3 flex-row items-center gap-3 py-2.5" : "min-h-[88px] flex-col gap-0.5"} ${
                 selected ? "tile-selected" : ""
               }`}
             >
               <span className={selected ? "text-wine" : "text-ink-2"}>{TYPE_ICON[k]}</span>
               <span className="flex flex-col">
                 <span className={`text-[15px] font-semibold leading-tight ${selected ? "text-wine" : "text-ink"}`}>{pick(lang, TILES[k].name)}</span>
-                <span className="line-clamp-2 text-[11.5px] leading-snug text-ink-2">{pick(lang, TILES[k].hint)}</span>
+                <span className="line-clamp-3 text-[11.5px] leading-snug text-ink-2">{pick(lang, TILES[k].hint)}</span>
               </span>
               {selected ? (
-                <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-wine text-white">
+                <span className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-wine text-white">
                   <CheckIcon />
                 </span>
               ) : null}

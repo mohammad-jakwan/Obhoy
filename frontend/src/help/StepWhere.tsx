@@ -42,7 +42,7 @@ export function StepWhere({
 
   return (
     <div className="flex flex-col gap-3">
-      <h1 className="text-[28px] font-bold leading-tight">{t(lang, "where.title")}</h1>
+      <h1 className="text-[33px] font-bold leading-tight">{t(lang, "where.title")}</h1>
 
       <section className="glass flex flex-col gap-2 p-3">
         <label htmlFor="phone" className="px-1 font-semibold">

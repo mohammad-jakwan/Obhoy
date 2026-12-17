@@ -53,6 +53,7 @@ export function StepCheck({
 
   return (
     <div className="flex flex-col gap-3">
+      <h1 className="text-[33px] font-bold leading-tight">{t(lang, "check.heading")}</h1>
       <section className="glass flex flex-col gap-2 p-4" aria-live="polite">
         <p className="text-sm text-ink-2">{t(lang, "check.title")}</p>
         <div className="flex items-center gap-3">

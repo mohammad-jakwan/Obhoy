@@ -6,6 +6,7 @@ import { io } from "socket.io-client";
 import { ApiError, SOCKET_URL, getStatus, type BloodInfo, type FamilyStatus, type HospitalBrief, type Missing } from "./api";
 import { PhoneIcon } from "./icons";
 import { Note } from "./Shell";
+import { StatusMap } from "./StatusMap";
 import { EQUIP, SPEC, TIPS, TYPE_NAME, UNIT, bnDigits, missingBloodLabel, pick, t, type Lang, type TextKey } from "./texts";
 
 const POLL_MS = 15_000;
@@ -203,7 +204,7 @@ export function StatusView({ lang, code, onClosed }: { lang: Lang; code: string;
   return (
     <div className="flex flex-col gap-3" aria-live="polite">
       <div className="flex items-center gap-2">
-        <h1 className="flex-1 text-[28px] font-bold leading-tight">{t(lang, "status.title")}</h1>
+        <h1 className="flex-1 text-[33px] font-bold leading-tight">{t(lang, "status.title")}</h1>
         <span className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${online ? "bg-white/80 text-ink-2" : "bg-amber-soft text-amber"}`}>
           <span className={`h-2 w-2 rounded-full ${online ? "bg-wine" : "bg-amber"}`} />
           {online ? t(lang, "status.live") : t(lang, "common.reconnecting")}
@@ -255,6 +256,13 @@ export function StatusView({ lang, code, onClosed }: { lang: Lang; code: string;
             </p>
           ) : null}
           {s.accepted.unit && UNIT[s.accepted.unit] ? <p className="text-sm text-ink-2">{pick(lang, UNIT[s.accepted.unit])}</p> : null}
+          <StatusMap
+            patient={typeof s.lat === "number" && typeof s.lng === "number" ? { lat: s.lat, lng: s.lng } : null}
+            hospital={s.accepted.hospital}
+            credit={t(lang, "common.mapCredit")}
+            label={t(lang, "status.mapLegend", { hospital: hName(s.accepted.hospital) })}
+          />
+          <p className="text-xs text-ink-2">{t(lang, "status.mapLegend", { hospital: hName(s.accepted.hospital) })}</p>
           <HospitalCard lang={lang} h={s.accepted.hospital} km={acceptedAsk?.km} tMin={acceptedAsk?.tMin} blood={s.accepted.blood} now={serverNow} />
         </section>
       ) : null}
@@ -277,7 +285,10 @@ export function StatusView({ lang, code, onClosed }: { lang: Lang; code: string;
           <h2 className="px-1 font-semibold">{t(lang, "status.hospitals")}</h2>
           {rounds.map(([round, qs]) => (
             <div key={round} className="flex flex-col gap-2">
-              <p className="px-1 text-xs text-ink-2">{t(lang, "status.round", { round, max: s.maxRounds })}</p>
+              {/* While asking, the card above already names the current round. */}
+              {s.status === "asking" && round === s.round ? null : (
+                <p className="px-1 text-xs text-ink-2">{t(lang, "status.round", { round, max: s.maxRounds })}</p>
+              )}
               {qs.map((q) => (
                 <HospitalCard key={q.hospital.id} lang={lang} h={q.hospital} km={q.km} tMin={q.tMin} blood={q.status === "waiting" ? q.blood : null} now={serverNow}>
                   <p className={`text-sm font-semibold ${q.status === "accepted" ? "text-wine" : "text-ink-2"}`}>

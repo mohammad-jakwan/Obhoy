@@ -261,6 +261,9 @@ export class CaseService {
       red: c.red,
       bleeding: c.bleeding,
       bloodGroup: c.bloodGroup ? BLOOD_LABEL[c.bloodGroup] : null,
+      // Where the patient is, for the family's own map (the code is their key).
+      lat: c.lat,
+      lng: c.lng,
       status: c.status,
       match: c.match,
       round: c.round,

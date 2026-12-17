@@ -36,6 +36,9 @@ describe("family case status needs the right code", () => {
     assert.equal(res.body.status, "asking");
     assert.equal(res.body.phone, undefined);
     assert.ok(!JSON.stringify(res.body).includes(sampleCase.phone));
+    // The patient's own position, for the family's map.
+    assert.equal(res.body.lat, sampleCase.lat);
+    assert.equal(res.body.lng, sampleCase.lng);
   });
 
   it("refuses a wrong or made-up code", async () => {
