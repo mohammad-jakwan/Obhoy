@@ -281,6 +281,11 @@ const T = {
   "status.newRequest": { en: "Report another emergency", bn: "নতুন জরুরি অবস্থা জানান" },
   "status.notFound": { en: "We couldn't find this request.", bn: "এই অনুরোধটি খুঁজে পাওয়া যায়নি।" },
   "status.live": { en: "Live", bn: "লাইভ" },
+  // NEW
+  "status.bloodAsk": {
+    en: "{hospital} asks for {n} bags of {group} blood. Ask relatives or friends with this group to come and donate.",
+    bn: "{hospital} {group} গ্রুপের {n} ব্যাগ রক্ত চেয়েছে। এই গ্রুপের আত্মীয় বা বন্ধুদের এসে রক্ত দিতে বলুন।",
+  },
   "status.demoTimers": { en: "Demo mode: hospitals get 20 seconds instead of 3 minutes.", bn: "ডেমো মোড: হাসপাতাল ৩ মিনিটের বদলে ২০ সেকেন্ড পাচ্ছে।" },
   "missing.specialist": { en: "no {item} on duty", bn: "{item} ডিউটিতে নেই" },
   "missing.equipment": { en: "{item} not working", bn: "{item} কাজ করছে না" },

@@ -193,6 +193,10 @@ export function StatusView({ lang, code, onClosed }: { lang: Lang; code: string;
   const lastForward = s.status === "asking" ? [...s.asked].reverse().find((q) => q.status === "redirected" && q.round === s.round - 1) : undefined;
   const acceptedAsk = s.accepted ? s.asked.find((q) => q.hospital.id === s.accepted!.hospital.id) : undefined;
   const hName = (h: { nameBn: string; nameEn: string }) => (lang === "bn" ? h.nameBn : h.nameEn);
+  // The accepted hospital asking the family for blood donors (newest ask).
+  const bloodAsk = s.accepted
+    ? [...s.timeline].reverse().find((e) => e.kind === "blood_requested" && e.data.hospitalId === s.accepted!.hospital.id)
+    : undefined;
   // A partial match: no hospital nearby has everything, so 999 comes first while we still ask.
   const partial = s.match === "partial" && s.status === "asking";
 
@@ -253,6 +257,12 @@ export function StatusView({ lang, code, onClosed }: { lang: Lang; code: string;
           {s.accepted.unit && UNIT[s.accepted.unit] ? <p className="text-sm text-ink-2">{pick(lang, UNIT[s.accepted.unit])}</p> : null}
           <HospitalCard lang={lang} h={s.accepted.hospital} km={acceptedAsk?.km} tMin={acceptedAsk?.tMin} blood={s.accepted.blood} now={serverNow} />
         </section>
+      ) : null}
+
+      {bloodAsk && s.accepted ? (
+        <Note tone="amber">
+          {t(lang, "status.bloodAsk", { hospital: hName(s.accepted.hospital), n: Number(bloodAsk.data.bags), group: String(bloodAsk.data.group) })}
+        </Note>
       ) : null}
 
       {s.status === "arrived" && s.accepted ? (
