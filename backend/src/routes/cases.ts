@@ -55,8 +55,8 @@ export function caseRoutes(service: CaseService, limiter = new CaseLimiter()): R
   r.post("/", async (req, res) => {
     const b = CreateCase.parse(req.body);
     const ip = req.ip ?? "unknown";
-    // Never refuse a red case: the level comes from the danger answers alone.
-    if (!assessDanger(b.type, b.danger).red) {
+    // Never refuse a red case: a danger answer is yes, or the family's words hold a danger word.
+    if (!assessDanger(b.type, b.danger, b.freeText).red) {
       const hit = limiter.check(b.phone, ip);
       if (hit) {
         res.setHeader("Retry-After", Math.ceil(hit.retryAfterMs / 1000));

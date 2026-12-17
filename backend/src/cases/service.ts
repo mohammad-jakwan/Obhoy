@@ -99,7 +99,7 @@ export class CaseService {
   /** Save the case, plan who to ask, and ask round 1. */
   async create(input: NewCase): Promise<{ code: string; level: string; status: string }> {
     const now = this.now();
-    const danger = assessDanger(input.type, input.danger);
+    const danger = assessDanger(input.type, input.danger, input.freeText);
     const bloodGroup = danger.bleeding ? (input.bloodGroup ?? "unknown") : null;
 
     let districtId: string | null = null;
@@ -148,7 +148,7 @@ export class CaseService {
           closedReason: plan.match === "none" ? "no_hospital_40km" : null,
         },
       });
-      await this.event(tx, c.id, "created", { level: danger.level, match: plan.match }, now);
+      await this.event(tx, c.id, "created", { level: danger.level, match: plan.match, dangerWords: danger.dangerWords.map((w) => w.group) }, now);
       if (plan.match === "none") {
         await this.event(tx, c.id, "no_hospital", {}, now);
         return { id: c.id, code: c.code, touched: [] as string[] };

@@ -91,6 +91,16 @@ describe("case limits", () => {
     assert.equal((await send(a, { ...calm, phone })).status, 201);
   });
 
+  it("never refuses a case whose own words hold a danger word", async () => {
+    const a = createApp({ prisma, caseLimiter: new CaseLimiter() });
+    const phone = "01009990006";
+    for (let i = 0; i < 3; i++) await send(a, { ...calm, phone });
+    assert.equal((await send(a, { ...calm, phone, freeText: "abbu oggan hoy nai" })).status, 429, "a negated word is not red");
+    const red = await send(a, { ...calm, phone, freeText: "abbu oggan" });
+    assert.equal(red.status, 201);
+    assert.equal(red.body.level, "red");
+  });
+
   it("never refuses a red case", async () => {
     const a = createApp({ prisma, caseLimiter: new CaseLimiter() });
     for (let i = 0; i < 3; i++) await send(a, calm);

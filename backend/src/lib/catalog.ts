@@ -2,6 +2,7 @@
 // hospital needs to treat it, and the round and timer rules.
 // Ported from v2 (web/src/lib/catalog.ts) plus snakebite and poisoning.
 import type { BloodAnswer, BloodGroup, EmergencyType, EquipmentKind, Specialty, Unit } from "../generated/prisma/client.js";
+import { findDangerWords, type DangerHit } from "./dangerWords.js";
 
 export const EMERGENCY_TYPES = [
   "maternal", "injury", "child", "heart", "stroke", "burns", "dengue", "snakebite", "poisoning", "other",
@@ -76,20 +77,24 @@ export interface DangerAssessment {
   yes: string[];
   /** Danger questions the family did not answer. */
   unanswered: string[];
+  /** Danger words found in the family's own text (the safety net). */
+  dangerWords: DangerHit[];
 }
 
 /**
- * red   = any danger answer is yes (the handover's rule; shows call 999).
+ * red   = any danger answer is yes (the handover's rule; shows call 999), or the
+ *         family's own text holds a danger word (src/lib/dangerWords.ts).
  * amber = no yes, but a question was left unanswered or the type is time-critical.
  * green = every question answered no, and the type is not time-critical.
  * DRAFT, needs doctor review: the amber/green rule above is ours, not a doctor's.
  * The AI never decides the level.
  */
-export function assessDanger(type: EmergencyType, answers: Record<string, boolean | null | undefined>): DangerAssessment {
+export function assessDanger(type: EmergencyType, answers: Record<string, boolean | null | undefined>, freeText?: string): DangerAssessment {
   const qs = DANGER_QUESTIONS[type];
   const yesQs = qs.filter((q) => answers[q.id] === true);
   const unanswered = qs.filter((q) => typeof answers[q.id] !== "boolean").map((q) => q.id);
-  const red = yesQs.length > 0;
+  const dangerWords = freeText ? findDangerWords(freeText) : [];
+  const red = yesQs.length > 0 || dangerWords.length > 0;
   const level: Level = red ? "red" : unanswered.length > 0 || TIME_CRITICAL.has(type) ? "amber" : "green";
   return {
     level,
@@ -99,6 +104,7 @@ export function assessDanger(type: EmergencyType, answers: Record<string, boolea
     needsAtropine: yesQs.some((q) => q.atropine),
     yes: yesQs.map((q) => q.id),
     unanswered,
+    dangerWords,
   };
 }
 
