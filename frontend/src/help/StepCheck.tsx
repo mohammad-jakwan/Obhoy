@@ -10,6 +10,7 @@ import { DANGER, TYPE_NAME, pick, t, type Lang, type TextKey } from "./texts";
 /** Same order as the Triage desk: A+ B+ O+ AB+ / A- B- O- AB-. */
 const BLOOD_CHIPS = ["A+", "B+", "O+", "AB+", "A-", "B-", "O-", "AB-"];
 const TIME_CRITICAL = new Set(["heart", "stroke", "snakebite", "poisoning"]);
+const AI_NAME = { openrouter: "OpenRouter", gemini: "Gemini", groq: "Groq", "obhoy-ai": "Obhoy word model", none: "—" } as const;
 
 const LEVEL_STYLE: Record<Level, string> = {
   red: "bg-danger text-white",
@@ -21,7 +22,6 @@ const LEVEL_STYLE: Record<Level, string> = {
 function why(lang: Lang, a: Assessment): string {
   if (a.dangerWords.length) return t(lang, "check.why.words", { words: a.dangerWords.map((w) => w.words).join(", ") });
   if (a.yes.length) return t(lang, "check.why.yes");
-  if (a.ai?.why) return a.ai.why[lang];
   if (a.unanswered.length) return t(lang, "check.why.unanswered");
   if (TIME_CRITICAL.has(a.type)) return t(lang, "check.why.timeCritical");
   return t(lang, "check.why.green");
@@ -63,7 +63,17 @@ export function StepCheck({
         </div>
         <p className={`self-start rounded-full px-3 py-1 text-sm font-semibold ${LEVEL_STYLE[a.level]}`}>{t(lang, `level.${a.level}` as TextKey)}</p>
         <p className="text-[15px] leading-snug text-ink">{why(lang, a)}</p>
+        {a.typeSource === "ai" ? <p className="text-sm text-ink-2">{t(lang, "check.why.ai", { type: pick(lang, TYPE_NAME[a.type]) })}</p> : null}
         {a.typeSource === "default" ? <p className="text-xs text-ink-2">{t(lang, "check.why.default")}</p> : null}
+        {a.ai ? (
+          <div className="rounded-2xl border border-line bg-white/70 px-3 py-2 text-sm text-ink-2">
+            <p className="font-semibold text-ink">
+              {t(lang, "check.ai.label", { source: AI_NAME[a.ai.source], urgency: t(lang, `urgency.${a.ai.urgency}` as TextKey) })}
+            </p>
+            {a.ai.why ? <p>{a.ai.why[lang]}</p> : null}
+            <p className="text-xs">{t(lang, "check.ai.note")}</p>
+          </div>
+        ) : null}
       </section>
 
       {a.red ? <Note tone="red">{t(lang, "red.note")}</Note> : null}

@@ -101,13 +101,13 @@ function HelpFlow() {
   };
 
   // Screen 2 asks the backend: the type, its questions, the level and why.
-  // AI HOOK: POST /cases/assess is where the OpenRouter reading will come back (`a.ai`).
-  const assessKey = JSON.stringify({ type, text: text.trim(), answers });
+  // The backend reads the words with the AI (one call per text, cached) and adds it as `a.ai`.
+  const assessKey = JSON.stringify({ type, text: text.trim(), answers, lang });
   useEffect(() => {
     if (step !== 2) return;
     let current = true;
-    const input = JSON.parse(assessKey) as { type: EmergencyType | null; text: string; answers: Record<string, boolean> };
-    assess({ type: input.type ?? undefined, text: input.text || undefined, danger: input.answers }).then(
+    const input = JSON.parse(assessKey) as { type: EmergencyType | null; text: string; answers: Record<string, boolean>; lang: Lang };
+    assess({ type: input.type ?? undefined, text: input.text || undefined, lang: input.lang, danger: input.answers }).then(
       (a) => {
         if (!current) return;
         setAssessed({ key: assessKey, a });
@@ -170,6 +170,7 @@ function HelpFlow() {
         areaId: place.source === "area" ? place.areaId : nearArea?.id,
         phone: p,
         consent: true,
+        typeSource: a.typeSource,
       });
       writeStore(KEY.phone, p);
       writeStore(KEY.case, out.code);
@@ -253,7 +254,7 @@ function HelpFlow() {
             problem={problem}
           />
         ) : (
-          <p className="py-10 text-center text-ink-2">{assessFailed === assessKey ? t(lang, "common.error") : "…"}</p>
+          <p className="py-10 text-center text-ink-2">{assessFailed === assessKey ? t(lang, "common.error") : t(lang, text.trim() ? "check.reading" : "check.loading")}</p>
         )}
       </Shell>
     );

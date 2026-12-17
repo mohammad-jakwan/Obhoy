@@ -10,8 +10,15 @@ export interface Assessment {
   type: EmergencyType;
   /** "tile": the family tapped it. "default": words only, no AI yet, so "other". */
   typeSource: "tile" | "default" | "ai";
-  /** AI HOOK: filled by the OpenRouter step later ({type, urgency, why ...}); null until then. */
-  ai: null | { type?: EmergencyType; urgency?: string; why?: { en: string; bn: string } };
+  /** The AI's reading of the family's words (backend/src/ai); null when there are no words. */
+  ai: null | {
+    type: EmergencyType | null;
+    urgency: "emergency" | "urgent" | "routine" | "general" | "unsure";
+    why: { en: string; bn: string } | null;
+    source: "openrouter" | "gemini" | "groq" | "obhoy-ai" | "none";
+    model: string | null;
+    raisedBySafetyNet: boolean;
+  };
   level: Level;
   red: boolean;
   bleeding: boolean;
@@ -119,7 +126,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-export const assess = (body: { type?: EmergencyType; text?: string; danger?: Record<string, boolean> }) =>
+export const assess = (body: { type?: EmergencyType; text?: string; lang: Lang; danger?: Record<string, boolean> }) =>
   call<Assessment>("/cases/assess", { method: "POST", body: JSON.stringify(body) });
 
 export const getAreas = () => call<{ areas: Area[] }>("/places/areas").then((r) => r.areas);
@@ -135,6 +142,7 @@ export interface NewCase {
   areaId?: string;
   phone?: string;
   consent: true;
+  typeSource?: "tile" | "ai" | "default";
 }
 
 export const sendCase = (body: NewCase) =>
