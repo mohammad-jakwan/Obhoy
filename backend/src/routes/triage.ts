@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { BloodGroup, Prisma, PrismaClient } from "../generated/prisma/client.js";
 import { HttpError, param } from "../http.js";
 import { assertHospitalAccess, authOf, requireRole } from "../auth/middleware.js";
-import { BLOOD_LABEL, DONORS } from "../lib/catalog.js";
+import { BLOOD_LABEL, DONORS, stockLabel } from "../lib/catalog.js";
 import type { CaseService } from "../cases/service.js";
 
 const BLOOD_IN: Record<string, BloodGroup> = {
@@ -53,6 +53,7 @@ async function deskItem(prisma: PrismaClient, q: DeskRow) {
       bloodGroup: bloodGroup ? BLOOD_LABEL[bloodGroup] : null,
       phone: showPhone ? phone : null,
       compatibleBags,
+      compatibleLabel: compatibleBags === null ? null : stockLabel(compatibleBags),
       acceptedHere: c.acceptedHospitalId === q.hospitalId,
     },
   };
@@ -155,7 +156,7 @@ async function readStock(prisma: PrismaClient, hospitalId: string) {
   if (!h) throw new HttpError(404, "No such hospital");
   return {
     hospitalId: h.id,
-    blood: h.bloodStock.map((b) => ({ group: BLOOD_LABEL[b.bloodGroup], bags: b.bags, updatedAt: b.updatedAt })),
+    blood: h.bloodStock.map((b) => ({ group: BLOOD_LABEL[b.bloodGroup], bags: b.bags, label: stockLabel(b.bags), updatedAt: b.updatedAt })),
     antivenomVials: h.antivenom?.vials ?? 0,
     antivenomUpdatedAt: h.antivenom?.updatedAt ?? null,
   };

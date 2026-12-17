@@ -1,7 +1,7 @@
 // Scoring, the medical check, the plan and the danger levels. Pure: no database.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assessDanger } from "../src/lib/catalog.js";
+import { assessDanger, stockLabel } from "../src/lib/catalog.js";
 import { travelMinutes } from "../src/lib/geo.js";
 import { buildPlan, medicalCheck, type CaseNeeds, type HospitalSnapshot } from "../src/lib/plan.js";
 import { estimatePFree, suitability } from "../src/lib/score.js";
@@ -115,5 +115,11 @@ describe("danger level", () => {
   it("pesticide signs need a ventilator and atropine", () => {
     const a = assessDanger("poisoning", { "poisoning.pesticide": true });
     assert.equal(a.needsVentilator && a.needsAtropine, true);
+  });
+});
+
+describe("blood stock label", () => {
+  it("0 bags is None, 1 to 3 Limited, 4 or more Available", () => {
+    assert.deepEqual([0, 1, 3, 4, 20].map(stockLabel), ["None", "Limited", "Limited", "Available", "Available"]);
   });
 });

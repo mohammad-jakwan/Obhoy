@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { after, describe, it } from "node:test";
 import request from "supertest";
+import { createApp } from "../src/app.js";
+import { CaseLimiter } from "../src/cases/caseLimiter.js";
 import { newApp, prisma, sampleCase } from "./helpers.js";
 
 const app = newApp();
@@ -46,5 +48,48 @@ describe("family case status needs the right code", () => {
     const { consent: _drop, ...noConsent } = sampleCase;
     assert.equal((await request(app).post("/cases").send(noConsent)).status, 400);
     assert.equal((await request(app).post("/cases").send({ ...sampleCase, danger: { "heart.pain": true } })).status, 400);
+  });
+});
+
+describe("case limits", () => {
+  /** Same as sampleCase but nothing answered yes, so not red. */
+  const calm = { ...sampleCase, danger: { "maternal.bleeding": false, "maternal.faint": false }, phone: "01009990003" };
+  const send = async (a: ReturnType<typeof newApp>, body: object) => {
+    const res = await request(a).post("/cases").send(body);
+    if (res.status === 201) made.push(res.body.code);
+    return res;
+  };
+
+  it("takes 3 cases per phone an hour, then explains in both languages", async () => {
+    const a = createApp({ prisma, caseLimiter: new CaseLimiter() });
+    for (let i = 0; i < 3; i++) assert.equal((await send(a, calm)).status, 201);
+    const res = await send(a, calm);
+    assert.equal(res.status, 429);
+    assert.equal(res.body.limit, "phone");
+    assert.match(res.body.error, /phone number.*999/);
+    assert.match(res.body.errorBn, /৯৯৯/);
+    assert.ok(Number(res.headers["retry-after"]) > 0);
+    // Another phone on the same IP still gets through.
+    assert.equal((await send(a, { ...calm, phone: "01009990004" })).status, 201);
+  });
+
+  it("takes 10 cases per IP an hour", async () => {
+    const a = createApp({ prisma, caseLimiter: new CaseLimiter({ perIp: 2 }) });
+    const { phone: _p, ...noPhone } = calm;
+    assert.equal((await send(a, noPhone)).status, 201);
+    assert.equal((await send(a, noPhone)).status, 201);
+    const res = await send(a, noPhone);
+    assert.equal(res.status, 429);
+    assert.equal(res.body.limit, "ip");
+    assert.equal(new CaseLimiter()["limits"].perIp, 10);
+  });
+
+  it("never refuses a red case", async () => {
+    const a = createApp({ prisma, caseLimiter: new CaseLimiter() });
+    for (let i = 0; i < 3; i++) await send(a, calm);
+    assert.equal((await send(a, calm)).status, 429);
+    const red = await send(a, { ...calm, danger: { "maternal.bleeding": true } });
+    assert.equal(red.status, 201);
+    assert.equal(red.body.level, "red");
   });
 });

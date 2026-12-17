@@ -9,6 +9,7 @@ import { randomBytes } from "node:crypto";
 import type { BloodAnswer, EmergencyType, Lang, Prisma, PrismaClient, Unit } from "../generated/prisma/client.js";
 import {
   BLOOD_LABEL,
+  stockLabel,
   DEMO_ROUND_SECONDS,
   DONORS,
   HOLD_MINUTES,
@@ -244,10 +245,14 @@ export class CaseService {
     const rows = await this.prisma.bloodStock.findMany({ where: { hospitalId, bloodGroup: { in: donors } } });
     const exact = group === "unknown" ? undefined : rows.find((r) => r.bloodGroup === group);
     const last = rows.reduce<Date | null>((d, r) => (!d || r.updatedAt > d ? r.updatedAt : d), null);
+    const bags = exact?.bags ?? (group === "unknown" ? rows.reduce((n, r) => n + r.bags, 0) : 0);
+    const compatibleBags = rows.reduce((n, r) => n + r.bags, 0);
     return {
       group: BLOOD_LABEL[group],
-      bags: exact?.bags ?? (group === "unknown" ? rows.reduce((n, r) => n + r.bags, 0) : 0),
-      compatibleBags: rows.reduce((n, r) => n + r.bags, 0),
+      bags,
+      label: stockLabel(bags),
+      compatibleBags,
+      compatibleLabel: stockLabel(compatibleBags),
       updatedAt: exact?.updatedAt ?? last,
     };
   }

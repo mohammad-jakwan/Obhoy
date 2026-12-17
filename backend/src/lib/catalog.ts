@@ -80,8 +80,9 @@ export interface DangerAssessment {
 
 /**
  * red   = any danger answer is yes (the handover's rule; shows call 999).
- * amber = no yes, but a question was left unanswered or the type is time-critical.  (DRAFT)
- * green = every question answered no, and the type is not time-critical.            (DRAFT)
+ * amber = no yes, but a question was left unanswered or the type is time-critical.
+ * green = every question answered no, and the type is not time-critical.
+ * DRAFT, needs doctor review: the amber/green rule above is ours, not a doctor's.
  * The AI never decides the level.
  */
 export function assessDanger(type: EmergencyType, answers: Record<string, boolean | null | undefined>): DangerAssessment {
@@ -145,6 +146,15 @@ export const DONORS: Record<BloodAnswer, BloodGroup[]> = {
   AB_POS: ["A_POS", "A_NEG", "B_POS", "B_NEG", "AB_POS", "AB_NEG", "O_POS", "O_NEG"],
   unknown: ["O_NEG"],
 };
+
+export type StockLabel = "None" | "Limited" | "Available";
+
+/** How a bag count reads on screen: 0 = None, 1 to 3 = Limited, 4 or more = Available. */
+export function stockLabel(bags: number): StockLabel {
+  if (bags <= 0) return "None";
+  if (bags <= 3) return "Limited";
+  return "Available";
+}
 
 // ---------------------------------------------------------------- rounds and timers
 

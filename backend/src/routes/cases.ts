@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { z } from "zod";
-import { BLOOD_FROM_LABEL, DANGER_QUESTIONS, EMERGENCY_TYPES } from "../lib/catalog.js";
+import { BLOOD_FROM_LABEL, DANGER_QUESTIONS, EMERGENCY_TYPES, assessDanger } from "../lib/catalog.js";
 import type { CaseService } from "../cases/service.js";
-import { param } from "../http.js";
+import { CaseLimiter, type CaseLimitHit } from "../cases/caseLimiter.js";
+import { HttpError, param } from "../http.js";
 
 const BLOOD_LABELS = Object.keys(BLOOD_FROM_LABEL) as [string, ...string[]];
 
@@ -28,15 +29,41 @@ const CreateCase = z
     path: ["danger"],
   });
 
-export function caseRoutes(service: CaseService): Router {
+const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+const bnNumber = (n: number) => String(n).replace(/\d/g, (d) => BN_DIGITS[Number(d)]!);
+
+/** The 429 a family sees when a case limit is hit, in both languages. */
+function limitError(hit: CaseLimitHit): HttpError {
+  const minutes = Math.max(1, Math.ceil(hit.retryAfterMs / 60_000));
+  const en =
+    (hit.by === "phone" ? "Too many cases from this phone number." : "Too many cases from this network.") +
+    ` Try again in ${minutes} minute${minutes === 1 ? "" : "s"}. If someone is in danger now, call 999.`;
+  const bn =
+    (hit.by === "phone" ? "এই ফোন নম্বর থেকে অনেক বেশি অনুরোধ পাঠানো হয়েছে।" : "এই নেটওয়ার্ক থেকে অনেক বেশি অনুরোধ পাঠানো হয়েছে।") +
+    ` ${bnNumber(minutes)} মিনিট পরে আবার চেষ্টা করুন। কেউ এখনই বিপদে থাকলে ৯৯৯-এ কল করুন।`;
+  return new HttpError(429, en, { errorBn: bn, limit: hit.by, retryAfterSeconds: Math.ceil(hit.retryAfterMs / 1000) });
+}
+
+export function caseRoutes(service: CaseService, limiter = new CaseLimiter()): Router {
   const r = Router();
 
   /**
    * A family sends a case. No login: the answer holds the random case code,
    * the only way to read the case afterwards. Round 1 is asked at once.
+   * At most 3 cases per phone and 10 per IP an hour, except red cases.
    */
   r.post("/", async (req, res) => {
     const b = CreateCase.parse(req.body);
+    const ip = req.ip ?? "unknown";
+    // Never refuse a red case: the level comes from the danger answers alone.
+    if (!assessDanger(b.type, b.danger).red) {
+      const hit = limiter.check(b.phone, ip);
+      if (hit) {
+        res.setHeader("Retry-After", Math.ceil(hit.retryAfterMs / 1000));
+        throw limitError(hit);
+      }
+    }
+    limiter.record(b.phone, ip);
     const out = await service.create({ ...b, bloodGroup: b.bloodGroup ? BLOOD_FROM_LABEL[b.bloodGroup] : undefined });
     res.status(201).json(out);
   });

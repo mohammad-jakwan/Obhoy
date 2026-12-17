@@ -16,4 +16,6 @@ export const config = {
   jwtExpiresInSeconds: 12 * 60 * 60,
   /** Demo mode: 20 s rounds instead of 180 s. */
   demoMode: process.env.DEMO_MODE === "true",
+  /** Proxy hops in front of the server (0 locally), so the case limit sees real IPs. */
+  trustProxy: Number(process.env.TRUST_PROXY ?? 0),
 };

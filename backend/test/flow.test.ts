@@ -7,6 +7,7 @@ import request from "supertest";
 import { createApp } from "../src/app.js";
 import { LoginLimiter } from "../src/auth/loginLimiter.js";
 import { CaseService } from "../src/cases/service.js";
+import { CaseLimiter } from "../src/cases/caseLimiter.js";
 import type { Notifier } from "../src/notify.js";
 import { STAFF_PASSWORD, login, prisma } from "./helpers.js";
 
@@ -18,7 +19,8 @@ const notifier: Notifier = {
   toRadar: (event, payload) => void sent.push({ to: "radar", event, payload }),
 };
 const service = new CaseService(prisma, { notifier, now: () => clock });
-const app = createApp({ prisma, limiter: new LoginLimiter(), cases: service });
+// Many non-red cases from one phone here; the case limit has its own tests.
+const app = createApp({ prisma, limiter: new LoginLimiter(), cases: service, caseLimiter: new CaseLimiter({ perPhone: 1000, perIp: 1000 }) });
 
 const made: string[] = [];
 let beds: { hospitalId: string; unit: string; freeBeds: number }[] = [];

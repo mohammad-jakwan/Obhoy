@@ -10,12 +10,15 @@ import { caseRoutes } from "./routes/cases.js";
 import { triageRoutes } from "./routes/triage.js";
 import { radarRoutes } from "./routes/radar.js";
 import { CaseService } from "./cases/service.js";
+import { CaseLimiter } from "./cases/caseLimiter.js";
 
 export interface AppDeps {
   prisma: PrismaClient;
   limiter?: LoginLimiter;
   /** The case flow; pass one with a socket notifier (server) or a test clock (tests). */
   cases?: CaseService;
+  /** Limits on sending cases (3 per phone, 10 per IP an hour unless given). */
+  caseLimiter?: CaseLimiter;
 }
 
 /**
@@ -29,8 +32,15 @@ export interface AppDeps {
  *     POST /triage/requests/:id/accept|redirect|arrived|read   staff of that hospital
  *   /radar/...                             ADMIN
  */
-export function createApp({ prisma, limiter = new LoginLimiter(), cases = new CaseService(prisma, { demoMode: config.demoMode }) }: AppDeps) {
+export function createApp({
+  prisma,
+  limiter = new LoginLimiter(),
+  cases = new CaseService(prisma, { demoMode: config.demoMode }),
+  caseLimiter = new CaseLimiter(),
+}: AppDeps) {
   const app = express();
+  // Behind a proxy (Render, Railway ...) req.ip must be the caller, not the proxy.
+  if (config.trustProxy) app.set("trust proxy", config.trustProxy);
   app.use(cors({ origin: config.frontendOrigin }));
   app.use(express.json({ limit: "50kb" }));
 
@@ -39,7 +49,7 @@ export function createApp({ prisma, limiter = new LoginLimiter(), cases = new Ca
   });
 
   app.use("/auth", authRoutes(prisma, limiter));
-  app.use("/cases", caseRoutes(cases));
+  app.use("/cases", caseRoutes(cases, caseLimiter));
   app.use("/triage", requireAuth(prisma), requireRole("HOSPITAL_STAFF", "ADMIN"), triageRoutes(prisma, cases));
   app.use("/radar", requireAuth(prisma), requireRole("ADMIN"), radarRoutes(prisma));
 
