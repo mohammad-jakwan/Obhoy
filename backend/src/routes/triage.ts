@@ -19,6 +19,10 @@ const StockBody = z.object({
 });
 const AcceptBody = z.object({ doctorName: z.string().trim().min(2).max(80) });
 const RedirectBody = z.object({ reason: z.string().trim().min(2).max(200) });
+const BloodBody = z.object({
+  bags: z.number().int().min(1).max(10),
+  group: z.enum(Object.keys(BLOOD_IN) as [string, ...string[]]).optional(),
+});
 
 // What a desk sees of the case. Never the case code: that is the family's key.
 const CASE_FOR_DESK = {
@@ -46,8 +50,17 @@ async function deskItem(prisma: PrismaClient, q: DeskRow) {
     });
     compatibleBags = agg._sum.bags ?? 0;
   }
+  // Blood this hospital has asked the family for (newest first).
+  const asks = q.status === "accepted"
+    ? await prisma.caseEvent.findMany({ where: { caseId: c.id, kind: "blood_requested" }, orderBy: { at: "desc" }, select: { at: true, data: true } })
+    : [];
+  const bloodRequests = asks
+    .map((e) => ({ at: e.at, ...(e.data as { hospitalId?: string; group?: string; bags?: number }) }))
+    .filter((e) => e.hospitalId === q.hospitalId)
+    .map(({ at, group, bags }) => ({ at, group: group ?? null, bags: bags ?? 0 }));
   return {
     ...q,
+    bloodRequests,
     case: {
       ...c,
       bloodGroup: bloodGroup ? BLOOD_LABEL[bloodGroup] : null,
@@ -66,6 +79,16 @@ async function deskItem(prisma: PrismaClient, q: DeskRow) {
 export function triageRoutes(prisma: PrismaClient, service: CaseService): Router {
   const r = Router();
 
+  /** Who is signed in, and the hospital whose desk this is (null for ADMIN). */
+  r.get("/me", async (_req, res) => {
+    const user = authOf(res);
+    const u = await prisma.user.findUniqueOrThrow({
+      where: { id: user.userId },
+      select: { displayName: true, role: true, hospital: { select: { id: true, nameBn: true, nameEn: true, kind: true } } },
+    });
+    res.json({ displayName: u.displayName, role: u.role, hospital: u.hospital });
+  });
+
   /** Staff: their hospital's requests. Admin: everyone's, optionally one hospital. */
   r.get("/requests", async (req, res) => {
     const user = authOf(res);
@@ -78,6 +101,8 @@ export function triageRoutes(prisma: PrismaClient, service: CaseService): Router
       include: { case: { select: CASE_FOR_DESK } },
     });
     res.json({
+      // The desk's countdowns run on the server's clock, not the browser's.
+      serverTime: new Date(),
       requests: await Promise.all(rows.map((q) => deskItem(prisma, q))),
       unread: hospitalId ? await service.unreadCount(hospitalId) : null,
     });
@@ -113,6 +138,12 @@ export function triageRoutes(prisma: PrismaClient, service: CaseService): Router
   /** The patient is here: closes the case. */
   r.post("/requests/:id/arrived", requireRole("HOSPITAL_STAFF"), async (req, res) => {
     res.json(await service.arrived(authOf(res), parseUuid(param(req.params.id))));
+  });
+
+  /** Ask the family for blood donors: only the hospital that took the patient. */
+  r.post("/requests/:id/blood", requireRole("HOSPITAL_STAFF"), async (req, res) => {
+    const { bags, group } = BloodBody.parse(req.body);
+    res.json(await service.requestBlood(authOf(res), parseUuid(param(req.params.id)), { bags, group: group ? BLOOD_IN[group] : undefined }));
   });
 
   r.get("/hospitals/:hospitalId/stock", async (req, res) => {

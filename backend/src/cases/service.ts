@@ -6,7 +6,7 @@
 // After the transaction, the change is pushed to the family's room and to
 // every hospital it touched.
 import { randomBytes } from "node:crypto";
-import type { BloodAnswer, EmergencyType, Lang, Prisma, PrismaClient, Unit } from "../generated/prisma/client.js";
+import type { BloodAnswer, BloodGroup, EmergencyType, Lang, Prisma, PrismaClient, Unit } from "../generated/prisma/client.js";
 import {
   BLOOD_LABEL,
   stockLabel,
@@ -386,6 +386,30 @@ export class CaseService {
     });
     await this.publish(out.caseId, out.touched);
     return { status: "arrived" as const };
+  }
+
+  /**
+   * The hospital that took the patient asks the family for blood donors
+   * (e.g. "2 bags of O+"). Allowed while the patient is expected or after
+   * arrival; it is logged on the case and shown on the family's status screen.
+   * The group is the family's answer unless the desk names one (after a test).
+   */
+  async requestBlood(user: AuthUser, requestId: string, input: { bags: number; group?: BloodGroup }) {
+    const now = this.now();
+    const out = await this.inTx(async (tx) => {
+      const { q, c } = await this.lockRequest(tx, user, requestId);
+      if (q.status !== "accepted" || c.acceptedHospitalId !== q.hospitalId || !["accepted", "hold_expired", "arrived"].includes(c.status)) {
+        throw new HttpError(409, "Only the hospital that took the patient can ask for blood", { reason: "not_accepted" });
+      }
+      const known = c.bloodGroup && c.bloodGroup !== "unknown" ? c.bloodGroup : null;
+      const group = input.group ?? known;
+      if (!group) throw new HttpError(400, "Choose the blood group: the family didn't know it", { reason: "group_needed" });
+      const data = { hospitalId: q.hospitalId, group: BLOOD_LABEL[group], bags: input.bags };
+      await this.event(tx, c.id, "blood_requested", data, now);
+      return { caseId: c.id, touched: [q.hospitalId], data };
+    });
+    await this.publish(out.caseId, out.touched);
+    return { status: "blood_requested" as const, ...out.data, at: now };
   }
 
   /** The desk opened the request: it stops counting on the bell. */

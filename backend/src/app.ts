@@ -34,7 +34,8 @@ export interface AppDeps {
  *   GET  /cases/:code                      family, the code is the key
  *   GET  /places/areas                     family: areas to pick by hand
  *   /triage/...                            HOSPITAL_STAFF (own hospital) or ADMIN (read)
- *     POST /triage/requests/:id/accept|redirect|arrived|read   staff of that hospital
+ *     GET  /triage/me                     who is signed in, and their hospital
+ *     POST /triage/requests/:id/accept|redirect|arrived|read|blood   staff of that hospital
  *   /radar/...                             ADMIN
  */
 export function createApp({
