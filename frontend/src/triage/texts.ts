@@ -22,6 +22,7 @@ const T = {
   "signin.password": { en: "Password", bn: "পাসওয়ার্ড" },
   "signin.go": { en: "Sign in", bn: "সাইন ইন" },
   "signin.wrong": { en: "Wrong email or password.", bn: "ইমেইল বা পাসওয়ার্ড ভুল।" },
+  "signin.tooMany": { en: "Too many wrong passwords. Try again in {n} min.", bn: "অনেকবার ভুল পাসওয়ার্ড। {n} মিনিট পরে আবার চেষ্টা করুন।" },
   "signin.offline": { en: "Can't reach Obhoy. Check the internet and try again.", bn: "Obhoy-এর সাথে যোগাযোগ হচ্ছে না। ইন্টারনেট দেখে আবার চেষ্টা করুন।" },
   "signin.note": { en: "Each hospital has one desk sign-in. You see only your own hospital's patients.", bn: "প্রতিটি হাসপাতালের একটি ডেস্ক সাইন-ইন। আপনি শুধু নিজের হাসপাতালের রোগী দেখবেন।" },
   "signin.admin": { en: "This is an Obhoy Radar account. Sign in with a hospital desk account here.", bn: "এটি Obhoy Radar-এর অ্যাকাউন্ট। এখানে হাসপাতালের ডেস্ক অ্যাকাউন্ট দিয়ে সাইন ইন করুন।" },

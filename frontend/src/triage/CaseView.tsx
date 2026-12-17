@@ -124,6 +124,9 @@ export function CaseDetail({ lang, r, now, actions }: { lang: Lang; r: DeskReque
   const area = c.area ? (lang === "bn" ? c.area.nameBn : c.area.nameEn) : null;
   const dangerEntries = Object.entries(c.danger);
   const why = c.ai?.why ? pick(lang, c.ai.why) : null;
+  // The case's accepted unit is this hospital's only if this hospital took the patient.
+  const unitKey = (c.acceptedHere ? c.acceptedUnit : null) ?? r.unit;
+  const unit = unitKey ? UNIT[unitKey] : undefined;
 
   return (
     <article className="flex flex-col gap-3" aria-live="polite">
@@ -217,10 +220,10 @@ export function CaseDetail({ lang, r, now, actions }: { lang: Lang; r: DeskReque
           ) : null}
         </div>
 
-        {r.unit && UNIT[r.unit] ? (
+        {unit ? (
           <div>
             <h3 className="text-sm font-semibold text-ink-2">{tt(lang, "case.unit")}</h3>
-            <p className="text-[15px]">{pick(lang, UNIT[c.acceptedUnit ?? r.unit] ?? UNIT[r.unit]!)}</p>
+            <p className="text-[15px]">{pick(lang, unit)}</p>
           </div>
         ) : null}
 

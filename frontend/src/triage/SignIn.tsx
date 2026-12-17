@@ -24,7 +24,10 @@ export function SignIn({ lang, onSignedIn, note }: { lang: Lang; onSignedIn: (s:
       }
       onSignedIn(s);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 429) setError(err.message);
+      if (err instanceof ApiError && err.status === 429) {
+        const seconds = Number(err.body.retryAfterSeconds);
+        setError(tt(lang, "signin.tooMany", { n: Number.isFinite(seconds) ? Math.max(1, Math.ceil(seconds / 60)) : 15 }));
+      }
       else if (err instanceof ApiError) setError(tt(lang, "signin.wrong"));
       else setError(tt(lang, "signin.offline"));
     } finally {
