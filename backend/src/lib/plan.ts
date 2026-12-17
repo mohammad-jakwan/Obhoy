@@ -50,12 +50,31 @@ export interface CheckResult {
  * Bleeding also needs a working blood bank with a compatible bag; snakebite
  * needs antivenom; neurotoxic or pesticide signs add a ventilator (and atropine).
  */
+/**
+ * What a case needs from a hospital: the type's specialists, equipment and
+ * units, plus a ventilator or atropine for neurotoxic or pesticide signs, a
+ * blood bank when bleeding, and antivenom for snakebite. The medical check and
+ * the Triage desk's "Needs" line both read this.
+ */
+export function caseNeeds(needs: CaseNeeds) {
+  const req = REQUIREMENTS[needs.type];
+  const equipment: EquipmentKind[] = [...req.equipment];
+  if (needs.needsVentilator) equipment.push("ventilator");
+  if (needs.needsAtropine) equipment.push("atropine");
+  return {
+    specialists: [...req.specialists],
+    equipment,
+    units: [...req.units],
+    antivenom: Boolean(req.antivenom),
+    /** The blood group to give ("unknown" counts as O-), when bleeding. */
+    blood: needs.bleeding ? BLOOD_LABEL[needs.bloodGroup ?? "unknown"] : null,
+  };
+}
+
 export function medicalCheck(h: HospitalSnapshot, needs: CaseNeeds): CheckResult {
   const req = REQUIREMENTS[needs.type];
   const missing: Missing[] = [];
-  const equipment = [...req.equipment];
-  if (needs.needsVentilator) equipment.push("ventilator");
-  if (needs.needsAtropine) equipment.push("atropine");
+  const { equipment } = caseNeeds(needs);
 
   for (const s of req.specialists) {
     if (!h.specialists.some((x) => x.specialty === s && x.onDuty)) missing.push({ kind: "specialist", item: s });

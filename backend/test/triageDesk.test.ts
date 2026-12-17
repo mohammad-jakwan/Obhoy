@@ -64,6 +64,9 @@ describe("GET /triage/me", () => {
     assert.equal(res.body.role, "HOSPITAL_STAFF");
     assert.equal(res.body.hospital.id, "merul");
     assert.ok(res.body.hospital.nameEn && res.body.hospital.nameBn);
+    // The desk's map puts the hospital on it.
+    assert.equal(typeof res.body.hospital.lat, "number");
+    assert.equal(typeof res.body.hospital.lng, "number");
   });
 
   it("needs a sign-in, and gives admin no hospital", async () => {
@@ -144,5 +147,44 @@ describe("GET /triage/requests times", () => {
       assert.ok(Number.isFinite(Date.parse(r.sentAt)), `sentAt: ${r.sentAt}`);
       assert.ok(Number.isFinite(Date.parse(r.deadline)), `deadline: ${r.deadline}`);
     }
+  });
+});
+
+describe("GET /triage/desk", () => {
+  it("gives the desk's own beds, doctors, equipment, blood, prices and today's accepted cases", async () => {
+    const { q } = await acceptedCase();
+    const res = await request(app).get("/triage/desk").set(await auth(q.hospitalId));
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(res.body.id, q.hospitalId);
+    assert.ok(Array.isArray(res.body.units) && res.body.units.length > 0);
+    for (const u of res.body.units) assert.ok(u.freeBeds <= u.totalBeds && u.freeBeds >= 0, JSON.stringify(u));
+    assert.ok(Array.isArray(res.body.specialists) && Array.isArray(res.body.equipment) && Array.isArray(res.body.prices));
+    for (const b of res.body.blood) {
+      assert.match(b.group, /^(A|B|AB|O)[+-]$/);
+      assert.ok(["None", "Limited", "Available"].includes(b.label));
+    }
+    assert.equal(typeof res.body.antivenomVials, "number");
+    assert.ok(res.body.acceptedToday >= 1);
+    assert.equal(typeof res.body.avgAnswerSeconds, "number");
+    assert.ok(res.body.avgAnswerSeconds >= 0);
+  });
+
+  it("is only for a hospital desk", async () => {
+    assert.equal((await request(app).get("/triage/desk")).status, 401);
+    const token = await login(app, "radar@obhoy.test", ADMIN_PASSWORD);
+    assert.equal((await request(app).get("/triage/desk").set({ Authorization: `Bearer ${token}` })).status, 403);
+  });
+});
+
+describe("what a desk case needs", () => {
+  it("lists the type's needs, and the blood group when bleeding", async () => {
+    const { q } = await acceptedCase({ danger: { "other.unconscious": false, "other.bleeding": true, "other.severe": false }, bloodGroup: "AB+" });
+    const res = await request(app).get(`/triage/requests/${q.id}`).set(await auth(q.hospitalId));
+    assert.equal(res.status, 200);
+    const needs = res.body.case.needs;
+    assert.deepEqual(needs.specialists, ["emergency_physician"]);
+    assert.deepEqual(needs.units, ["emergency"]);
+    assert.equal(needs.antivenom, false);
+    assert.equal(needs.blood, "AB+");
   });
 });

@@ -3,7 +3,8 @@ import { z } from "zod";
 import type { BloodGroup, Prisma, PrismaClient } from "../generated/prisma/client.js";
 import { HttpError, param } from "../http.js";
 import { assertHospitalAccess, authOf, requireRole } from "../auth/middleware.js";
-import { BLOOD_LABEL, DONORS, stockLabel } from "../lib/catalog.js";
+import { BLOOD_LABEL, DONORS, assessDanger, stockLabel } from "../lib/catalog.js";
+import { caseNeeds } from "../lib/plan.js";
 import type { CaseService } from "../cases/service.js";
 
 const BLOOD_IN: Record<string, BloodGroup> = {
@@ -83,6 +84,11 @@ async function deskItems(prisma: PrismaClient, rows: DeskRow[]) {
         compatibleBags,
         compatibleLabel: compatibleBags === null ? null : stockLabel(compatibleBags),
         acceptedHere: c.acceptedHospitalId === q.hospitalId,
+        // What the patient needs from a hospital, for the desk's "Needs" line.
+        needs: (() => {
+          const d = assessDanger(c.type, c.danger as Record<string, boolean>, c.freeText ?? undefined);
+          return caseNeeds({ type: c.type, bleeding: c.bleeding, bloodGroup, needsVentilator: d.needsVentilator, needsAtropine: d.needsAtropine });
+        })(),
       },
     };
   });
@@ -100,9 +106,52 @@ export function triageRoutes(prisma: PrismaClient, service: CaseService): Router
     const user = authOf(res);
     const u = await prisma.user.findUniqueOrThrow({
       where: { id: user.userId },
-      select: { displayName: true, role: true, hospital: { select: { id: true, nameBn: true, nameEn: true, kind: true } } },
+      select: { displayName: true, role: true, hospital: { select: { id: true, nameBn: true, nameEn: true, kind: true, lat: true, lng: true } } },
     });
     res.json({ displayName: u.displayName, role: u.role, hospital: u.hospital });
+  });
+
+  /**
+   * The desk's own hospital at a glance: beds, doctors on duty, equipment,
+   * blood and antivenom, prices families see, and today's accepted cases with
+   * the average time to answer. Read-only; "today" is the Dhaka day.
+   */
+  r.get("/desk", requireRole("HOSPITAL_STAFF"), async (_req, res) => {
+    const hospitalId = authOf(res).hospitalId!;
+    const DHAKA_MS = 6 * 3600_000;
+    const day = new Date(Date.now() + DHAKA_MS);
+    day.setUTCHours(0, 0, 0, 0);
+    const dayStart = new Date(day.getTime() - DHAKA_MS);
+    const [h, accepted] = await Promise.all([
+      prisma.hospital.findUnique({
+        where: { id: hospitalId },
+        select: {
+          id: true, nameBn: true, nameEn: true, kind: true, phone: true, lat: true, lng: true, pricesPublished: true,
+          units: { select: { unit: true, totalBeds: true, freeBeds: true, updatedAt: true }, orderBy: { unit: "asc" } },
+          specialists: { select: { specialty: true, onDuty: true, updatedAt: true }, orderBy: { specialty: "asc" } },
+          equipment: { select: { equipment: true, working: true, updatedAt: true }, orderBy: { equipment: "asc" } },
+          bloodStock: { select: { bloodGroup: true, bags: true, updatedAt: true } },
+          antivenom: { select: { vials: true, updatedAt: true } },
+          prices: { select: { emergencyType: true, depositBdt: true, minBdt: true, maxBdt: true, updatedAt: true }, orderBy: { emergencyType: "asc" } },
+        },
+      }),
+      prisma.hospitalRequest.findMany({
+        where: { hospitalId, status: "accepted", answeredAt: { gte: dayStart } },
+        select: { sentAt: true, answeredAt: true },
+      }),
+    ]);
+    if (!h) throw new HttpError(404, "No such hospital");
+    const waits = accepted.map((q) => (q.answeredAt!.getTime() - q.sentAt.getTime()) / 1000).filter((s) => s >= 0);
+    const { bloodStock, antivenom, ...rest } = h;
+    res.json({
+      ...rest,
+      blood: bloodStock.map((b) => ({ group: BLOOD_LABEL[b.bloodGroup], bags: b.bags, label: stockLabel(b.bags), updatedAt: b.updatedAt })),
+      antivenomVials: antivenom?.vials ?? 0,
+      antivenomUpdatedAt: antivenom?.updatedAt ?? null,
+      acceptedToday: accepted.length,
+      avgAnswerSeconds: waits.length ? Math.round(waits.reduce((a, b) => a + b, 0) / waits.length) : null,
+      dayStart,
+    });
   });
 
   /** Staff: their hospital's requests. Admin: everyone's, optionally one hospital. */

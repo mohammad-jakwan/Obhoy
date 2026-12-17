@@ -35,6 +35,7 @@ export interface AppDeps {
  *   GET  /places/areas                     family: areas to pick by hand
  *   /triage/...                            HOSPITAL_STAFF (own hospital) or ADMIN (read)
  *     GET  /triage/me                     who is signed in, and their hospital
+ *     GET  /triage/desk                   staff: their hospital's beds, doctors, equipment, blood, prices, today
  *     POST /triage/requests/:id/accept|redirect|arrived|read|blood   staff of that hospital
  *   /radar/...                             ADMIN
  */
