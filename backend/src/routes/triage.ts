@@ -35,41 +35,57 @@ const CASE_FOR_DESK = {
 type DeskRow = Prisma.HospitalRequestGetPayload<{ include: { case: { select: typeof CASE_FOR_DESK } } }>;
 
 /**
- * One request as the desk sees it. The family's phone shows only to a
+ * Requests as the desk sees them. The family's phone shows only to a
  * hospital that was asked, while its request is open or accepted and the
- * case is still open.
+ * case is still open. Blood stock and blood asks for every row come from two
+ * queries, not one or two per row.
  */
-async function deskItem(prisma: PrismaClient, q: DeskRow) {
-  const { phone, bloodGroup, ...c } = q.case;
-  const showPhone = (q.status === "waiting" || q.status === "accepted") && ["asking", "accepted", "hold_expired"].includes(c.status);
-  let compatibleBags: number | null = null;
-  if (c.bleeding) {
-    const agg = await prisma.bloodStock.aggregate({
-      where: { hospitalId: q.hospitalId, bloodGroup: { in: DONORS[bloodGroup ?? "unknown"] } },
-      _sum: { bags: true },
-    });
-    compatibleBags = agg._sum.bags ?? 0;
-  }
-  // Blood this hospital has asked the family for (newest first).
-  const asks = q.status === "accepted"
-    ? await prisma.caseEvent.findMany({ where: { caseId: c.id, kind: "blood_requested" }, orderBy: { at: "desc" }, select: { at: true, data: true } })
-    : [];
-  const bloodRequests = asks
-    .map((e) => ({ at: e.at, ...(e.data as { hospitalId?: string; group?: string; bags?: number }) }))
-    .filter((e) => e.hospitalId === q.hospitalId)
-    .map(({ at, group, bags }) => ({ at, group: group ?? null, bags: bags ?? 0 }));
-  return {
-    ...q,
-    bloodRequests,
-    case: {
-      ...c,
-      bloodGroup: bloodGroup ? BLOOD_LABEL[bloodGroup] : null,
-      phone: showPhone ? phone : null,
-      compatibleBags,
-      compatibleLabel: compatibleBags === null ? null : stockLabel(compatibleBags),
-      acceptedHere: c.acceptedHospitalId === q.hospitalId,
-    },
-  };
+async function deskItems(prisma: PrismaClient, rows: DeskRow[]) {
+  const bleedingHospitals = [...new Set(rows.filter((q) => q.case.bleeding).map((q) => q.hospitalId))];
+  const acceptedCases = [...new Set(rows.filter((q) => q.status === "accepted").map((q) => q.case.id))];
+  const [stock, asks] = await Promise.all([
+    bleedingHospitals.length
+      ? prisma.bloodStock.findMany({ where: { hospitalId: { in: bleedingHospitals } }, select: { hospitalId: true, bloodGroup: true, bags: true } })
+      : [],
+    acceptedCases.length
+      ? prisma.caseEvent.findMany({
+          where: { caseId: { in: acceptedCases }, kind: "blood_requested" },
+          orderBy: { at: "desc" },
+          select: { caseId: true, at: true, data: true },
+        })
+      : [],
+  ]);
+
+  return rows.map((q) => {
+    const { phone, bloodGroup, ...c } = q.case;
+    const showPhone = (q.status === "waiting" || q.status === "accepted") && ["asking", "accepted", "hold_expired"].includes(c.status);
+    let compatibleBags: number | null = null;
+    if (c.bleeding) {
+      const donors: BloodGroup[] = DONORS[bloodGroup ?? "unknown"];
+      compatibleBags = stock.filter((b) => b.hospitalId === q.hospitalId && donors.includes(b.bloodGroup)).reduce((n, b) => n + b.bags, 0);
+    }
+    // Blood this hospital has asked the family for (newest first).
+    const bloodRequests =
+      q.status === "accepted"
+        ? asks
+            .filter((e) => e.caseId === c.id)
+            .map((e) => ({ at: e.at, ...(e.data as { hospitalId?: string; group?: string; bags?: number }) }))
+            .filter((e) => e.hospitalId === q.hospitalId)
+            .map(({ at, group, bags }) => ({ at, group: group ?? null, bags: bags ?? 0 }))
+        : [];
+    return {
+      ...q,
+      bloodRequests,
+      case: {
+        ...c,
+        bloodGroup: bloodGroup ? BLOOD_LABEL[bloodGroup] : null,
+        phone: showPhone ? phone : null,
+        compatibleBags,
+        compatibleLabel: compatibleBags === null ? null : stockLabel(compatibleBags),
+        acceptedHere: c.acceptedHospitalId === q.hospitalId,
+      },
+    };
+  });
 }
 
 /**
@@ -103,7 +119,7 @@ export function triageRoutes(prisma: PrismaClient, service: CaseService): Router
     res.json({
       // The desk's countdowns run on the server's clock, not the browser's.
       serverTime: new Date(),
-      requests: await Promise.all(rows.map((q) => deskItem(prisma, q))),
+      requests: await deskItems(prisma, rows),
       unread: hospitalId ? await service.unreadCount(hospitalId) : null,
     });
   });
@@ -115,7 +131,7 @@ export function triageRoutes(prisma: PrismaClient, service: CaseService): Router
     });
     if (!q) throw new HttpError(404, "No such request");
     assertHospitalAccess(authOf(res), q.hospitalId, "read");
-    res.json(await deskItem(prisma, q));
+    res.json((await deskItems(prisma, [q]))[0]);
   });
 
   /** The desk opened the request: it no longer counts on the bell. */
