@@ -14,6 +14,7 @@ import {
   DONORS,
   HOLD_MINUTES,
   MAX_ROUNDS,
+  REQUIREMENTS,
   ROUND_SECONDS,
   ROUND_SIZE,
   assessDanger,
@@ -276,14 +277,14 @@ export class CaseService {
       const others = await tx.hospitalRequest.findMany({ where: { caseId: c.id, status: "waiting" }, select: { hospitalId: true } });
       await tx.hospitalRequest.updateMany({ where: { caseId: c.id, status: "waiting" }, data: { status: "withdrawn", answeredAt: now } });
 
-      const unit = q.unit ?? (await this.anyUnit(tx, q.hospitalId));
+      const unit = await this.unitFor(tx, q.hospitalId, c.type, q.unit);
+      const bedHeld = unit ? await this.takeBed(tx, q.hospitalId, unit, now) : false;
       await tx.case.update({
         where: { id: c.id },
-        data: { status: "accepted", acceptedHospitalId: q.hospitalId, acceptedUnit: unit, acceptedAt: now, doctorName, holdUntil, roundDeadline: null },
+        data: { status: "accepted", acceptedHospitalId: q.hospitalId, acceptedUnit: unit, acceptedAt: now, doctorName, holdUntil, bedHeld, roundDeadline: null },
       });
-      if (unit) await this.takeBed(tx, q.hospitalId, unit, now);
 
-      await this.event(tx, c.id, "accepted", { hospitalId: q.hospitalId, doctorName, unit, holdUntil }, now);
+      await this.event(tx, c.id, "accepted", { hospitalId: q.hospitalId, doctorName, unit, holdUntil, bedHeld }, now);
       if (others.length) await this.event(tx, c.id, "withdrawn", { hospitals: others.map((o) => o.hospitalId) }, now);
       return { caseId: c.id, touched: [q.hospitalId, ...others.map((o) => o.hospitalId)], holdUntil };
     });
@@ -316,8 +317,8 @@ export class CaseService {
         throw new HttpError(409, "This patient is not expected here", { reason: "closed" });
       }
       // The hold had already given the bed back; the patient takes one again.
-      if (c.status === "hold_expired" && c.acceptedUnit) await this.takeBed(tx, q.hospitalId, c.acceptedUnit, now);
-      await tx.case.update({ where: { id: c.id }, data: { status: "arrived", arrivedAt: now, closedAt: now } });
+      const bedHeld = c.status === "hold_expired" && c.acceptedUnit ? await this.takeBed(tx, q.hospitalId, c.acceptedUnit, now) : c.bedHeld;
+      await tx.case.update({ where: { id: c.id }, data: { status: "arrived", arrivedAt: now, closedAt: now, bedHeld } });
       await this.event(tx, c.id, "arrived", { hospitalId: q.hospitalId }, now);
       return { caseId: c.id, touched: [q.hospitalId] };
     });
@@ -375,8 +376,9 @@ export class CaseService {
           return { touched: [...late.map((x) => x.hospitalId), ...asked], asked };
         }
         if (c.status === "accepted" && c.holdUntil && now >= c.holdUntil && !c.arrivedAt) {
-          await tx.case.update({ where: { id }, data: { status: "hold_expired", closedAt: now } });
-          if (c.acceptedHospitalId && c.acceptedUnit) {
+          await tx.case.update({ where: { id }, data: { status: "hold_expired", closedAt: now, bedHeld: false } });
+          // Give the bed back only if accepting really took one.
+          if (c.bedHeld && c.acceptedHospitalId && c.acceptedUnit) {
             await tx.$executeRaw`
               update hospital_units set free_beds = least(free_beds + 1, total_beds), updated_at = ${now}
               where hospital_id = ${c.acceptedHospitalId} and unit = ${c.acceptedUnit}::"Unit"`;
@@ -468,15 +470,29 @@ export class CaseService {
     return hospitals;
   }
 
-  private async anyUnit(tx: Tx, hospitalId: string): Promise<Unit | null> {
-    const units = await tx.hospitalUnit.findMany({ where: { hospitalId }, orderBy: { freeBeds: "desc" } });
-    return (units.find((u) => u.unit === "emergency") ?? units[0])?.unit ?? null;
+  /**
+   * The unit to admit to, only ever one the emergency type lists: the planned
+   * unit if it still has a free bed, else the first listed unit with one, else
+   * the planned unit (or the first listed one the hospital has) with no bed free.
+   * Null when the hospital has none of the type's units.
+   */
+  private async unitFor(tx: Tx, hospitalId: string, type: EmergencyType, planned: Unit | null): Promise<Unit | null> {
+    const listed = REQUIREMENTS[type].units;
+    const rows = await tx.hospitalUnit.findMany({ where: { hospitalId, unit: { in: listed } } });
+    const free = (u: Unit) => rows.some((r) => r.unit === u && r.freeBeds > 0);
+    if (planned && free(planned)) return planned;
+    const withBed = listed.find(free);
+    if (withBed) return withBed;
+    if (planned && listed.includes(planned)) return planned;
+    return listed.find((u) => rows.some((r) => r.unit === u && r.totalBeds > 0)) ?? null;
   }
 
-  private takeBed(tx: Tx, hospitalId: string, unit: Unit, now: Date) {
-    return tx.$executeRaw`
-      update hospital_units set free_beds = greatest(free_beds - 1, 0), updated_at = ${now}
-      where hospital_id = ${hospitalId} and unit = ${unit}::"Unit"`;
+  /** Take one free bed; false when the unit had none left to take. */
+  private async takeBed(tx: Tx, hospitalId: string, unit: Unit, now: Date): Promise<boolean> {
+    const n = await tx.$executeRaw`
+      update hospital_units set free_beds = free_beds - 1, updated_at = ${now}
+      where hospital_id = ${hospitalId} and unit = ${unit}::"Unit" and free_beds > 0`;
+    return n > 0;
   }
 
   private event(tx: Tx, caseId: string, kind: string, data: Record<string, unknown>, at: Date) {

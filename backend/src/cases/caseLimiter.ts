@@ -47,13 +47,27 @@ export class CaseLimiter {
     return null;
   }
 
-  record(phone: string | undefined, ip: string): void {
+  /** Count a case now (before it is saved, so two at once can't both slip under the limit). Returns when, for forget(). */
+  record(phone: string | undefined, ip: string): number {
     const t = this.now();
-    for (const key of phone ? [`phone:${phone}`, `ip:${ip}`] : [`ip:${ip}`]) {
+    for (const key of keys(phone, ip)) {
       const list = this.recent(key);
       list.push(t);
       this.sent.set(key, list);
     }
     if (this.sent.size > 10_000) for (const key of [...this.sent.keys()]) this.recent(key);
+    return t;
+  }
+
+  /** Take back a count from record(): the case was not saved after all. */
+  forget(phone: string | undefined, ip: string, t: number): void {
+    for (const key of keys(phone, ip)) {
+      const list = this.sent.get(key);
+      const i = list?.lastIndexOf(t) ?? -1;
+      if (i >= 0) list!.splice(i, 1);
+      if (list && list.length === 0) this.sent.delete(key);
+    }
   }
 }
+
+const keys = (phone: string | undefined, ip: string) => (phone ? [`phone:${phone}`, `ip:${ip}`] : [`ip:${ip}`]);

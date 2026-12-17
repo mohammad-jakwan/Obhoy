@@ -63,9 +63,14 @@ export function caseRoutes(service: CaseService, limiter = new CaseLimiter()): R
         throw limitError(hit);
       }
     }
-    limiter.record(b.phone, ip);
-    const out = await service.create({ ...b, bloodGroup: b.bloodGroup ? BLOOD_FROM_LABEL[b.bloodGroup] : undefined });
-    res.status(201).json(out);
+    const counted = limiter.record(b.phone, ip);
+    try {
+      const out = await service.create({ ...b, bloodGroup: b.bloodGroup ? BLOOD_FROM_LABEL[b.bloodGroup] : undefined });
+      res.status(201).json(out);
+    } catch (err) {
+      limiter.forget(b.phone, ip, counted); // not saved: doesn't count
+      throw err;
+    }
   });
 
   /** Live status for the family. A wrong and a malformed code get the same 404. */

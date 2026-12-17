@@ -413,6 +413,8 @@ model Case {
   acceptedAt         DateTime?    @map("accepted_at") @db.Timestamptz
   doctorName         String?      @map("doctor_name")
   holdUntil          DateTime?    @map("hold_until") @db.Timestamptz
+  /// A free bed was really taken off the count on accept, so the hold gives one back.
+  bedHeld            Boolean      @default(false) @map("bed_held")
   arrivedAt          DateTime?    @map("arrived_at") @db.Timestamptz
   closedAt           DateTime?    @map("closed_at") @db.Timestamptz
   closedReason       CloseReason? @map("closed_reason")

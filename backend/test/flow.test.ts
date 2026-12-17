@@ -241,6 +241,26 @@ describe("bed hold", () => {
   });
 });
 
+describe("bed hold when no bed was free", () => {
+  it("takes no bed and gives none back", async () => {
+    const { id } = await newCase();
+    const [q] = await requestsOf(id, 1);
+    const unit = { hospitalId_unit: { hospitalId: q!.hospitalId, unit: "emergency" as const } };
+    // The last bed went between the plan and the accept.
+    await prisma.hospitalUnit.update({ where: unit, data: { freeBeds: 0 } });
+    const auth = { Authorization: `Bearer ${await tokenFor(q!.hospitalId)}` };
+    assert.equal((await request(app).post(`/triage/requests/${q!.id}/accept`).set(auth).send({ doctorName: "Dr. Rahman" })).status, 200);
+    const c = await prisma.case.findUniqueOrThrow({ where: { id } });
+    assert.equal(c.acceptedUnit, "emergency", "only a unit the type lists");
+    assert.equal(c.bedHeld, false);
+    assert.equal((await prisma.hospitalUnit.findUniqueOrThrow({ where: unit })).freeBeds, 0);
+
+    seconds(31 * 60);
+    assert.equal(await service.tick([id]), 1);
+    assert.equal((await prisma.hospitalUnit.findUniqueOrThrow({ where: unit })).freeBeds, 0, "no bed appears from nowhere");
+  });
+});
+
 describe("Triage bell and family blood stock", () => {
   it("new requests raise the unread count and opening one clears it", async () => {
     const { id } = await newCase();

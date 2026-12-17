@@ -84,6 +84,13 @@ describe("case limits", () => {
     assert.equal(new CaseLimiter()["limits"].perIp, 10);
   });
 
+  it("doesn't count a case that wasn't saved", async () => {
+    const a = createApp({ prisma, caseLimiter: new CaseLimiter() });
+    const phone = "01009990005";
+    for (let i = 0; i < 3; i++) assert.equal((await send(a, { ...calm, phone, areaId: "no-such-area" })).status, 400);
+    assert.equal((await send(a, { ...calm, phone })).status, 201);
+  });
+
   it("never refuses a red case", async () => {
     const a = createApp({ prisma, caseLimiter: new CaseLimiter() });
     for (let i = 0; i < 3; i++) await send(a, calm);
