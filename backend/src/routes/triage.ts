@@ -1,16 +1,14 @@
 import { Router } from "express";
 import { z } from "zod";
-import type { BloodGroup, PrismaClient } from "../generated/prisma/client.js";
+import type { BloodGroup, Prisma, PrismaClient } from "../generated/prisma/client.js";
 import { HttpError, param } from "../http.js";
 import { assertHospitalAccess, authOf, requireRole } from "../auth/middleware.js";
+import { BLOOD_LABEL, DONORS } from "../lib/catalog.js";
+import type { CaseService } from "../cases/service.js";
 
 const BLOOD_IN: Record<string, BloodGroup> = {
   "A+": "A_POS", "A-": "A_NEG", "B+": "B_POS", "B-": "B_NEG", "AB+": "AB_POS", "AB-": "AB_NEG", "O+": "O_POS", "O-": "O_NEG",
 };
-const BLOOD_OUT = Object.fromEntries(Object.entries(BLOOD_IN).map(([k, v]) => [v, k])) as Record<BloodGroup, string>;
-
-/** The family's phone is shown only while the case is open. */
-const OPEN = new Set(["asking", "accepted"]);
 
 const StockBody = z.object({
   blood: z
@@ -19,12 +17,52 @@ const StockBody = z.object({
     .optional(),
   antivenomVials: z.number().int().min(0).max(10_000).optional(),
 });
+const AcceptBody = z.object({ doctorName: z.string().trim().min(2).max(80) });
+const RedirectBody = z.object({ reason: z.string().trim().min(2).max(200) });
+
+// What a desk sees of the case. Never the case code: that is the family's key.
+const CASE_FOR_DESK = {
+  id: true, createdAt: true, lang: true, type: true, level: true, red: true, urgency: true, danger: true, bleeding: true,
+  bloodGroup: true, freeText: true, ai: true, lat: true, lng: true, phone: true, status: true, match: true, round: true,
+  acceptedHospitalId: true, acceptedUnit: true, acceptedAt: true, doctorName: true, holdUntil: true, arrivedAt: true,
+  area: { select: { id: true, nameBn: true, nameEn: true } },
+} as const satisfies Prisma.CaseSelect;
+
+type DeskRow = Prisma.HospitalRequestGetPayload<{ include: { case: { select: typeof CASE_FOR_DESK } } }>;
+
+/**
+ * One request as the desk sees it. The family's phone shows only to a
+ * hospital that was asked, while its request is open or accepted and the
+ * case is still open.
+ */
+async function deskItem(prisma: PrismaClient, q: DeskRow) {
+  const { phone, bloodGroup, ...c } = q.case;
+  const showPhone = (q.status === "waiting" || q.status === "accepted") && ["asking", "accepted", "hold_expired"].includes(c.status);
+  let compatibleBags: number | null = null;
+  if (c.bleeding) {
+    const agg = await prisma.bloodStock.aggregate({
+      where: { hospitalId: q.hospitalId, bloodGroup: { in: DONORS[bloodGroup ?? "unknown"] } },
+      _sum: { bags: true },
+    });
+    compatibleBags = agg._sum.bags ?? 0;
+  }
+  return {
+    ...q,
+    case: {
+      ...c,
+      bloodGroup: bloodGroup ? BLOOD_LABEL[bloodGroup] : null,
+      phone: showPhone ? phone : null,
+      compatibleBags,
+      acceptedHere: c.acceptedHospitalId === q.hospitalId,
+    },
+  };
+}
 
 /**
  * Obhoy Triage (hospital desk) and the read side for Radar.
  * Every route sits behind requireAuth; the hospital check is assertHospitalAccess.
  */
-export function triageRoutes(prisma: PrismaClient): Router {
+export function triageRoutes(prisma: PrismaClient, service: CaseService): Router {
   const r = Router();
 
   /** Staff: their hospital's requests. Admin: everyone's, optionally one hospital. */
@@ -36,28 +74,44 @@ export function triageRoutes(prisma: PrismaClient): Router {
       where: { hospitalId },
       orderBy: { sentAt: "desc" },
       take: 100,
-      include: { case: { select: { code: true, type: true, red: true, status: true, createdAt: true } } },
+      include: { case: { select: CASE_FOR_DESK } },
     });
-    res.json({ requests: rows, unread: rows.filter((q) => !q.readAt && q.status === "waiting").length });
+    res.json({
+      requests: await Promise.all(rows.map((q) => deskItem(prisma, q))),
+      unread: hospitalId ? await service.unreadCount(hospitalId) : null,
+    });
   });
 
   r.get("/requests/:id", async (req, res) => {
-    const user = authOf(res);
-    const q = await prisma.hospitalRequest.findUnique({ where: { id: parseUuid(param(req.params.id)) }, include: { case: true } });
+    const q = await prisma.hospitalRequest.findUnique({
+      where: { id: parseUuid(param(req.params.id)) },
+      include: { case: { select: CASE_FOR_DESK } },
+    });
     if (!q) throw new HttpError(404, "No such request");
-    assertHospitalAccess(user, q.hospitalId, "read");
-    const { phone, ...rest } = q.case;
-    res.json({ ...q, case: { ...rest, bloodGroup: rest.bloodGroup ? (BLOOD_OUT[rest.bloodGroup as BloodGroup] ?? "unknown") : null, phone: OPEN.has(rest.status) ? phone : null } });
+    assertHospitalAccess(authOf(res), q.hospitalId, "read");
+    res.json(await deskItem(prisma, q));
   });
 
   /** The desk opened the request: it no longer counts on the bell. */
   r.post("/requests/:id/read", requireRole("HOSPITAL_STAFF"), async (req, res) => {
-    const user = authOf(res);
-    const q = await prisma.hospitalRequest.findUnique({ where: { id: parseUuid(param(req.params.id)) }, select: { hospitalId: true, readAt: true } });
-    if (!q) throw new HttpError(404, "No such request");
-    assertHospitalAccess(user, q.hospitalId, "write");
-    const updated = await prisma.hospitalRequest.update({ where: { id: param(req.params.id) }, data: { readAt: q.readAt ?? new Date() } });
-    res.json({ id: updated.id, readAt: updated.readAt });
+    res.json(await service.markRead(authOf(res), parseUuid(param(req.params.id))));
+  });
+
+  /** Take the patient: first accept wins, the bed is held 30 minutes. */
+  r.post("/requests/:id/accept", requireRole("HOSPITAL_STAFF"), async (req, res) => {
+    const { doctorName } = AcceptBody.parse(req.body);
+    res.json(await service.accept(authOf(res), parseUuid(param(req.params.id)), doctorName));
+  });
+
+  /** Can't take the patient, with a reason. Once nobody in the round is left waiting, the next round goes out. */
+  r.post("/requests/:id/redirect", requireRole("HOSPITAL_STAFF"), async (req, res) => {
+    const { reason } = RedirectBody.parse(req.body);
+    res.json(await service.redirect(authOf(res), parseUuid(param(req.params.id)), reason));
+  });
+
+  /** The patient is here: closes the case. */
+  r.post("/requests/:id/arrived", requireRole("HOSPITAL_STAFF"), async (req, res) => {
+    res.json(await service.arrived(authOf(res), parseUuid(param(req.params.id))));
   });
 
   r.get("/hospitals/:hospitalId/stock", async (req, res) => {
@@ -101,7 +155,7 @@ async function readStock(prisma: PrismaClient, hospitalId: string) {
   if (!h) throw new HttpError(404, "No such hospital");
   return {
     hospitalId: h.id,
-    blood: h.bloodStock.map((b) => ({ group: BLOOD_OUT[b.bloodGroup], bags: b.bags, updatedAt: b.updatedAt })),
+    blood: h.bloodStock.map((b) => ({ group: BLOOD_LABEL[b.bloodGroup], bags: b.bags, updatedAt: b.updatedAt })),
     antivenomVials: h.antivenom?.vials ?? 0,
     antivenomUpdatedAt: h.antivenom?.updatedAt ?? null,
   };

@@ -19,7 +19,7 @@ describe("family case status needs the right code", () => {
     made.push(a.body.code, b.body.code);
     assert.match(a.body.code, /^[A-Za-z0-9_-]{16}$/);
     assert.notEqual(a.body.code, b.body.code);
-    assert.equal(a.body.red, true);
+    assert.equal(a.body.level, "red");
   });
 
   it("shows the status to the right code, without the phone number", async () => {

@@ -120,6 +120,13 @@ enum TypeSource {
   seed
 }
 
+/// red: a danger answer was yes (call 999). amber/green: DRAFT rule, see src/lib/catalog.ts.
+enum CaseLevel {
+  red
+  amber
+  green
+}
+
 enum Urgency {
   emergency
   urgent
@@ -369,6 +376,7 @@ model Case {
   urgency      Urgency?
   /// Danger answers, e.g. {"maternal.bleeding": true, "maternal.faint": false}.
   danger       Json          @default("{}")
+  level        CaseLevel     @default(amber)
   red          Boolean
   bleeding     Boolean       @default(false)
   bloodGroup   BloodAnswer?  @map("blood_group")

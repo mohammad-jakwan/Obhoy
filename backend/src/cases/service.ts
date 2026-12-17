@@ -1,0 +1,502 @@
+// The case flow: send, rounds, accept / redirect / arrived, timers.
+//
+// Every change to a case runs in one transaction that first locks the case
+// row (SELECT ... FOR UPDATE), so an accept, a redirect and the round timer
+// can never interleave: the first accept wins and the rest see it.
+// After the transaction, the change is pushed to the family's room and to
+// every hospital it touched.
+import { randomBytes } from "node:crypto";
+import type { BloodAnswer, EmergencyType, Lang, Prisma, PrismaClient, Unit } from "../generated/prisma/client.js";
+import {
+  BLOOD_LABEL,
+  DEMO_ROUND_SECONDS,
+  DONORS,
+  HOLD_MINUTES,
+  MAX_ROUNDS,
+  ROUND_SECONDS,
+  ROUND_SIZE,
+  assessDanger,
+} from "../lib/catalog.js";
+import { haversineKm } from "../lib/geo.js";
+import { buildPlan, type PlanItem, type PlanResult } from "../lib/plan.js";
+import { HttpError } from "../http.js";
+import { assertHospitalAccess } from "../auth/middleware.js";
+import type { AuthUser } from "../auth/token.js";
+import { silentNotifier, type Notifier } from "../notify.js";
+
+type Tx = Prisma.TransactionClient;
+
+export interface NewCase {
+  type: EmergencyType;
+  lang: Lang;
+  danger: Record<string, boolean>;
+  bloodGroup?: BloodAnswer;
+  freeText?: string;
+  lat: number;
+  lng: number;
+  areaId?: string;
+  phone?: string;
+}
+
+export interface CaseServiceOptions {
+  notifier?: Notifier;
+  /** The clock. Tests move it forward instead of waiting. */
+  now?: () => Date;
+  /** 20-second rounds instead of 180. */
+  demoMode?: boolean;
+}
+
+/** The case code is the family's only key to the case: 96 random bits. */
+export function newCaseCode(): string {
+  return randomBytes(12).toString("base64url");
+}
+export const CASE_CODE_RE = /^[A-Za-z0-9_-]{16}$/;
+
+// Plain words for the family when no hospital can take them (from v2, native-checked Bangla).
+const NOTICES = {
+  no_answer: {
+    title: { en: "No hospital answered in time", bn: "সময়মতো কোনো হাসপাতাল উত্তর দেয়নি" },
+    body: {
+      en: "Call 999 now, and go to the nearest emergency room below.",
+      bn: "এখনই ৯৯৯-এ কল করুন, আর নিচের সবচেয়ে কাছের জরুরি বিভাগে যান।",
+    },
+  },
+  no_hospital: {
+    title: { en: "No hospital within 40 km on Obhoy", bn: "Obhoy-তে ৪০ কিমির মধ্যে কোনো হাসপাতাল নেই" },
+    body: {
+      en: "Call 999 now. The nearest emergency room we know is below. Health officials see this gap on Obhoy Radar.",
+      bn: "এখনই ৯৯৯-এ কল করুন। আমাদের জানা সবচেয়ে কাছের জরুরি বিভাগ নিচে দেওয়া আছে। স্বাস্থ্য কর্মকর্তারা Obhoy Radar-এ এই ঘাটতি দেখতে পান।",
+    },
+  },
+  hold_expired: {
+    title: { en: "The bed hold has ended", bn: "বেড ধরে রাখার সময় শেষ" },
+    body: { en: "Call the hospital before you go.", bn: "যাওয়ার আগে হাসপাতালে ফোন করে নিন।" },
+  },
+} as const;
+
+const HOSPITAL_BRIEF = {
+  id: true, nameBn: true, nameEn: true, kind: true, phone: true, addressBn: true, addressEn: true, lat: true, lng: true, pricesPublished: true,
+} as const;
+
+export class CaseService {
+  private readonly notifier: Notifier;
+  private readonly now: () => Date;
+  private readonly roundSeconds: number;
+
+  constructor(
+    private readonly prisma: PrismaClient,
+    opts: CaseServiceOptions = {},
+  ) {
+    this.notifier = opts.notifier ?? silentNotifier;
+    this.now = opts.now ?? (() => new Date());
+    this.roundSeconds = opts.demoMode ? DEMO_ROUND_SECONDS : ROUND_SECONDS;
+  }
+
+  // ------------------------------------------------------------ family
+
+  /** Save the case, plan who to ask, and ask round 1. */
+  async create(input: NewCase): Promise<{ code: string; level: string; status: string }> {
+    const now = this.now();
+    const danger = assessDanger(input.type, input.danger);
+    const bloodGroup = danger.bleeding ? (input.bloodGroup ?? "unknown") : null;
+
+    let districtId: string | null = null;
+    if (input.areaId) {
+      const area = await this.prisma.area.findUnique({ where: { id: input.areaId } });
+      if (!area) throw new HttpError(400, "Unknown area");
+      districtId = area.districtId;
+    } else {
+      const districts = await this.prisma.district.findMany();
+      districtId = districts.sort((a, b) => haversineKm(input.lat, input.lng, a.lat, a.lng) - haversineKm(input.lat, input.lng, b.lat, b.lng))[0]?.id ?? null;
+    }
+
+    const hospitals = await this.loadHospitals();
+    const plan = buildPlan(hospitals, input, { type: input.type, bleeding: danger.bleeding, bloodGroup, needsVentilator: danger.needsVentilator, needsAtropine: danger.needsAtropine }, now);
+
+    const { id, code, touched } = await this.inTx(async (tx) => {
+      const c = await tx.case.create({
+        data: {
+          code: newCaseCode(),
+          createdAt: now,
+          lang: input.lang,
+          type: input.type,
+          typeSource: "tile",
+          urgency: danger.red ? "emergency" : null,
+          danger: input.danger,
+          level: danger.level,
+          red: danger.red,
+          bleeding: danger.bleeding,
+          bloodGroup,
+          freeText: input.freeText ?? null,
+          areaId: input.areaId ?? null,
+          districtId,
+          lat: input.lat,
+          lng: input.lng,
+          phone: input.phone ?? null,
+          consentAt: now,
+          demoMode: this.roundSeconds === DEMO_ROUND_SECONDS,
+          roundSeconds: this.roundSeconds,
+          status: plan.match === "none" ? "no_hospital" : "asking",
+          match: plan.match,
+          plan: plan.plan as unknown as Prisma.InputJsonValue,
+          skipped: plan.skipped as unknown as Prisma.InputJsonValue,
+          nearestEr: (plan.nearestEr ?? undefined) as Prisma.InputJsonValue | undefined,
+          tMax: plan.tMax,
+          closedAt: plan.match === "none" ? now : null,
+          closedReason: plan.match === "none" ? "no_hospital_40km" : null,
+        },
+      });
+      await this.event(tx, c.id, "created", { level: danger.level, match: plan.match }, now);
+      if (plan.match === "none") {
+        await this.event(tx, c.id, "no_hospital", {}, now);
+        return { id: c.id, code: c.code, touched: [] as string[] };
+      }
+      const asked = await this.askNextRound(tx, c.id, now);
+      return { id: c.id, code: c.code, touched: asked };
+    });
+
+    await this.publish(id, touched, touched);
+    const saved = await this.prisma.case.findUniqueOrThrow({ where: { id }, select: { status: true } });
+    return { code, level: danger.level, status: saved.status };
+  }
+
+  /** What the family's status screen shows. Only the right code opens it. */
+  async familyStatus(code: string) {
+    if (!CASE_CODE_RE.test(code)) throw new HttpError(404, "No case with this code");
+    const c = await this.prisma.case.findUnique({
+      where: { code },
+      include: {
+        acceptedHospital: { select: HOSPITAL_BRIEF },
+        requests: { orderBy: [{ round: "asc" }, { rank: "asc" }], include: { hospital: { select: HOSPITAL_BRIEF } } },
+        timeline: { orderBy: { at: "asc" }, select: { at: true, kind: true, data: true } },
+      },
+    });
+    if (!c) throw new HttpError(404, "No case with this code");
+
+    const hospitalIds = [...new Set([...c.requests.map((q) => q.hospitalId), ...(c.acceptedHospitalId ? [c.acceptedHospitalId] : [])])];
+    const prices = await this.prisma.price.findMany({ where: { hospitalId: { in: hospitalIds }, emergencyType: c.type } });
+    const priceOf = (h: { id: string; pricesPublished: boolean }) => {
+      const p = h.pricesPublished ? prices.find((x) => x.hospitalId === h.id) : undefined;
+      return p ? { depositBdt: p.depositBdt, minBdt: p.minBdt, maxBdt: p.maxBdt } : null;
+    };
+    const brief = <H extends { id: string; pricesPublished: boolean }>({ pricesPublished: _p, ...h }: H) => ({ ...h, price: priceOf({ id: h.id, pricesPublished: _p }) });
+
+    const nearestEr = c.nearestEr as { hospitalId: string; km: number; tMin: number } | null;
+    const erHospital = nearestEr ? await this.prisma.hospital.findUnique({ where: { id: nearestEr.hospitalId }, select: HOSPITAL_BRIEF }) : null;
+    const closedBadly = c.status === "no_answer" || c.status === "no_hospital" || c.status === "hold_expired";
+
+    return {
+      code: c.code,
+      createdAt: c.createdAt,
+      serverTime: this.now(),
+      lang: c.lang,
+      type: c.type,
+      level: c.level,
+      red: c.red,
+      bleeding: c.bleeding,
+      bloodGroup: c.bloodGroup ? BLOOD_LABEL[c.bloodGroup] : null,
+      status: c.status,
+      match: c.match,
+      round: c.round,
+      maxRounds: MAX_ROUNDS,
+      roundSeconds: c.roundSeconds,
+      roundDeadline: c.roundDeadline,
+      /** Show the call-999 note: a danger sign, a partial match, or nobody could take the case. */
+      call999: c.red || c.match === "partial" || closedBadly,
+      notice: closedBadly ? NOTICES[c.status as keyof typeof NOTICES] : null,
+      asked: await Promise.all(
+        c.requests.map(async (q) => ({
+          round: q.round,
+          status: q.status,
+          redirectReason: q.redirectReason,
+          deadline: q.deadline,
+          km: q.km,
+          tMin: q.tMin,
+          missing: q.missing,
+          hospital: brief(q.hospital),
+          blood: c.bloodGroup ? await this.bloodFor(q.hospitalId, c.bloodGroup) : null,
+        })),
+      ),
+      accepted: c.acceptedHospital
+        ? {
+            hospital: brief(c.acceptedHospital),
+            doctorName: c.doctorName,
+            unit: c.acceptedUnit,
+            acceptedAt: c.acceptedAt,
+            holdUntil: c.holdUntil,
+            blood: c.bloodGroup ? await this.bloodFor(c.acceptedHospital.id, c.bloodGroup) : null,
+          }
+        : null,
+      arrivedAt: c.arrivedAt,
+      closedAt: c.closedAt,
+      nearestEr: nearestEr && erHospital ? { ...nearestEr, hospital: erHospital } : null,
+      timeline: c.timeline,
+    };
+  }
+
+  /**
+   * A hospital's stock for the case's blood group: the exact group's bags,
+   * every bag the patient can receive, and when those counts were last updated.
+   * "unknown" counts O- only.
+   */
+  async bloodFor(hospitalId: string, group: BloodAnswer) {
+    const donors = DONORS[group];
+    const rows = await this.prisma.bloodStock.findMany({ where: { hospitalId, bloodGroup: { in: donors } } });
+    const exact = group === "unknown" ? undefined : rows.find((r) => r.bloodGroup === group);
+    const last = rows.reduce<Date | null>((d, r) => (!d || r.updatedAt > d ? r.updatedAt : d), null);
+    return {
+      group: BLOOD_LABEL[group],
+      bags: exact?.bags ?? (group === "unknown" ? rows.reduce((n, r) => n + r.bags, 0) : 0),
+      compatibleBags: rows.reduce((n, r) => n + r.bags, 0),
+      updatedAt: exact?.updatedAt ?? last,
+    };
+  }
+
+  // ------------------------------------------------------------ hospital desk
+
+  async accept(user: AuthUser, requestId: string, doctorName: string) {
+    const now = this.now();
+    const out = await this.inTx(async (tx) => {
+      const { q, c } = await this.lockRequest(tx, user, requestId);
+      if (c.status !== "asking") {
+        throw new HttpError(409, c.acceptedHospitalId && c.acceptedHospitalId !== q.hospitalId ? "Another hospital has already taken this patient" : "This case is closed", {
+          reason: c.acceptedHospitalId && c.acceptedHospitalId !== q.hospitalId ? "already_taken" : "closed",
+        });
+      }
+      if (q.status !== "waiting") throw new HttpError(409, "This request is no longer open", { reason: "not_waiting" });
+      if (now >= q.deadline) throw new HttpError(409, "Time ran out for this request", { reason: "timed_out" });
+
+      const holdUntil = new Date(now.getTime() + HOLD_MINUTES * 60_000);
+      await tx.hospitalRequest.update({ where: { id: q.id }, data: { status: "accepted", answeredAt: now, answeredById: user.userId, doctorName } });
+      const others = await tx.hospitalRequest.findMany({ where: { caseId: c.id, status: "waiting" }, select: { hospitalId: true } });
+      await tx.hospitalRequest.updateMany({ where: { caseId: c.id, status: "waiting" }, data: { status: "withdrawn", answeredAt: now } });
+
+      const unit = q.unit ?? (await this.anyUnit(tx, q.hospitalId));
+      await tx.case.update({
+        where: { id: c.id },
+        data: { status: "accepted", acceptedHospitalId: q.hospitalId, acceptedUnit: unit, acceptedAt: now, doctorName, holdUntil, roundDeadline: null },
+      });
+      if (unit) await this.takeBed(tx, q.hospitalId, unit, now);
+
+      await this.event(tx, c.id, "accepted", { hospitalId: q.hospitalId, doctorName, unit, holdUntil }, now);
+      if (others.length) await this.event(tx, c.id, "withdrawn", { hospitals: others.map((o) => o.hospitalId) }, now);
+      return { caseId: c.id, touched: [q.hospitalId, ...others.map((o) => o.hospitalId)], holdUntil };
+    });
+    await this.publish(out.caseId, out.touched);
+    return { status: "accepted" as const, holdUntil: out.holdUntil };
+  }
+
+  async redirect(user: AuthUser, requestId: string, reason: string) {
+    const now = this.now();
+    const out = await this.inTx(async (tx) => {
+      const { q, c } = await this.lockRequest(tx, user, requestId);
+      if (q.status !== "waiting" || c.status !== "asking") throw new HttpError(409, "This request is no longer open", { reason: "not_waiting" });
+      await tx.hospitalRequest.update({ where: { id: q.id }, data: { status: "redirected", answeredAt: now, answeredById: user.userId, redirectReason: reason } });
+      await this.event(tx, c.id, "redirected", { hospitalId: q.hospitalId, reason }, now);
+
+      let asked: string[] = [];
+      const stillWaiting = await tx.hospitalRequest.count({ where: { caseId: c.id, round: c.round, status: "waiting" } });
+      if (stillWaiting === 0) asked = await this.askNextRound(tx, c.id, now);
+      return { caseId: c.id, touched: [q.hospitalId, ...asked], asked };
+    });
+    await this.publish(out.caseId, out.touched, out.asked);
+    return { status: "redirected" as const };
+  }
+
+  async arrived(user: AuthUser, requestId: string) {
+    const now = this.now();
+    const out = await this.inTx(async (tx) => {
+      const { q, c } = await this.lockRequest(tx, user, requestId);
+      if (q.status !== "accepted" || c.acceptedHospitalId !== q.hospitalId || (c.status !== "accepted" && c.status !== "hold_expired")) {
+        throw new HttpError(409, "This patient is not expected here", { reason: "closed" });
+      }
+      // The hold had already given the bed back; the patient takes one again.
+      if (c.status === "hold_expired" && c.acceptedUnit) await this.takeBed(tx, q.hospitalId, c.acceptedUnit, now);
+      await tx.case.update({ where: { id: c.id }, data: { status: "arrived", arrivedAt: now, closedAt: now } });
+      await this.event(tx, c.id, "arrived", { hospitalId: q.hospitalId }, now);
+      return { caseId: c.id, touched: [q.hospitalId] };
+    });
+    await this.publish(out.caseId, out.touched);
+    return { status: "arrived" as const };
+  }
+
+  /** The desk opened the request: it stops counting on the bell. */
+  async markRead(user: AuthUser, requestId: string) {
+    const q = await this.prisma.hospitalRequest.findUnique({ where: { id: requestId }, select: { hospitalId: true, readAt: true } });
+    if (!q) throw new HttpError(404, "No such request");
+    assertHospitalAccess(user, q.hospitalId, "write");
+    const readAt = q.readAt ?? this.now();
+    if (!q.readAt) await this.prisma.hospitalRequest.update({ where: { id: requestId }, data: { readAt } });
+    await this.ringBell(q.hospitalId);
+    return { id: requestId, readAt };
+  }
+
+  /** Waiting requests the desk hasn't opened yet: the bell's number. */
+  unreadCount(hospitalId: string): Promise<number> {
+    return this.prisma.hospitalRequest.count({ where: { hospitalId, status: "waiting", readAt: null } });
+  }
+
+  // ------------------------------------------------------------ timers
+
+  /**
+   * Move every case whose timer ran out: a round that ran out of time asks the
+   * next round (or ends as no_answer); a bed hold that ran out gives the bed
+   * back. Also wipes call-back numbers older than 30 days.
+   * `only` limits the tick to some cases (tests).
+   */
+  async tick(only?: string[]): Promise<number> {
+    const now = this.now();
+    const due = await this.prisma.case.findMany({
+      where: {
+        ...(only ? { id: { in: only } } : {}),
+        OR: [
+          { status: "asking", roundDeadline: { lte: now } },
+          { status: "accepted", holdUntil: { lte: now }, arrivedAt: null },
+        ],
+      },
+      select: { id: true },
+      orderBy: { createdAt: "asc" },
+    });
+
+    let changed = 0;
+    for (const { id } of due) {
+      const out = await this.inTx(async (tx) => {
+        const c = await this.lockCase(tx, id);
+        if (c.status === "asking" && c.roundDeadline && now >= c.roundDeadline) {
+          const late = await tx.hospitalRequest.findMany({ where: { caseId: id, round: c.round, status: "waiting" }, select: { hospitalId: true } });
+          await tx.hospitalRequest.updateMany({ where: { caseId: id, round: c.round, status: "waiting" }, data: { status: "timed_out", answeredAt: now } });
+          await this.event(tx, id, "round_timed_out", { round: c.round, hospitals: late.map((x) => x.hospitalId) }, now);
+          const asked = await this.askNextRound(tx, id, now);
+          return { touched: [...late.map((x) => x.hospitalId), ...asked], asked };
+        }
+        if (c.status === "accepted" && c.holdUntil && now >= c.holdUntil && !c.arrivedAt) {
+          await tx.case.update({ where: { id }, data: { status: "hold_expired", closedAt: now } });
+          if (c.acceptedHospitalId && c.acceptedUnit) {
+            await tx.$executeRaw`
+              update hospital_units set free_beds = least(free_beds + 1, total_beds), updated_at = ${now}
+              where hospital_id = ${c.acceptedHospitalId} and unit = ${c.acceptedUnit}::"Unit"`;
+          }
+          await this.event(tx, id, "hold_expired", { hospitalId: c.acceptedHospitalId }, now);
+          return { touched: c.acceptedHospitalId ? [c.acceptedHospitalId] : [], asked: [] };
+        }
+        return null;
+      });
+      if (out) {
+        changed++;
+        await this.publish(id, out.touched, out.asked);
+      }
+    }
+
+    if (!only) {
+      await this.prisma.case.updateMany({
+        where: { phone: { not: null }, createdAt: { lt: new Date(now.getTime() - 30 * 24 * 3600_000) } },
+        data: { phone: null, phoneWipedAt: now },
+      });
+    }
+    return changed;
+  }
+
+  // ------------------------------------------------------------ internals
+
+  /** A transaction with room to wait for the case lock over a slow link. */
+  private inTx<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
+    return this.prisma.$transaction(fn, { maxWait: 10_000, timeout: 20_000 });
+  }
+
+  private loadHospitals() {
+    return this.prisma.hospital.findMany({
+      include: { units: true, specialists: true, equipment: true, bloodStock: true, antivenom: true, erLoad: true },
+    });
+  }
+
+  private async lockCase(tx: Tx, id: string) {
+    await tx.$queryRaw`select id from cases where id = ${id}::uuid for update`;
+    return tx.case.findUniqueOrThrow({ where: { id } });
+  }
+
+  /** Load a request the user may change, then lock its case and re-read both. */
+  private async lockRequest(tx: Tx, user: AuthUser, requestId: string) {
+    const first = await tx.hospitalRequest.findUnique({ where: { id: requestId }, select: { caseId: true, hospitalId: true } });
+    if (!first) throw new HttpError(404, "No such request");
+    assertHospitalAccess(user, first.hospitalId, "write");
+    const c = await this.lockCase(tx, first.caseId);
+    const q = await tx.hospitalRequest.findUniqueOrThrow({ where: { id: requestId } });
+    return { q, c };
+  }
+
+  /** Ask the next 3 in the plan; with nobody left (or after 3 rounds) the case ends as no_answer. */
+  private async askNextRound(tx: Tx, caseId: string, now: Date): Promise<string[]> {
+    const c = await tx.case.findUniqueOrThrow({ where: { id: caseId }, select: { round: true, plan: true, roundSeconds: true } });
+    const next = c.round + 1;
+    const plan = c.plan as unknown as PlanItem[];
+    const slice = next > MAX_ROUNDS ? [] : plan.slice((next - 1) * ROUND_SIZE, next * ROUND_SIZE);
+
+    if (slice.length === 0) {
+      await tx.case.update({ where: { id: caseId }, data: { status: "no_answer", closedReason: "no_answer", closedAt: now, roundDeadline: null } });
+      await this.event(tx, caseId, "no_answer", { rounds: c.round }, now);
+      return [];
+    }
+
+    const deadline = new Date(now.getTime() + c.roundSeconds * 1000);
+    await tx.hospitalRequest.createMany({
+      data: slice.map((p, i) => ({
+        caseId,
+        hospitalId: p.hospitalId,
+        round: next,
+        rank: (next - 1) * ROUND_SIZE + i + 1,
+        sentAt: now,
+        deadline,
+        status: "waiting" as const,
+        unit: p.unit,
+        missing: p.missing as unknown as Prisma.InputJsonValue,
+        score: p.score,
+        tMin: p.tMin,
+        km: p.km,
+        pFree: p.pFree,
+        pSource: p.pSource,
+      })),
+      skipDuplicates: true,
+    });
+    await tx.case.update({ where: { id: caseId }, data: { round: next, roundDeadline: deadline, status: "asking" } });
+    const hospitals = slice.map((p) => p.hospitalId);
+    await this.event(tx, caseId, "round_sent", { round: next, hospitals, deadline }, now);
+    return hospitals;
+  }
+
+  private async anyUnit(tx: Tx, hospitalId: string): Promise<Unit | null> {
+    const units = await tx.hospitalUnit.findMany({ where: { hospitalId }, orderBy: { freeBeds: "desc" } });
+    return (units.find((u) => u.unit === "emergency") ?? units[0])?.unit ?? null;
+  }
+
+  private takeBed(tx: Tx, hospitalId: string, unit: Unit, now: Date) {
+    return tx.$executeRaw`
+      update hospital_units set free_beds = greatest(free_beds - 1, 0), updated_at = ${now}
+      where hospital_id = ${hospitalId} and unit = ${unit}::"Unit"`;
+  }
+
+  private event(tx: Tx, caseId: string, kind: string, data: Record<string, unknown>, at: Date) {
+    return tx.caseEvent.create({ data: { caseId, kind, data: data as Prisma.InputJsonValue, at } });
+  }
+
+  private async ringBell(hospitalId: string) {
+    this.notifier.toHospital(hospitalId, "bell", { unread: await this.unreadCount(hospitalId) });
+  }
+
+  /** Push the change: full status to the family, a nudge and the bell to each hospital touched. */
+  private async publish(caseId: string, touched: string[], newlyAsked: string[] = []) {
+    try {
+      const c = await this.prisma.case.findUniqueOrThrow({ where: { id: caseId }, select: { code: true, status: true } });
+      this.notifier.toCase(c.code, "case:status", await this.familyStatus(c.code));
+      for (const h of new Set(touched)) {
+        this.notifier.toHospital(h, newlyAsked.includes(h) ? "request:new" : "request:changed", { caseId, status: c.status });
+        await this.ringBell(h);
+      }
+      this.notifier.toRadar("case:changed", { caseId, status: c.status });
+    } catch (err) {
+      // The change is saved; a failed push must not turn it into an error.
+      console.error("publish failed", err);
+    }
+  }
+}
+
+export type { PlanResult };

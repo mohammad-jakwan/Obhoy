@@ -1,0 +1,156 @@
+// What Obhoy knows about each emergency type: the danger questions, what a
+// hospital needs to treat it, and the round and timer rules.
+// Ported from v2 (web/src/lib/catalog.ts) plus snakebite and poisoning.
+import type { BloodAnswer, BloodGroup, EmergencyType, EquipmentKind, Specialty, Unit } from "../generated/prisma/client.js";
+
+export const EMERGENCY_TYPES = [
+  "maternal", "injury", "child", "heart", "stroke", "burns", "dengue", "snakebite", "poisoning", "other",
+] as const satisfies readonly EmergencyType[];
+
+// ---------------------------------------------------------------- danger questions
+
+export interface DangerQuestion {
+  id: string;
+  /** A "yes" means the patient is bleeding: Obhoy then asks the blood group. */
+  bleeding?: boolean;
+  /** A "yes" means a ventilator is needed (neurotoxic snakebite, pesticide poisoning). */
+  ventilator?: boolean;
+  /** A "yes" means atropine is needed (organophosphate pesticide signs). */
+  atropine?: boolean;
+}
+
+/**
+ * DRAFTS awaiting doctor review: drafted with AI help from the WHO/ICRC/MSF
+ * Interagency Integrated Triage Tool, WHO child danger signs, BE-FAST and WHO
+ * dengue warning signs. Any "yes" makes the case red. Wording lives in the
+ * frontend texts under danger.<id>.
+ */
+export const DANGER_QUESTIONS: Record<EmergencyType, DangerQuestion[]> = {
+  maternal: [{ id: "maternal.bleeding", bleeding: true }, { id: "maternal.faint" }, { id: "maternal.fits" }],
+  injury: [{ id: "injury.bleeding", bleeding: true }, { id: "injury.unconscious" }, { id: "injury.breathing" }, { id: "injury.spine" }],
+  child: [{ id: "child.breathing" }, { id: "child.sleepy" }, { id: "child.drink" }, { id: "child.cold" }],
+  heart: [{ id: "heart.pain" }, { id: "heart.spread" }, { id: "heart.breath" }],
+  stroke: [{ id: "stroke.face" }, { id: "stroke.arm" }, { id: "stroke.speech" }, { id: "stroke.balance" }],
+  burns: [{ id: "burns.place" }, { id: "burns.size" }, { id: "burns.airway" }, { id: "burns.electric" }],
+  dengue: [{ id: "dengue.belly" }, { id: "dengue.bleeding", bleeding: true }, { id: "dengue.shock" }, { id: "dengue.urine" }],
+  // NEW, draft: swelling spreading up the limb; drooping eyelids, double vision or
+  // trouble swallowing; bleeding from gums or the bite; trouble breathing; sleepy or confused.
+  snakebite: [
+    { id: "snakebite.swelling" },
+    { id: "snakebite.eyes", ventilator: true },
+    { id: "snakebite.bleeding", bleeding: true },
+    { id: "snakebite.breathing", ventilator: true },
+    { id: "snakebite.sleepy" },
+  ],
+  // NEW, draft: unconscious or very sleepy; trouble breathing; fits; heavy sweating,
+  // drooling or tiny pupils (pesticide signs); swallowed kerosene, acid or a cleaning liquid.
+  poisoning: [
+    { id: "poisoning.unconscious" },
+    { id: "poisoning.breathing", ventilator: true },
+    { id: "poisoning.fits" },
+    { id: "poisoning.pesticide", ventilator: true, atropine: true },
+    { id: "poisoning.corrosive" },
+  ],
+  other: [{ id: "other.unconscious" }, { id: "other.bleeding", bleeding: true }, { id: "other.severe" }],
+};
+
+/** Shown next to the questions until the team's doctors sign them off. */
+export const DANGER_SIGNS_REVIEWED = false;
+
+export type Level = "red" | "amber" | "green";
+
+/**
+ * Types where time matters even with no danger sign yet (DRAFT, needs doctor
+ * review): a heart attack or stroke can get worse in minutes, and snakebite
+ * and poisoning need hospital care before signs show.
+ */
+export const TIME_CRITICAL: ReadonlySet<EmergencyType> = new Set(["heart", "stroke", "snakebite", "poisoning"]);
+
+export interface DangerAssessment {
+  level: Level;
+  red: boolean;
+  bleeding: boolean;
+  needsVentilator: boolean;
+  needsAtropine: boolean;
+  /** Danger questions answered yes. */
+  yes: string[];
+  /** Danger questions the family did not answer. */
+  unanswered: string[];
+}
+
+/**
+ * red   = any danger answer is yes (the handover's rule; shows call 999).
+ * amber = no yes, but a question was left unanswered or the type is time-critical.  (DRAFT)
+ * green = every question answered no, and the type is not time-critical.            (DRAFT)
+ * The AI never decides the level.
+ */
+export function assessDanger(type: EmergencyType, answers: Record<string, boolean | null | undefined>): DangerAssessment {
+  const qs = DANGER_QUESTIONS[type];
+  const yesQs = qs.filter((q) => answers[q.id] === true);
+  const unanswered = qs.filter((q) => typeof answers[q.id] !== "boolean").map((q) => q.id);
+  const red = yesQs.length > 0;
+  const level: Level = red ? "red" : unanswered.length > 0 || TIME_CRITICAL.has(type) ? "amber" : "green";
+  return {
+    level,
+    red,
+    bleeding: yesQs.some((q) => q.bleeding),
+    needsVentilator: yesQs.some((q) => q.ventilator),
+    needsAtropine: yesQs.some((q) => q.atropine),
+    yes: yesQs.map((q) => q.id),
+    unanswered,
+  };
+}
+
+// ---------------------------------------------------------------- what a hospital needs
+
+export interface Requirement {
+  specialists: Specialty[];
+  equipment: EquipmentKind[];
+  /** A free bed is needed in at least one of these; the first is preferred. */
+  units: Unit[];
+  /** Needs anti-snake venom in stock. */
+  antivenom?: boolean;
+}
+
+/** The medical check, from the v2 brief plus the handover's section 5. */
+export const REQUIREMENTS: Record<EmergencyType, Requirement> = {
+  maternal: { specialists: ["obstetrician", "anaesthetist"], equipment: ["operating_theatre"], units: ["maternity", "emergency"] },
+  injury: { specialists: ["surgeon", "anaesthetist"], equipment: ["operating_theatre", "xray"], units: ["emergency", "icu"] },
+  child: { specialists: ["paediatrician"], equipment: [], units: ["picu", "nicu", "emergency"] },
+  heart: { specialists: ["cardiologist"], equipment: ["ecg"], units: ["ccu", "icu", "emergency"] },
+  stroke: { specialists: ["neurologist"], equipment: ["ct_scan"], units: ["icu", "hdu", "emergency"] },
+  burns: { specialists: ["burn_surgeon"], equipment: [], units: ["burn", "icu"] },
+  dengue: { specialists: ["medicine"], equipment: [], units: ["dengue", "hdu", "emergency"] },
+  snakebite: { specialists: [], equipment: [], units: ["icu", "hdu"], antivenom: true },
+  poisoning: { specialists: ["emergency_physician"], equipment: [], units: ["icu"] },
+  other: { specialists: ["emergency_physician"], equipment: [], units: ["emergency"] },
+};
+
+// ---------------------------------------------------------------- blood
+
+export const BLOOD_LABEL: Record<BloodAnswer, string> = {
+  A_POS: "A+", A_NEG: "A-", B_POS: "B+", B_NEG: "B-", AB_POS: "AB+", AB_NEG: "AB-", O_POS: "O+", O_NEG: "O-", unknown: "unknown",
+};
+export const BLOOD_FROM_LABEL = Object.fromEntries(Object.entries(BLOOD_LABEL).map(([k, v]) => [v, k])) as Record<string, BloodAnswer>;
+
+/** Red-cell donors each patient group can receive from. Unknown is treated as O-. */
+export const DONORS: Record<BloodAnswer, BloodGroup[]> = {
+  O_NEG: ["O_NEG"],
+  O_POS: ["O_POS", "O_NEG"],
+  A_NEG: ["A_NEG", "O_NEG"],
+  A_POS: ["A_POS", "A_NEG", "O_POS", "O_NEG"],
+  B_NEG: ["B_NEG", "O_NEG"],
+  B_POS: ["B_POS", "B_NEG", "O_POS", "O_NEG"],
+  AB_NEG: ["AB_NEG", "A_NEG", "B_NEG", "O_NEG"],
+  AB_POS: ["A_POS", "A_NEG", "B_POS", "B_NEG", "AB_POS", "AB_NEG", "O_POS", "O_NEG"],
+  unknown: ["O_NEG"],
+};
+
+// ---------------------------------------------------------------- rounds and timers
+
+export const ROUND_SIZE = 3;
+export const MAX_ROUNDS = 3;
+export const MAX_KM = 40;
+export const ROUND_SECONDS = 180;
+export const DEMO_ROUND_SECONDS = 20;
+export const HOLD_MINUTES = 30;

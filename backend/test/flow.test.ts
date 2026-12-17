@@ -1,0 +1,270 @@
+// The case flow against the seeded demo database, with a clock the tests move
+// forward instead of waiting. Every case is deleted and every bed count put
+// back afterwards.
+import assert from "node:assert/strict";
+import { after, before, beforeEach, describe, it } from "node:test";
+import request from "supertest";
+import { createApp } from "../src/app.js";
+import { LoginLimiter } from "../src/auth/loginLimiter.js";
+import { CaseService } from "../src/cases/service.js";
+import type { Notifier } from "../src/notify.js";
+import { STAFF_PASSWORD, login, prisma } from "./helpers.js";
+
+let clock = new Date();
+const sent: { to: string; event: string; payload: any }[] = [];
+const notifier: Notifier = {
+  toCase: (code, event, payload) => void sent.push({ to: `case:${code}`, event, payload }),
+  toHospital: (id, event, payload) => void sent.push({ to: `hospital:${id}`, event, payload }),
+  toRadar: (event, payload) => void sent.push({ to: "radar", event, payload }),
+};
+const service = new CaseService(prisma, { notifier, now: () => clock });
+const app = createApp({ prisma, limiter: new LoginLimiter(), cases: service });
+
+const made: string[] = [];
+let beds: { hospitalId: string; unit: string; freeBeds: number }[] = [];
+const tokens = new Map<string, string>();
+
+async function tokenFor(hospitalId: string) {
+  if (!tokens.has(hospitalId)) tokens.set(hospitalId, await login(app, `${hospitalId}@obhoy.test`, STAFF_PASSWORD));
+  return tokens.get(hospitalId)!;
+}
+const seconds = (s: number) => (clock = new Date(clock.getTime() + s * 1000));
+
+/** "Something else", every danger question no, from Aftabnagar: 8 hospitals can take it. */
+async function newCase(extra: Record<string, unknown> = {}) {
+  const res = await request(app)
+    .post("/cases")
+    .send({
+      type: "other", lang: "en", lat: 23.7667, lng: 90.4469, areaId: "aftabnagar", phone: "01009990002", consent: true,
+      danger: { "other.unconscious": false, "other.bleeding": false, "other.severe": false },
+      ...extra,
+    });
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  made.push(res.body.code);
+  const c = await prisma.case.findUniqueOrThrow({ where: { code: res.body.code } });
+  return { code: res.body.code as string, id: c.id, body: res.body };
+}
+const requestsOf = (caseId: string, round?: number) =>
+  prisma.hospitalRequest.findMany({ where: { caseId, ...(round ? { round } : {}) }, orderBy: { rank: "asc" } });
+const status = async (code: string) => (await request(app).get(`/cases/${code}`)).body;
+
+before(async () => {
+  beds = await prisma.hospitalUnit.findMany({ select: { hospitalId: true, unit: true, freeBeds: true } });
+});
+beforeEach(() => {
+  clock = new Date();
+  sent.length = 0;
+});
+after(async () => {
+  await prisma.case.deleteMany({ where: { code: { in: made } } });
+  for (const b of beds) {
+    await prisma.hospitalUnit.update({ where: { hospitalId_unit: { hospitalId: b.hospitalId, unit: b.unit as never } }, data: { freeBeds: b.freeBeds } });
+  }
+  await prisma.$disconnect();
+});
+
+describe("sending a case", () => {
+  it("works out the level from the danger answers and asks the best 3 at once", async () => {
+    const { code, id, body } = await newCase();
+    assert.equal(body.level, "green");
+    assert.equal(body.status, "asking");
+    const round1 = await requestsOf(id, 1);
+    assert.equal(round1.length, 3);
+    assert.ok(round1.every((q) => q.status === "waiting" && q.deadline.getTime() - clock.getTime() === 180_000));
+    const scores = round1.map((q) => q.score!);
+    assert.deepEqual(scores, [...scores].sort((a, b) => b - a));
+
+    // Pushed to the family and to each hospital asked, with the bell count.
+    assert.ok(sent.some((m) => m.to === `case:${code}` && m.event === "case:status" && m.payload.round === 1));
+    for (const q of round1) {
+      assert.ok(sent.some((m) => m.to === `hospital:${q.hospitalId}` && m.event === "request:new"));
+      assert.ok(sent.some((m) => m.to === `hospital:${q.hospitalId}` && m.event === "bell" && m.payload.unread >= 1));
+      assert.ok(!JSON.stringify(sent.filter((m) => m.to.startsWith("hospital:"))).includes(code), "hospitals never get the case code");
+    }
+  });
+
+  it("a yes answer makes it red with the call-999 note", async () => {
+    const { code } = await newCase({ danger: { "other.unconscious": true } });
+    const s = await status(code);
+    assert.equal(s.level, "red");
+    assert.equal(s.call999, true);
+  });
+
+  it("uses 20-second rounds in demo mode", async () => {
+    const demo = new CaseService(prisma, { now: () => clock, demoMode: true });
+    const { code } = await demo.create({ type: "other", lang: "bn", danger: {}, lat: 23.7667, lng: 90.4469 });
+    made.push(code);
+    const c = await prisma.case.findUniqueOrThrow({ where: { code } });
+    assert.equal(c.roundSeconds, 20);
+    assert.equal(c.roundDeadline!.getTime() - clock.getTime(), 20_000);
+  });
+
+  it("with no hospital within 40 km, tells the family plainly and shows 999", async () => {
+    const { code } = await newCase({ lat: 23.2423, lng: 90.4348, areaId: "shariatpur" });
+    const s = await status(code);
+    assert.equal(s.status, "no_hospital");
+    assert.equal(s.call999, true);
+    assert.equal(s.notice.title.en, "No hospital within 40 km on Obhoy");
+    assert.ok(s.nearestEr.hospital.nameEn);
+  });
+});
+
+describe("rounds", () => {
+  it("a round that runs out asks the next 3; after 3 rounds the family is told plainly to call 999", async () => {
+    const { code, id } = await newCase();
+
+    seconds(179);
+    assert.equal(await service.tick([id]), 0, "not yet");
+
+    seconds(2);
+    assert.equal(await service.tick([id]), 1);
+    assert.ok((await requestsOf(id, 1)).every((q) => q.status === "timed_out"));
+    const round2 = await requestsOf(id, 2);
+    assert.equal(round2.length, 3);
+    assert.ok(sent.some((m) => m.to === `hospital:${round2[0]!.hospitalId}` && m.event === "request:new"));
+
+    seconds(181);
+    await service.tick([id]);
+    assert.equal((await requestsOf(id, 3)).length, 2, "the 8 hospitals that can take it, 3 + 3 + 2");
+
+    seconds(181);
+    await service.tick([id]);
+    const s = await status(code);
+    assert.equal(s.status, "no_answer");
+    assert.equal(s.call999, true);
+    assert.equal(s.notice.title.en, "No hospital answered in time");
+    assert.equal(s.notice.body.bn, "এখনই ৯৯৯-এ কল করুন, আর নিচের সবচেয়ে কাছের জরুরি বিভাগে যান।");
+    assert.ok(s.nearestEr);
+    assert.deepEqual(
+      s.timeline.map((e: { kind: string }) => e.kind),
+      ["created", "round_sent", "round_timed_out", "round_sent", "round_timed_out", "round_sent", "round_timed_out", "no_answer"],
+    );
+    assert.equal((await requestsOf(id)).length, 8, "nobody asked twice");
+  });
+
+  it("when everyone in a round redirects, the next round goes out at once", async () => {
+    const { code, id } = await newCase();
+    const round1 = await requestsOf(id, 1);
+    for (const q of round1) {
+      const res = await request(app)
+        .post(`/triage/requests/${q.id}/redirect`)
+        .set("Authorization", `Bearer ${await tokenFor(q.hospitalId)}`)
+        .send({ reason: "No ER bed right now" });
+      assert.equal(res.status, 200);
+    }
+    assert.equal((await requestsOf(id, 2)).length, 3);
+    const s = await status(code);
+    assert.equal(s.round, 2);
+    assert.ok(s.asked.some((a: { status: string; redirectReason: string }) => a.status === "redirected" && a.redirectReason === "No ER bed right now"));
+  });
+});
+
+describe("first accept wins", () => {
+  it("lets exactly one of three hospitals that accept at the same moment take the patient", async () => {
+    const { code, id } = await newCase();
+    const round1 = await requestsOf(id, 1);
+    const auth = await Promise.all(round1.map((q) => tokenFor(q.hospitalId)));
+    const before = await prisma.hospitalUnit.findMany({ where: { hospitalId: { in: round1.map((q) => q.hospitalId) }, unit: "emergency" } });
+
+    const answers = await Promise.all(
+      round1.map((q, i) =>
+        request(app).post(`/triage/requests/${q.id}/accept`).set("Authorization", `Bearer ${auth[i]}`).send({ doctorName: `Dr. Test ${i}` }),
+      ),
+    );
+    const won = answers.filter((r) => r.status === 200);
+    const lost = answers.filter((r) => r.status === 409);
+    assert.equal(won.length, 1, answers.map((r) => `${r.status} ${JSON.stringify(r.body)}`).join("; "));
+    assert.equal(lost.length, 2);
+    assert.ok(lost.every((r) => ["already_taken", "not_waiting"].includes(r.body.reason)));
+
+    const after = await requestsOf(id, 1);
+    const winner = after.find((q) => q.status === "accepted")!;
+    assert.ok(after.filter((q) => q !== winner).every((q) => q.status === "withdrawn"));
+
+    const c = await prisma.case.findUniqueOrThrow({ where: { id } });
+    assert.equal(c.status, "accepted");
+    assert.equal(c.acceptedHospitalId, winner.hospitalId);
+    assert.equal(c.holdUntil!.getTime() - clock.getTime(), 30 * 60_000);
+
+    // One bed taken, at the winner only.
+    const nowBeds = await prisma.hospitalUnit.findMany({ where: { hospitalId: { in: round1.map((q) => q.hospitalId) }, unit: "emergency" } });
+    for (const b of nowBeds) {
+      const was = before.find((x) => x.hospitalId === b.hospitalId)!.freeBeds;
+      assert.equal(b.freeBeds, b.hospitalId === winner.hospitalId ? was - 1 : was);
+    }
+
+    // The family sees who took them; the timer no longer moves the case.
+    const s = await status(code);
+    assert.equal(s.accepted.hospital.id, winner.hospitalId);
+    assert.ok(s.accepted.doctorName.startsWith("Dr. Test"));
+    seconds(200);
+    assert.equal(await service.tick([id]), 0);
+  });
+
+  it("closes the case when the patient arrives", async () => {
+    const { code, id } = await newCase();
+    const [q] = await requestsOf(id, 1);
+    const auth = { Authorization: `Bearer ${await tokenFor(q!.hospitalId)}` };
+    assert.equal((await request(app).post(`/triage/requests/${q!.id}/accept`).set(auth).send({ doctorName: "Dr. Rahman" })).status, 200);
+    seconds(600);
+    assert.equal((await request(app).post(`/triage/requests/${q!.id}/arrived`).set(auth)).status, 200);
+    const s = await status(code);
+    assert.equal(s.status, "arrived");
+    assert.ok(s.arrivedAt);
+    seconds(3600);
+    assert.equal(await service.tick([id]), 0, "an arrived patient's hold never runs out");
+  });
+});
+
+describe("bed hold", () => {
+  it("gives the bed back when 30 minutes pass without the patient", async () => {
+    const { code, id } = await newCase();
+    const [q] = await requestsOf(id, 1);
+    const auth = { Authorization: `Bearer ${await tokenFor(q!.hospitalId)}` };
+    const bedsBefore = (await prisma.hospitalUnit.findUniqueOrThrow({ where: { hospitalId_unit: { hospitalId: q!.hospitalId, unit: "emergency" } } })).freeBeds;
+    await request(app).post(`/triage/requests/${q!.id}/accept`).set(auth).send({ doctorName: "Dr. Rahman" });
+
+    seconds(29 * 60);
+    assert.equal(await service.tick([id]), 0, "still held at 29 minutes");
+    seconds(61);
+    assert.equal(await service.tick([id]), 1);
+
+    const s = await status(code);
+    assert.equal(s.status, "hold_expired");
+    assert.equal(s.notice.title.en, "The bed hold has ended");
+    const bedsAfter = (await prisma.hospitalUnit.findUniqueOrThrow({ where: { hospitalId_unit: { hospitalId: q!.hospitalId, unit: "emergency" } } })).freeBeds;
+    assert.equal(bedsAfter, bedsBefore, "the bed is free again");
+    assert.ok(s.timeline.some((e: { kind: string }) => e.kind === "hold_expired"));
+    assert.ok(sent.some((m) => m.to === `hospital:${q!.hospitalId}` && m.event === "request:changed"));
+  });
+});
+
+describe("Triage bell and family blood stock", () => {
+  it("new requests raise the unread count and opening one clears it", async () => {
+    const { id } = await newCase();
+    const [q] = await requestsOf(id, 1);
+    const auth = { Authorization: `Bearer ${await tokenFor(q!.hospitalId)}` };
+    const before = (await request(app).get("/triage/requests").set(auth)).body.unread as number;
+    assert.ok(before >= 1);
+    const read = await request(app).post(`/triage/requests/${q!.id}/read`).set(auth);
+    assert.equal(read.status, 200);
+    assert.equal((await request(app).get("/triage/requests").set(auth)).body.unread, before - 1);
+    assert.ok(sent.some((m) => m.to === `hospital:${q!.hospitalId}` && m.event === "bell" && m.payload.unread === before - 1));
+  });
+
+  it("shows the family the accepted hospital's stock for their blood group, with when it was updated", async () => {
+    const { code, id } = await newCase({ danger: { "other.bleeding": true }, bloodGroup: "B+" });
+    const [q] = await requestsOf(id, 1);
+    await request(app)
+      .post(`/triage/requests/${q!.id}/accept`)
+      .set("Authorization", `Bearer ${await tokenFor(q!.hospitalId)}`)
+      .send({ doctorName: "Dr. Rahman" });
+    const s = await status(code);
+    const stock = await prisma.bloodStock.findUnique({ where: { hospitalId_bloodGroup: { hospitalId: q!.hospitalId, bloodGroup: "B_POS" } } });
+    assert.equal(s.bloodGroup, "B+");
+    assert.equal(s.accepted.blood.group, "B+");
+    assert.equal(s.accepted.blood.bags, stock?.bags ?? 0);
+    assert.ok(s.accepted.blood.compatibleBags >= s.accepted.blood.bags);
+    assert.equal(new Date(s.accepted.blood.updatedAt).getTime(), stock!.updatedAt.getTime());
+  });
+});

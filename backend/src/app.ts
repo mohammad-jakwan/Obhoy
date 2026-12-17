@@ -9,10 +9,13 @@ import { authRoutes } from "./routes/auth.js";
 import { caseRoutes } from "./routes/cases.js";
 import { triageRoutes } from "./routes/triage.js";
 import { radarRoutes } from "./routes/radar.js";
+import { CaseService } from "./cases/service.js";
 
 export interface AppDeps {
   prisma: PrismaClient;
   limiter?: LoginLimiter;
+  /** The case flow; pass one with a socket notifier (server) or a test clock (tests). */
+  cases?: CaseService;
 }
 
 /**
@@ -23,9 +26,10 @@ export interface AppDeps {
  *   POST /cases                            family, no login: returns the case code
  *   GET  /cases/:code                      family, the code is the key
  *   /triage/...                            HOSPITAL_STAFF (own hospital) or ADMIN (read)
+ *     POST /triage/requests/:id/accept|redirect|arrived|read   staff of that hospital
  *   /radar/...                             ADMIN
  */
-export function createApp({ prisma, limiter = new LoginLimiter() }: AppDeps) {
+export function createApp({ prisma, limiter = new LoginLimiter(), cases = new CaseService(prisma, { demoMode: config.demoMode }) }: AppDeps) {
   const app = express();
   app.use(cors({ origin: config.frontendOrigin }));
   app.use(express.json({ limit: "50kb" }));
@@ -35,8 +39,8 @@ export function createApp({ prisma, limiter = new LoginLimiter() }: AppDeps) {
   });
 
   app.use("/auth", authRoutes(prisma, limiter));
-  app.use("/cases", caseRoutes(prisma));
-  app.use("/triage", requireAuth(prisma), requireRole("HOSPITAL_STAFF", "ADMIN"), triageRoutes(prisma));
+  app.use("/cases", caseRoutes(cases));
+  app.use("/triage", requireAuth(prisma), requireRole("HOSPITAL_STAFF", "ADMIN"), triageRoutes(prisma, cases));
   app.use("/radar", requireAuth(prisma), requireRole("ADMIN"), radarRoutes(prisma));
 
   app.use((_req, res) => {
