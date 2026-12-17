@@ -6,7 +6,7 @@ import { io } from "socket.io-client";
 import { ApiError, SOCKET_URL, getStatus, type BloodInfo, type FamilyStatus, type HospitalBrief, type Missing } from "./api";
 import { PhoneIcon } from "./icons";
 import { Note } from "./Shell";
-import { EQUIP, SPEC, TIPS, TYPE_NAME, UNIT, bnDigits, pick, t, type Lang, type TextKey } from "./texts";
+import { EQUIP, SPEC, TIPS, TYPE_NAME, UNIT, bnDigits, missingBloodLabel, pick, t, type Lang, type TextKey } from "./texts";
 
 const POLL_MS = 15_000;
 
@@ -32,7 +32,7 @@ function ago(lang: Lang, iso: string | null, now: number): string | null {
 function missingText(lang: Lang, m: Missing): string {
   if (m.kind === "specialist") return t(lang, "missing.specialist", { item: pick(lang, SPEC[m.item] ?? { en: m.item, bn: m.item }) });
   if (m.kind === "equipment") return t(lang, "missing.equipment", { item: pick(lang, EQUIP[m.item] ?? { en: m.item, bn: m.item }) });
-  if (m.kind === "blood") return t(lang, "missing.blood", { item: m.item === "unknown" ? "O-" : m.item });
+  if (m.kind === "blood") return t(lang, "missing.blood", { item: missingBloodLabel(m.item) });
   if (m.kind === "bed") return t(lang, "missing.bed");
   if (m.kind === "blood_bank") return t(lang, "missing.blood_bank");
   return t(lang, "missing.antivenom");

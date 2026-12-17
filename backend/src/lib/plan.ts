@@ -1,7 +1,7 @@
 // Which hospitals to ask, in which order. Pure: no database, no clock.
 // Ported from v2 (web/src/lib/plan.ts, medical.ts) with snakebite and poisoning.
 import type { BloodAnswer, EmergencyType, EquipmentKind, MatchKind, Specialty, Unit } from "../generated/prisma/client.js";
-import { DONORS, MAX_KM, MAX_ROUNDS, REQUIREMENTS, ROUND_SIZE } from "./catalog.js";
+import { BLOOD_LABEL, DONORS, MAX_KM, MAX_ROUNDS, REQUIREMENTS, ROUND_SIZE } from "./catalog.js";
 import { haversineKm, travelMinutes } from "./geo.js";
 import { estimatePFree, suitability } from "./score.js";
 
@@ -82,7 +82,8 @@ export function medicalCheck(h: HospitalSnapshot, needs: CaseNeeds): CheckResult
     compatibleBags = h.bloodStock.filter((b) => donors.includes(b.bloodGroup)).reduce((n, b) => n + b.bags, 0);
     const bank = h.equipment.some((x) => x.equipment === "blood_bank" && x.working);
     if (!bank) missing.push({ kind: "blood_bank", item: "blood_bank" });
-    else if (compatibleBags < 1) missing.push({ kind: "blood", item: needs.bloodGroup ?? "unknown" });
+    // The item is the label people read ("AB+"), not the database name ("AB_POS").
+    else if (compatibleBags < 1) missing.push({ kind: "blood", item: BLOOD_LABEL[needs.bloodGroup ?? "unknown"] });
   }
 
   return { pass: missing.length === 0, unit, fallbackUnit, missing, compatibleBags };

@@ -313,3 +313,10 @@ export function t(lang: Lang, key: TextKey, vars: Record<string, string | number
 }
 
 export const pick = (lang: Lang, p: Pair) => p[lang];
+
+/**
+ * A hospital's missing blood group as people read it: "AB+". Unknown counts as
+ * O- (all the hospital can give). Older requests stored "AB_POS", so that is read too.
+ */
+export const missingBloodLabel = (item: string) =>
+  item === "unknown" ? "O-" : item.replace(/_POS$/, "+").replace(/_NEG$/, "-");

@@ -99,6 +99,15 @@ describe("plan: who is asked, in which order", () => {
     assert.equal(medicalCheck(hospital("x", 0, 0, { equipment: bank, bloodStock: [{ bloodGroup: "A_POS", bags: 5 }] }), bleeding).pass, false);
     assert.equal(medicalCheck(hospital("x", 0, 0, { equipment: bank, bloodStock: [{ bloodGroup: "O_NEG", bags: 1 }] }), bleeding).pass, true);
   });
+
+  it("names a missing blood group as people read it (A-, not A_NEG)", () => {
+    const bank = [{ equipment: "blood_bank" as const, working: true }];
+    const check = (bloodGroup: CaseNeeds["bloodGroup"]) =>
+      medicalCheck(hospital("x", 0, 0, { equipment: bank, bloodStock: [] }), { ...other, bleeding: true, bloodGroup }).missing;
+    assert.deepEqual(check("A_NEG"), [{ kind: "blood", item: "A-" }]);
+    assert.deepEqual(check("AB_POS"), [{ kind: "blood", item: "AB+" }]);
+    assert.deepEqual(check(null), [{ kind: "blood", item: "unknown" }]);
+  });
 });
 
 describe("danger level", () => {

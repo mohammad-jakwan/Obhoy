@@ -3,7 +3,7 @@
 // actions (accept, forward, bed hold, patient arrived, ask for blood).
 import { useState } from "react";
 import { PhoneIcon } from "@/help/icons";
-import { DANGER, EQUIP, SPEC, TYPE_NAME, UNIT, pick, type Lang } from "@/help/texts";
+import { DANGER, EQUIP, SPEC, TYPE_NAME, UNIT, missingBloodLabel, pick, type Lang } from "@/help/texts";
 import { BLOOD_GROUPS, type DeskRequest, type Level } from "./api";
 import { clock, groupPhone, num, timeOfDay, tt, type TriageKey } from "./texts";
 
@@ -98,7 +98,7 @@ function missingText(lang: Lang, m: { kind: string; item: string }): string {
   if (m.kind === "equipment") return lang === "bn" ? `চালু ${name(EQUIP)}` : `working ${name(EQUIP)}`;
   if (m.kind === "bed") return lang === "bn" ? "খালি বেড" : "a free bed";
   if (m.kind === "blood_bank") return lang === "bn" ? "ব্লাড ব্যাংক" : "a blood bank";
-  if (m.kind === "blood") return lang === "bn" ? `${m.item === "unknown" ? "O-" : m.item} রক্ত` : `${m.item === "unknown" ? "O-" : m.item} blood`;
+  if (m.kind === "blood") return lang === "bn" ? `${missingBloodLabel(m.item)} রক্ত` : `${missingBloodLabel(m.item)} blood`;
   return lang === "bn" ? "অ্যান্টিভেনম" : "antivenom";
 }
 
