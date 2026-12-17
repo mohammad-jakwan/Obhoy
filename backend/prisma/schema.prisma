@@ -1,7 +1,10 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// Obhoy database schema (PostgreSQL on Supabase, reached only through Prisma).
+//
+// Enum values for emergency types, units, specialties and equipment use the
+// same lowercase keys as the frontend texts (danger.maternal.*, units.icu ...),
+// so nothing has to be translated between the API and the screens.
+//
+// All demo data is fictional. No patient names are ever stored.
 
 generator client {
   provider = "prisma-client"
@@ -10,4 +13,456 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+// ---------------------------------------------------------------- enums
+
+enum Role {
+  FAMILY
+  HOSPITAL_STAFF
+  ADMIN
+}
+
+enum EmergencyType {
+  maternal
+  injury
+  child
+  heart
+  stroke
+  burns
+  dengue
+  snakebite
+  poisoning
+  other
+}
+
+enum HospitalKind {
+  government
+  private
+}
+
+enum Unit {
+  emergency
+  icu
+  hdu
+  ccu
+  picu
+  nicu
+  maternity
+  burn
+  dengue
+}
+
+enum Specialty {
+  obstetrician
+  anaesthetist
+  surgeon
+  paediatrician
+  cardiologist
+  neurologist
+  burn_surgeon
+  medicine
+  emergency_physician
+}
+
+/// Working equipment. "atropine" means atropine is in stock (pesticide poisoning).
+enum EquipmentKind {
+  operating_theatre
+  xray
+  ct_scan
+  blood_bank
+  ecg
+  cath_lab
+  ventilator
+  atropine
+}
+
+/// Stored in the database as "A+", "O-" and so on.
+enum BloodGroup {
+  A_POS  @map("A+")
+  A_NEG  @map("A-")
+  B_POS  @map("B+")
+  B_NEG  @map("B-")
+  AB_POS @map("AB+")
+  AB_NEG @map("AB-")
+  O_POS  @map("O+")
+  O_NEG  @map("O-")
+}
+
+/// The family's answer on the blood-group step: a group, or "don't know".
+enum BloodAnswer {
+  A_POS   @map("A+")
+  A_NEG   @map("A-")
+  B_POS   @map("B+")
+  B_NEG   @map("B-")
+  AB_POS  @map("AB+")
+  AB_NEG  @map("AB-")
+  O_POS   @map("O+")
+  O_NEG   @map("O-")
+  unknown
+}
+
+enum AmbulanceKind {
+  basic
+  ac_oxygen
+  icu
+}
+
+enum Lang {
+  bn
+  en
+}
+
+/// How the emergency type was chosen.
+enum TypeSource {
+  tile
+  ai
+  seed
+}
+
+enum Urgency {
+  emergency
+  urgent
+  routine
+  general
+}
+
+enum CaseStatus {
+  asking
+  accepted
+  arrived
+  no_answer
+  no_hospital
+  hold_expired
+}
+
+/// full: every hospital asked has what the type needs. partial: the closest
+/// were asked anyway, each labelled with what it lacks. none: nobody in 40 km.
+enum MatchKind {
+  full
+  partial
+  none
+}
+
+enum CloseReason {
+  no_hospital_40km
+  no_answer
+}
+
+enum RequestStatus {
+  waiting
+  accepted
+  redirected
+  timed_out
+  withdrawn
+}
+
+/// Where p_free (chance a bed is still free on arrival) came from.
+enum PFreeSource {
+  ai
+  estimate
+}
+
+// ---------------------------------------------------------------- places
+
+model District {
+  id        String     @id
+  nameBn    String     @map("name_bn")
+  nameEn    String     @map("name_en")
+  lat       Float
+  lng       Float
+  areas     Area[]
+  hospitals Hospital[]
+  cases     Case[]
+
+  @@map("districts")
+}
+
+model Area {
+  id         String   @id
+  districtId String   @map("district_id")
+  district   District @relation(fields: [districtId], references: [id])
+  nameBn     String   @map("name_bn")
+  nameEn     String   @map("name_en")
+  lat        Float
+  lng        Float
+  sort       Int      @default(0)
+  cases      Case[]
+
+  @@index([districtId])
+  @@map("areas")
+}
+
+// ---------------------------------------------------------------- hospitals
+
+model Hospital {
+  id              String       @id
+  nameBn          String       @map("name_bn")
+  nameEn          String       @map("name_en")
+  kind            HospitalKind
+  districtId      String       @map("district_id")
+  district        District     @relation(fields: [districtId], references: [id])
+  addressBn       String       @map("address_bn")
+  addressEn       String       @map("address_en")
+  lat             Float
+  lng             Float
+  /// Demo numbers are in the made-up 0100 range.
+  phone           String
+  pricesPublished Boolean      @default(true) @map("prices_published")
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  units         HospitalUnit[]
+  specialists   Specialist[]
+  equipment     Equipment[]
+  bloodStock    BloodStock[]
+  antivenom     AntivenomStock?
+  prices        Price[]
+  erLoad        ErLoad?
+  staff         User[]
+  requests      HospitalRequest[]
+  acceptedCases Case[]            @relation("AcceptedHospital")
+
+  @@index([districtId])
+  @@map("hospitals")
+}
+
+/// Beds per unit. Free beds can never exceed total beds (checked in the API).
+model HospitalUnit {
+  hospitalId String   @map("hospital_id")
+  hospital   Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  unit       Unit
+  totalBeds  Int      @map("total_beds")
+  freeBeds   Int      @map("free_beds")
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@id([hospitalId, unit])
+  @@map("hospital_units")
+}
+
+/// Which specialists are on duty right now.
+model Specialist {
+  hospitalId String    @map("hospital_id")
+  hospital   Hospital  @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  specialty  Specialty
+  onDuty     Boolean   @default(false) @map("on_duty")
+  updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@id([hospitalId, specialty])
+  @@map("specialists")
+}
+
+model Equipment {
+  hospitalId String        @map("hospital_id")
+  hospital   Hospital      @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  equipment  EquipmentKind
+  working    Boolean       @default(false)
+  updatedAt  DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@id([hospitalId, equipment])
+  @@map("equipment")
+}
+
+model BloodStock {
+  hospitalId String     @map("hospital_id")
+  hospital   Hospital   @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  bloodGroup BloodGroup @map("blood_group")
+  bags       Int        @default(0)
+  updatedAt  DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@id([hospitalId, bloodGroup])
+  @@map("blood_stock")
+}
+
+/// Anti-snake venom (ASV) vials in stock; shown on the Triage form like blood stock.
+model AntivenomStock {
+  hospitalId String   @id @map("hospital_id")
+  hospital   Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  vials      Int      @default(0)
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("antivenom_stock")
+}
+
+/// Cost range per emergency type. Shown to families, never used to rank.
+model Price {
+  hospitalId    String        @map("hospital_id")
+  hospital      Hospital      @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  emergencyType EmergencyType @map("emergency_type")
+  depositBdt    Int           @map("deposit_bdt")
+  minBdt        Int           @map("min_bdt")
+  maxBdt        Int           @map("max_bdt")
+  updatedAt     DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@id([hospitalId, emergencyType])
+  @@map("prices")
+}
+
+/// How busy the emergency room is, 0 (empty) to 1 (overflowing). Feeds the
+/// 0.2 x (1 - ER load) part of the Suitability Score.
+model ErLoad {
+  hospitalId String   @id @map("hospital_id")
+  hospital   Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  load       Float    @default(0.5)
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("er_load")
+}
+
+/// An ambulance is free when busyUntil is empty or in the past. Its trip is
+/// simulated from the times in `trip`; there is no driver app yet. The fare is
+/// worked out from the kind (government draft rates), not stored.
+model Ambulance {
+  id         String        @id
+  code       String        @unique
+  kind       AmbulanceKind
+  driverName String        @map("driver_name")
+  phone      String
+  baseLat    Float         @map("base_lat")
+  baseLng    Float         @map("base_lng")
+  busyUntil  DateTime?     @map("busy_until") @db.Timestamptz
+  trip       Json?
+  cases      Case[]
+
+  @@map("ambulances")
+}
+
+// ---------------------------------------------------------------- people
+
+/// FAMILY users are optional (a case can be sent without an account).
+/// HOSPITAL_STAFF must have a hospital and see only that hospital's requests.
+/// ADMIN is for Obhoy Radar. Passwords are stored only as scrypt hashes.
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  role         Role
+  email        String?   @unique
+  phone        String?   @unique
+  passwordHash String?   @map("password_hash")
+  displayName  String    @map("display_name")
+  hospitalId   String?   @map("hospital_id")
+  hospital     Hospital? @relation(fields: [hospitalId], references: [id])
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  lastLoginAt  DateTime? @map("last_login_at") @db.Timestamptz
+
+  cases            Case[]
+  answeredRequests HospitalRequest[]
+
+  @@index([hospitalId])
+  @@map("users")
+}
+
+// ---------------------------------------------------------------- cases
+
+/// One emergency. The phone number is the family's call-back number; only the
+/// hospitals asked see it, only while the case is open, and it is wiped 30
+/// days after the case (phoneWipedAt records when).
+model Case {
+  id           String        @id @default(uuid()) @db.Uuid
+  /// Short public code used in the family's status link.
+  code         String        @unique
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  lang         Lang
+  type         EmergencyType
+  typeSource   TypeSource    @map("type_source")
+  /// The AI's reading: {type, urgency, dangerSigns, language, why}.
+  ai           Json?
+  urgency      Urgency?
+  /// Danger answers, e.g. {"maternal.bleeding": true, "maternal.faint": false}.
+  danger       Json          @default("{}")
+  red          Boolean
+  bleeding     Boolean       @default(false)
+  bloodGroup   BloodAnswer?  @map("blood_group")
+  freeText     String?       @map("free_text")
+  areaId       String?       @map("area_id")
+  area         Area?         @relation(fields: [areaId], references: [id])
+  districtId   String?       @map("district_id")
+  district     District?     @relation(fields: [districtId], references: [id])
+  lat          Float
+  lng          Float
+  phone        String?
+  phoneWipedAt DateTime?     @map("phone_wiped_at") @db.Timestamptz
+  consentAt    DateTime      @map("consent_at") @db.Timestamptz
+  familyUserId String?       @map("family_user_id") @db.Uuid
+  familyUser   User?         @relation(fields: [familyUserId], references: [id])
+
+  demoMode      Boolean    @default(false) @map("demo_mode")
+  roundSeconds  Int        @map("round_seconds")
+  status        CaseStatus
+  match         MatchKind
+  /// Ranked hospitals for all rounds, worked out when the case is sent.
+  plan          Json       @default("[]")
+  /// Hospitals left out and why (too far, missing what the type needs).
+  skipped       Json       @default("[]")
+  nearestEr     Json?      @map("nearest_er")
+  tMax          Float?     @map("t_max")
+  round         Int        @default(0)
+  roundDeadline DateTime?  @map("round_deadline") @db.Timestamptz
+
+  acceptedHospitalId String?      @map("accepted_hospital_id")
+  acceptedHospital   Hospital?    @relation("AcceptedHospital", fields: [acceptedHospitalId], references: [id])
+  acceptedUnit       Unit?        @map("accepted_unit")
+  acceptedAt         DateTime?    @map("accepted_at") @db.Timestamptz
+  doctorName         String?      @map("doctor_name")
+  holdUntil          DateTime?    @map("hold_until") @db.Timestamptz
+  arrivedAt          DateTime?    @map("arrived_at") @db.Timestamptz
+  closedAt           DateTime?    @map("closed_at") @db.Timestamptz
+  closedReason       CloseReason? @map("closed_reason")
+  ambulanceId        String?      @map("ambulance_id")
+  ambulance          Ambulance?   @relation(fields: [ambulanceId], references: [id])
+
+  requests HospitalRequest[]
+  timeline CaseEvent[]
+
+  @@index([status])
+  @@index([createdAt])
+  @@index([districtId, createdAt])
+  @@map("cases")
+}
+
+/// One hospital asked about one case, in one round.
+model HospitalRequest {
+  id             String        @id @default(uuid()) @db.Uuid
+  caseId         String        @map("case_id") @db.Uuid
+  case           Case          @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  hospitalId     String        @map("hospital_id")
+  hospital       Hospital      @relation(fields: [hospitalId], references: [id])
+  round          Int
+  rank           Int
+  sentAt         DateTime      @map("sent_at") @db.Timestamptz
+  deadline       DateTime      @db.Timestamptz
+  status         RequestStatus
+  /// When the desk first opened it; unread requests drive the Triage bell.
+  readAt         DateTime?     @map("read_at") @db.Timestamptz
+  answeredAt     DateTime?     @map("answered_at") @db.Timestamptz
+  answeredById   String?       @map("answered_by_id") @db.Uuid
+  answeredBy     User?         @relation(fields: [answeredById], references: [id])
+  doctorName     String?       @map("doctor_name")
+  redirectReason String?       @map("redirect_reason")
+  unit           Unit?
+  /// What this hospital lacks for the case, e.g. [{"kind":"specialist","item":"neurologist"}].
+  missing        Json          @default("[]")
+  score          Float?
+  tMin           Float?        @map("t_min")
+  km             Float?
+  pFree          Float?        @map("p_free")
+  pSource        PFreeSource?  @map("p_source")
+
+  @@unique([caseId, hospitalId])
+  @@index([hospitalId, status])
+  @@index([caseId])
+  @@map("hospital_requests")
+}
+
+/// Everything that happened to a case, in order, for the live status screen
+/// and for Radar.
+model CaseEvent {
+  id     BigInt   @id @default(autoincrement())
+  caseId String   @map("case_id") @db.Uuid
+  case   Case     @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  at     DateTime @default(now()) @db.Timestamptz
+  kind   String
+  data   Json     @default("{}")
+
+  @@index([caseId, at])
+  @@map("case_timeline")
 }
