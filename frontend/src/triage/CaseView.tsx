@@ -32,8 +32,31 @@ export const isWaiting = (r: DeskRequest, now: number) => r.status === "waiting"
 export const isComing = (r: DeskRequest) => r.status === "accepted" && (r.case.status === "accepted" || r.case.status === "hold_expired");
 
 function ago(lang: Lang, iso: string, now: number) {
-  const min = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60_000));
+  const min = Math.max(0, Math.round((now - Date.parse(iso)) / 60_000));
+  if (!Number.isFinite(min)) return "";
   return min < 1 ? tt(lang, "list.now") : tt(lang, "list.ago", { n: min });
+}
+
+/** The countdown turns red for its last 30 seconds. */
+const LAST_SECONDS = 30;
+
+/**
+ * "2:41 left to answer", live, on a waiting card (small) and in the case (big).
+ * Red in the last 30 seconds, before the request moves on to the next hospitals.
+ */
+export function AnswerCountdown({ lang, deadline, now, big = false }: { lang: Lang; deadline: string; now: number; big?: boolean }) {
+  const ms = Date.parse(deadline) - now;
+  const last = ms <= LAST_SECONDS * 1000;
+  const MARK = "\u0000";
+  const [before, after] = tt(lang, "answer.left", { time: MARK }).split(MARK);
+  const colour = last ? "text-danger" : "text-wine";
+  return (
+    <span role="timer" className={`flex flex-wrap items-baseline gap-x-1.5 font-semibold ${big ? "text-base" : "text-sm"} ${colour}`}>
+      {before?.trim() ? <span>{before.trim()}</span> : null}
+      <span className={`tabular-nums ${big ? "text-3xl font-bold" : ""}`}>{clock(lang, ms)}</span>
+      {after?.trim() ? <span>{after.trim()}</span> : null}
+    </span>
+  );
 }
 
 export function CaseRow({ lang, r, now, selected, onOpen }: { lang: Lang; r: DeskRequest; now: number; selected: boolean; onOpen: () => void }) {
@@ -59,9 +82,7 @@ export function CaseRow({ lang, r, now, selected, onOpen }: { lang: Lang; r: Des
       </span>
       <AiNote lang={lang} r={r} />
       {waiting ? (
-        <span className="text-sm font-semibold text-wine tabular-nums">
-          {tt(lang, "list.answerIn", { time: clock(lang, new Date(r.deadline).getTime() - now) })}
-        </span>
+        <AnswerCountdown lang={lang} deadline={r.deadline} now={now} />
       ) : isComing(r) && r.case.holdUntil && r.case.status === "accepted" ? (
         <span className="text-sm font-semibold text-wine tabular-nums">
           {tt(lang, "hold.left")} {clock(lang, new Date(r.case.holdUntil).getTime() - now)}
@@ -121,12 +142,7 @@ export function CaseDetail({ lang, r, now, actions }: { lang: Lang; r: DeskReque
             <span className="text-[11px] text-hint">{tt(lang, "ai.note")}</span>
           </div>
         ) : null}
-        {waiting ? (
-          <p className="flex items-baseline gap-2">
-            <span className="text-sm text-ink-2">{tt(lang, "list.answerIn", { time: "" }).trim()}</span>
-            <span className="text-3xl font-bold tabular-nums text-wine">{clock(lang, new Date(r.deadline).getTime() - now)}</span>
-          </p>
-        ) : null}
+        {waiting ? <AnswerCountdown lang={lang} deadline={r.deadline} now={now} big /> : null}
       </section>
 
       {waiting ? <Answer lang={lang} actions={actions} /> : null}

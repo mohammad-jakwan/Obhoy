@@ -106,7 +106,8 @@ export async function signIn(email: string, password: string): Promise<Session> 
 
 export const getMe = (token: string) => call<Me>("/triage/me", token);
 export const getRequests = (token: string) =>
-  call<{ serverTime: string; requests: DeskRequest[]; unread: number | null }>("/triage/requests", token);
+  // serverTime is missing on servers older than the Triage desk API.
+  call<{ serverTime?: string; requests: DeskRequest[]; unread: number | null }>("/triage/requests", token);
 export const markRead = (token: string, id: string) => post(`/triage/requests/${id}/read`, token);
 export const accept = (token: string, id: string, doctorName: string) =>
   post<{ status: "accepted"; holdUntil: string }>(`/triage/requests/${id}/accept`, token, { doctorName });

@@ -38,7 +38,7 @@ const T = {
   "list.new": { en: "New", bn: "নতুন" },
   "list.ago": { en: "{n} min ago", bn: "{n} মিনিট আগে" },
   "list.now": { en: "just now", bn: "এইমাত্র" },
-  "list.answerIn": { en: "Answer in {time}", bn: "{time}-এর মধ্যে উত্তর দিন" },
+  "answer.left": { en: "{time} left to answer", bn: "উত্তর দিতে {time} বাকি" },
 
   "level.red": { en: "Danger sign", bn: "বিপদের লক্ষণ" },
   "level.amber": { en: "Urgent", bn: "জরুরি" },
@@ -121,8 +121,9 @@ export function tt(lang: Lang, key: TriageKey, vars: Record<string, string | num
 
 export const num = (lang: Lang, n: number | string) => (lang === "bn" ? bnDigits(n) : String(n));
 
-/** m:ss, never below zero. */
+/** m:ss, never below zero ("–:––" if the time is unknown). */
 export function clock(lang: Lang, ms: number): string {
+  if (!Number.isFinite(ms)) return "–:––";
   const s = Math.max(0, Math.round(ms / 1000));
   return num(lang, `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`);
 }

@@ -12,6 +12,16 @@ import { SignIn } from "./SignIn";
 import { tt, type TriageKey } from "./texts";
 
 const POLL_MS = 20_000;
+
+/**
+ * How far the server's clock is ahead of this browser's (ms). Falls back to 0
+ * when the answer has no valid serverTime (e.g. an older server), so a missing
+ * field can never turn every time on the desk into NaN.
+ */
+function clockOffset(serverTime: unknown): number {
+  const t = typeof serverTime === "string" ? Date.parse(serverTime) : NaN;
+  return Number.isFinite(t) ? t - Date.now() : 0;
+}
 const LEVEL_RANK = { red: 0, amber: 1, green: 2 } as const;
 
 /** A short two-tone chime for a new request (no sound file needed). */
@@ -107,7 +117,7 @@ function Desk() {
           if (!alive) return;
           setRequests(r.requests);
           setUnread(r.unread ?? 0);
-          setOffset(new Date(r.serverTime).getTime() - Date.now());
+          setOffset(clockOffset(r.serverTime));
           setOnline(true);
         },
         (e) => {
@@ -150,6 +160,7 @@ function Desk() {
         if (!alive) return;
         setRequests(r.requests);
         setUnread(r.unread ?? 0);
+        setOffset(clockOffset(r.serverTime));
       },
       () => undefined,
     );

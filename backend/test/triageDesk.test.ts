@@ -130,3 +130,19 @@ describe("asking the family for blood", () => {
     }
   });
 });
+
+describe("GET /triage/requests times", () => {
+  it("gives serverTime and every request's sentAt and deadline as valid dates", async () => {
+    const { q } = await acceptedCase();
+    const res = await request(app).get("/triage/requests").set(await auth(q.hospitalId));
+    assert.equal(res.status, 200);
+    // The desk's "min ago" and countdowns are worked out from these.
+    assert.ok(Number.isFinite(Date.parse(res.body.serverTime)), `serverTime: ${res.body.serverTime}`);
+    assert.ok(Math.abs(Date.parse(res.body.serverTime) - Date.now()) < 60_000);
+    assert.ok(res.body.requests.length > 0);
+    for (const r of res.body.requests) {
+      assert.ok(Number.isFinite(Date.parse(r.sentAt)), `sentAt: ${r.sentAt}`);
+      assert.ok(Number.isFinite(Date.parse(r.deadline)), `deadline: ${r.deadline}`);
+    }
+  });
+});
