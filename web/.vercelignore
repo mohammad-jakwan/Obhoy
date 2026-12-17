@@ -1,7 +1,0 @@
-# Not uploaded by `vercel deploy`: Vercel installs and builds on its own servers.
-node_modules
-.next
-.offline-db
-.env
-.env.*
-!.env.example
