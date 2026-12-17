@@ -99,6 +99,8 @@
   "help.voice.nolang": "This browser can't listen in {lang}. Switch to {other}, or type instead.",
   "help.voice.failed": "Voice didn't work in this browser just now. Please type instead.",
   "help.voice.none": "Voice isn't available in this browser. Please type instead: Bangla, English or Banglish all work.",
+  "help.voice.listening": "Listening in {lang}… speak now.",
+  "help.voice.inApp": "Voice doesn't work inside this app's browser. Open this page in Chrome, or type instead: Bangla, English or Banglish all work.",
   "help.ai.title": "AI suggestion",
   "help.ai.thinking": "The AI is reading…",
   "help.ai.suggests": "Looks like: {type}",

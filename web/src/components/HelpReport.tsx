@@ -18,7 +18,7 @@ import { isFamilyPhone, normalisePhone } from '@/lib/phone';
 import { pct, phoneGroups } from '@/lib/format';
 import { aiIsSure, aiUrgencyIsSure, aiWarns, whyWords } from '@/lib/ai-confidence';
 import { dangerWordsToWarn, showMild, showOffTopic } from '@/lib/help-notes';
-import { listenOnce, savedVoiceLang, saveVoiceLang, type SpeechCtor, type SpeechRec, type VoiceEnd, type VoiceLang } from '@/lib/voice';
+import { isInAppBrowser, listenOnce, savedVoiceLang, saveVoiceLang, type SpeechCtor, type SpeechRec, type VoiceEnd, type VoiceLang } from '@/lib/voice';
 import type { Area, Classification, District } from '@/lib/types';
 import { Call999, DemoBanner, Icon, TopBar, useLang, useT } from './ui';
 
@@ -27,8 +27,10 @@ type Loc = { kind: 'area'; id: string } | { kind: 'gps'; lat: number; lng: numbe
 const noSubscribe = () => () => {};
 function speechCtor(): SpeechCtor | null {
   const w = window as unknown as { SpeechRecognition?: SpeechCtor; webkitSpeechRecognition?: SpeechCtor };
+  if (isInAppBrowser(navigator.userAgent ?? '')) return null;
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
+const inAppBrowser = () => isInAppBrowser(navigator.userAgent ?? '');
 /** Remembered on this phone only (the last phone number and area). */
 function remembered(key: string): string | null {
   try {
@@ -71,6 +73,7 @@ export default function HelpReport({ areas, districts, offline }: { areas: Area[
   const [voiceEnd, setVoiceEnd] = useState<VoiceEnd | null>(null);
   const voice = useSyncExternalStore(noSubscribe, speechCtor, () => null);
   const onClient = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const inApp = useSyncExternalStore(noSubscribe, inAppBrowser, () => false);
   const [loc, setLoc] = useState<Loc>(() => {
     const a = remembered('obhoy.area');
     return { kind: 'area', id: a && areas.some((x) => x.id === a) ? a : (areas[0]?.id ?? 'aftabnagar') };
@@ -169,15 +172,22 @@ export default function HelpReport({ areas, districts, offline }: { areas: Area[
     const before = text;
     setVoiceEnd(null);
     setListening(true);
-    recRef.current = listenOnce(
-      voice,
-      voiceLang,
-      (said) => setText(`${before}${before ? ' ' : ''}${said}`.trim()),
-      (how) => {
-        setListening(false);
-        setVoiceEnd(how === 'heard' ? null : how);
-      },
-    );
+    try {
+      recRef.current = listenOnce(
+        voice,
+        voiceLang,
+        (said) => setText(`${before}${before ? ' ' : ''}${said}`.trim()),
+        (how) => {
+          setListening(false);
+          setVoiceEnd(how === 'heard' ? null : how);
+        },
+      );
+    } catch {
+      // Never a silent tap: whatever went wrong, say so.
+      recRef.current = null;
+      setListening(false);
+      setVoiceEnd('failed');
+    }
   }
 
   function pickVoiceLang(l: VoiceLang) {
@@ -331,6 +341,11 @@ export default function HelpReport({ areas, districts, offline }: { areas: Area[
               </div>
             ) : null}
           </div>
+          {voice && listening ? (
+            <p className="muted small" role="status" style={{ marginTop: 6 }} data-testid="voice-listening">
+              {t('help.voice.listening', { lang: t(`help.voice.name.${voiceLang}`) })}
+            </p>
+          ) : null}
           {voice && voiceEnd ? (
             <p className="notice notice--amber small" role="status" style={{ marginTop: 6 }} data-testid="voice-hint">
               {t(`help.voice.${voiceEnd}`, { lang: t(`help.voice.name.${voiceLang}`), other: t(`help.voice.name.${voiceLang === 'bn' ? 'en' : 'bn'}`) })}
@@ -339,7 +354,7 @@ export default function HelpReport({ areas, districts, offline }: { areas: Area[
           {voice ? <p className="muted small" style={{ marginTop: 4 }}>{t('help.voice.note')}</p> : null}
           {onClient && !voice ? (
             <p className="muted small" style={{ marginTop: 4 }} data-testid="voice-none">
-              {t('help.voice.none')}
+              {t(inApp ? 'help.voice.inApp' : 'help.voice.none')}
             </p>
           ) : null}
           {aiBusy && !(ai && text.trim().length >= 3) ? <p className="muted" style={{ marginTop: 8 }}>{t('help.ai.thinking')}</p> : null}

@@ -52,6 +52,16 @@ export interface SpeechRec {
 }
 export type SpeechCtor = new () => SpeechRec;
 
+/**
+ * Whether this page is inside another app's built-in browser (Messenger,
+ * Facebook, Instagram, WhatsApp, an Android WebView). Those often expose
+ * speech recognition but never hear anything, so we say to open the page in
+ * Chrome or type instead.
+ */
+export function isInAppBrowser(ua: string): boolean {
+  return /\bFBAN\b|\bFBAV\b|FB_IAB|Messenger|Instagram|WhatsApp|Line\/|; wv\)/i.test(ua);
+}
+
 /** What one turn of the mic ended with. */
 export type VoiceEnd = 'heard' | 'nothing' | 'blocked' | 'nolang' | 'failed';
 
@@ -90,7 +100,12 @@ export function listenOnce(
   lang: VoiceLang,
   onText: (said: string) => void,
   onEnd: (how: VoiceEnd) => void,
-  timers: { set: typeof setTimeout; clear: typeof clearTimeout } = { set: setTimeout, clear: clearTimeout },
+  // Wrapped, not passed bare: browsers throw "Illegal invocation" when setTimeout
+  // is called as a method of another object (timers.set(...)), Node doesn't.
+  timers: { set: typeof setTimeout; clear: typeof clearTimeout } = {
+    set: ((fn: () => void, ms: number) => setTimeout(fn, ms)) as typeof setTimeout,
+    clear: ((id: ReturnType<typeof setTimeout>) => clearTimeout(id)) as typeof clearTimeout,
+  },
 ): SpeechRec | null {
   let rec: SpeechRec;
   try {

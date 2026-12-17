@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { listenOnce, savedVoiceLang, saveVoiceLang, VOICE_LIMIT_MS, voiceEndFor, type SpeechRec, type VoiceEnd } from '@/lib/voice';
+import { isInAppBrowser, listenOnce, savedVoiceLang, saveVoiceLang, VOICE_LIMIT_MS, voiceEndFor, type SpeechRec, type VoiceEnd } from '@/lib/voice';
 import en from '../messages/en.json';
 import bn from '../messages/bn.json';
 
@@ -139,5 +139,50 @@ describe('voice input', () => {
       expect((bn as Record<string, string>)[k], k).toBeTruthy();
     }
     expect((en as Record<string, string>)['help.voice.none']).toMatch(/type/i);
+  });
+});
+
+describe('voice on real phones', () => {
+  it('calls the timer the way browsers allow (no "Illegal invocation")', () => {
+    // Browsers throw when setTimeout runs as a method of another object; Node doesn't, so act like a browser here.
+    const realSet = globalThis.setTimeout;
+    const realClear = globalThis.clearTimeout;
+    function strict(this: unknown) {
+      if (this !== undefined && this !== globalThis) throw new TypeError('Illegal invocation');
+      return 7 as unknown as ReturnType<typeof setTimeout>;
+    }
+    globalThis.setTimeout = strict as unknown as typeof setTimeout;
+    globalThis.clearTimeout = strict as unknown as typeof clearTimeout;
+    try {
+      const ends: VoiceEnd[] = [];
+      const rec = listenOnce(FakeRec, 'bn', () => {}, (e) => ends.push(e));
+      expect(rec).not.toBeNull();
+      expect(FakeRec.last!.started).toBe(true);
+      FakeRec.last!.onend?.();
+      expect(ends).toEqual(['nothing']);
+    } finally {
+      globalThis.setTimeout = realSet;
+      globalThis.clearTimeout = realClear;
+    }
+  });
+
+  it('spots in-app browsers, where the mic never hears', () => {
+    const chromeAndroid = 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+    const messenger = 'Mozilla/5.0 (Linux; Android 14; SM-A546E Build/UP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36 [FB_IAB/Orca-Android;FBAV/470.0.0.0;]';
+    const facebookIos = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/490.0]';
+    const safari = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+    const webview = 'Mozilla/5.0 (Linux; Android 13; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0 Mobile Safari/537.36';
+    expect(isInAppBrowser(chromeAndroid)).toBe(false);
+    expect(isInAppBrowser(safari)).toBe(false);
+    expect(isInAppBrowser(messenger)).toBe(true);
+    expect(isInAppBrowser(facebookIos)).toBe(true);
+    expect(isInAppBrowser(webview)).toBe(true);
+  });
+
+  it('has the listening and in-app messages in both languages', () => {
+    for (const k of ['help.voice.listening', 'help.voice.inApp']) {
+      expect((en as Record<string, string>)[k], k).toBeTruthy();
+      expect((bn as Record<string, string>)[k], k).toBeTruthy();
+    }
   });
 });
