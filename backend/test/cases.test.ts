@@ -245,7 +245,7 @@ describe("the AI on screen 2 and on the case", () => {
       calls: 0,
       async ask() {
         provider.calls++;
-        return { type: "heart", urgency: "urgent", why: null, model: "fake" };
+        return { type: "heart", urgency: "urgent", why: { en: "Chest pain.", bn: "বুকে ব্যথা।" }, model: "fake" };
       },
     };
     const a = createApp({
