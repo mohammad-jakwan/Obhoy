@@ -1,0 +1,277 @@
+"use client";
+// Screen 4: live status. Socket.io pushes every change (the family's room is
+// keyed by the case code); a slow poll covers a dropped connection.
+import { useEffect, useMemo, useState } from "react";
+import { io } from "socket.io-client";
+import { ApiError, SOCKET_URL, getStatus, type BloodInfo, type FamilyStatus, type HospitalBrief, type Missing } from "./api";
+import { PhoneIcon } from "./icons";
+import { Note } from "./Shell";
+import { EQUIP, SPEC, TIPS, TYPE_NAME, UNIT, bnDigits, pick, t, type Lang, type TextKey } from "./texts";
+
+const POLL_MS = 15_000;
+
+/** 01000000101 → 01000-000101, as the handover asks for phone numbers. */
+const groupPhone = (p: string) => (p.length === 11 ? `${p.slice(0, 5)}-${p.slice(5)}` : p);
+const num = (lang: Lang, n: number | string) => (lang === "bn" ? bnDigits(n) : String(n));
+const taka = (lang: Lang, n: number) => `${lang === "bn" ? "৳" : "Tk "}${num(lang, n.toLocaleString("en-IN"))}`;
+
+function clock(lang: Lang, ms: number): string {
+  const s = Math.max(0, Math.round(ms / 1000));
+  const text = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  return num(lang, text);
+}
+
+function ago(lang: Lang, iso: string | null, now: number): string | null {
+  if (!iso) return null;
+  const min = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60_000));
+  if (min < 1) return t(lang, "status.ago.now");
+  if (min < 120) return t(lang, "status.ago.min", { n: min });
+  return t(lang, "status.ago.h", { n: Math.round(min / 60) });
+}
+
+function missingText(lang: Lang, m: Missing): string {
+  if (m.kind === "specialist") return t(lang, "missing.specialist", { item: pick(lang, SPEC[m.item] ?? { en: m.item, bn: m.item }) });
+  if (m.kind === "equipment") return t(lang, "missing.equipment", { item: pick(lang, EQUIP[m.item] ?? { en: m.item, bn: m.item }) });
+  if (m.kind === "blood") return t(lang, "missing.blood", { item: m.item === "unknown" ? "O-" : m.item });
+  if (m.kind === "bed") return t(lang, "missing.bed");
+  if (m.kind === "blood_bank") return t(lang, "missing.blood_bank");
+  return t(lang, "missing.antivenom");
+}
+
+function BloodLine({ lang, b, now }: { lang: Lang; b: BloodInfo; now: number }) {
+  const label = t(lang, `stock.${b.label}` as TextKey);
+  const line =
+    b.exactBags === null
+      ? t(lang, "status.bloodUnknown", { label, compatible: b.compatibleBags })
+      : t(lang, "status.blood", { group: b.group, label, exact: b.exactBags, compatible: b.compatibleBags });
+  const checked = ago(lang, b.updatedAt, now);
+  const tone = b.label === "Available" ? "text-ok" : "text-amber";
+  return (
+    <p className="text-sm">
+      <span className={`font-semibold ${tone}`}>{line}</span>
+      {checked ? <span className="text-ink-2"> · {t(lang, "status.checked", { ago: checked })}</span> : null}
+    </p>
+  );
+}
+
+function HospitalCard({
+  lang,
+  h,
+  km,
+  tMin,
+  blood,
+  now,
+  children,
+}: {
+  lang: Lang;
+  h: HospitalBrief | Omit<HospitalBrief, "price">;
+  km?: number | null;
+  tMin?: number | null;
+  blood?: BloodInfo | null;
+  now: number;
+  children?: React.ReactNode;
+}) {
+  const price = "price" in h ? h.price : undefined;
+  const [donorNote, setDonorNote] = useState(false);
+  return (
+    <div className="tile flex flex-col gap-1.5 p-3">
+      <div className="flex items-start gap-2">
+        <div className="flex-1">
+          <p className="text-lg font-bold leading-tight">{lang === "bn" ? h.nameBn : h.nameEn}</p>
+          <p className="text-sm text-ink-2">
+            {t(lang, h.kind === "government" ? "common.government" : "common.private")} · {lang === "bn" ? h.addressBn : h.addressEn}
+          </p>
+          {km != null && tMin != null ? (
+            <p className="text-sm text-ink-2">
+              {t(lang, "status.travel", { time: t(lang, "common.min", { n: Math.round(tMin) }), km: t(lang, "common.km", { n: Math.round(km * 10) / 10 }) })}
+            </p>
+          ) : null}
+        </div>
+        <a href={`tel:${h.phone}`} className="flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-wine px-3 font-semibold text-wine">
+          <PhoneIcon size={18} />
+          {t(lang, "common.call")}
+        </a>
+      </div>
+      <p className="text-xs text-ink-2">{num(lang, groupPhone(h.phone))}</p>
+      {price !== undefined ? (
+        <p className="text-sm text-ink-2">
+          {price
+            ? t(lang, "status.cost", { deposit: taka(lang, price.depositBdt), min: taka(lang, price.minBdt), max: taka(lang, price.maxBdt) })
+            : t(lang, "status.cost.none")}
+        </p>
+      ) : null}
+      {blood ? <BloodLine lang={lang} b={blood} now={now} /> : null}
+      {blood && blood.label !== "Available" ? (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex gap-2">
+            <a href={`tel:${h.phone}`} className="flex h-11 flex-1 items-center justify-center rounded-full border border-line bg-white text-sm font-semibold">
+              {t(lang, "status.bloodBank")}
+            </a>
+            <button type="button" onClick={() => setDonorNote(true)} className="h-11 flex-1 rounded-full border border-line bg-white text-sm font-semibold">
+              {t(lang, "status.donors")}
+            </button>
+          </div>
+          {donorNote ? <Note tone="amber">{t(lang, "status.donors.soon")}</Note> : null}
+        </div>
+      ) : null}
+      {children}
+    </div>
+  );
+}
+
+export function StatusView({ lang, code }: { lang: Lang; code: string }) {
+  const [s, setS] = useState<FamilyStatus | null>(null);
+  const [offset, setOffset] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  const [online, setOnline] = useState(true);
+  const [notFound, setNotFound] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    const apply = (next: FamilyStatus) => {
+      if (!alive) return;
+      setS(next);
+      setOffset(new Date(next.serverTime).getTime() - Date.now());
+    };
+    const load = () =>
+      getStatus(code)
+        .then((x) => {
+          apply(x);
+          setOnline(true);
+        })
+        .catch((e) => {
+          if (e instanceof ApiError && e.status === 404) setNotFound(true);
+          else setOnline(false);
+        });
+    void load();
+    const socket = io(SOCKET_URL, { auth: { caseCode: code }, transports: ["websocket", "polling"] });
+    socket.on("case:status", apply);
+    socket.on("connect", () => {
+      setOnline(true);
+      void load();
+    });
+    socket.on("disconnect", () => setOnline(false));
+    const poll = setInterval(load, POLL_MS);
+    const tick = setInterval(() => setNow(Date.now()), 1000);
+    return () => {
+      alive = false;
+      socket.disconnect();
+      clearInterval(poll);
+      clearInterval(tick);
+    };
+  }, [code]);
+
+  const serverNow = now + offset;
+  const rounds = useMemo(() => {
+    const by = new Map<number, FamilyStatus["asked"]>();
+    for (const q of s?.asked ?? []) by.set(q.round, [...(by.get(q.round) ?? []), q]);
+    return [...by.entries()].sort((a, b) => b[0] - a[0]);
+  }, [s]);
+
+  if (notFound) return <Note tone="amber">{t(lang, "status.notFound")}</Note>;
+  if (!s) return <p className="py-10 text-center text-ink-2">…</p>;
+
+  const lastForward = s.status === "asking" ? [...s.asked].reverse().find((q) => q.status === "redirected" && q.round === s.round - 1) : undefined;
+  const acceptedAsk = s.accepted ? s.asked.find((q) => q.hospital.id === s.accepted!.hospital.id) : undefined;
+  const hName = (h: { nameBn: string; nameEn: string }) => (lang === "bn" ? h.nameBn : h.nameEn);
+
+  return (
+    <div className="flex flex-col gap-3" aria-live="polite">
+      <div className="flex items-center gap-2">
+        <h1 className="flex-1 text-[28px] font-bold leading-tight">{t(lang, "status.title")}</h1>
+        <span className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${online ? "bg-white/80 text-ink-2" : "bg-amber-soft text-amber"}`}>
+          <span className={`h-2 w-2 rounded-full ${online ? "bg-ok" : "bg-amber"}`} />
+          {online ? t(lang, "status.live") : t(lang, "common.reconnecting")}
+        </span>
+      </div>
+      <p className="text-sm text-ink-2">{pick(lang, TYPE_NAME[s.type])}{s.bloodGroup ? ` · ${s.bloodGroup === "unknown" ? t(lang, "blood.unknown") : s.bloodGroup}` : ""}</p>
+
+      {s.red && !s.notice ? <Note tone="red">{t(lang, "status.red")}</Note> : null}
+      {s.match === "partial" && s.status === "asking" ? <Note tone="amber">{t(lang, "status.partial")}</Note> : null}
+
+      {s.notice ? (
+        <section className="flex flex-col gap-2 rounded-[26px] border-2 border-danger bg-danger-soft p-4">
+          <p className="text-xl font-bold text-danger">{s.notice.title[lang]}</p>
+          <p className="text-ink">{s.notice.body[lang]}</p>
+          <a href="tel:999" className="flex h-12 items-center justify-center gap-2 rounded-full bg-danger text-lg font-bold text-white">
+            <PhoneIcon /> {t(lang, "common.call999")}
+          </a>
+        </section>
+      ) : null}
+
+      {s.status === "asking" ? (
+        <section className="glass flex flex-col gap-2 p-4">
+          <p className="text-xl font-bold">{t(lang, "status.asking")}</p>
+          <p className="text-sm text-ink-2">{t(lang, "status.round", { round: s.round, max: s.maxRounds })}</p>
+          {s.roundDeadline ? (
+            <p className="flex items-baseline gap-2">
+              <span className="text-sm text-ink-2">{t(lang, "status.answerWithin")}</span>
+              <span className="text-2xl font-bold tabular-nums text-wine">{clock(lang, new Date(s.roundDeadline).getTime() - serverNow)}</span>
+            </p>
+          ) : null}
+          {s.roundSeconds < 60 ? <p className="text-xs text-ink-2">{t(lang, "status.demoTimers")}</p> : null}
+          {lastForward ? (
+            <Note>{t(lang, "status.forwarded", { hospital: hName(lastForward.hospital), reason: lastForward.redirectReason ?? "" })}</Note>
+          ) : null}
+        </section>
+      ) : null}
+
+      {s.accepted && (s.status === "accepted" || s.status === "hold_expired") ? (
+        <section className="glass flex flex-col gap-2 border-2 border-wine p-4">
+          <p className="text-xl font-bold text-wine">{t(lang, "status.accepted")}</p>
+          <p>{t(lang, "status.acceptedBy", { doctor: s.accepted.doctorName ?? "", hospital: hName(s.accepted.hospital) })}</p>
+          {s.status === "accepted" ? <p className="text-lg font-semibold">{t(lang, "status.goNow", { hospital: hName(s.accepted.hospital) })}</p> : null}
+          {s.status === "accepted" && s.accepted.holdUntil ? (
+            <p className="flex items-baseline gap-2">
+              <span className="text-sm text-ink-2">{t(lang, "status.holdUntil")}</span>
+              <span className="text-2xl font-bold tabular-nums text-wine">{clock(lang, new Date(s.accepted.holdUntil).getTime() - serverNow)}</span>
+            </p>
+          ) : null}
+          {s.accepted.unit && UNIT[s.accepted.unit] ? <p className="text-sm text-ink-2">{pick(lang, UNIT[s.accepted.unit])}</p> : null}
+          <HospitalCard lang={lang} h={s.accepted.hospital} km={acceptedAsk?.km} tMin={acceptedAsk?.tMin} blood={s.accepted.blood} now={serverNow} />
+        </section>
+      ) : null}
+
+      {s.status === "arrived" && s.accepted ? (
+        <section className="glass p-4">
+          <p className="text-xl font-bold text-ok">{t(lang, "status.arrived", { hospital: hName(s.accepted.hospital) })}</p>
+        </section>
+      ) : null}
+
+      {s.nearestEr && (s.notice || s.match === "partial") ? (
+        <section className="flex flex-col gap-2">
+          <h2 className="px-1 font-semibold">{t(lang, "status.nearestEr")}</h2>
+          <HospitalCard lang={lang} h={s.nearestEr.hospital} km={s.nearestEr.km} tMin={s.nearestEr.tMin} now={serverNow} />
+        </section>
+      ) : null}
+
+      {rounds.length ? (
+        <section className="flex flex-col gap-2">
+          <h2 className="px-1 font-semibold">{t(lang, "status.hospitals")}</h2>
+          {rounds.map(([round, qs]) => (
+            <div key={round} className="flex flex-col gap-2">
+              <p className="px-1 text-xs text-ink-2">{t(lang, "status.round", { round, max: s.maxRounds })}</p>
+              {qs.map((q) => (
+                <HospitalCard key={q.hospital.id} lang={lang} h={q.hospital} km={q.km} tMin={q.tMin} blood={q.status === "waiting" ? q.blood : null} now={serverNow}>
+                  <p className={`text-sm font-semibold ${q.status === "accepted" ? "text-wine" : "text-ink-2"}`}>
+                    {q.status === "redirected"
+                      ? t(lang, "status.req.redirected", { reason: q.redirectReason ?? "" })
+                      : t(lang, `status.req.${q.status}` as TextKey)}
+                  </p>
+                  {q.missing.length ? (
+                    <p className="text-sm text-amber">{t(lang, "status.lacks", { items: q.missing.map((m) => missingText(lang, m)).join(", ") })}</p>
+                  ) : null}
+                </HospitalCard>
+              ))}
+            </div>
+          ))}
+        </section>
+      ) : null}
+
+      <section className="glass p-4">
+        <p className="font-semibold">{t(lang, "status.tip")}</p>
+        <p className="text-[15px] text-ink">{pick(lang, TIPS[s.type])}</p>
+      </section>
+    </div>
+  );
+}

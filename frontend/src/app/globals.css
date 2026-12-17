@@ -1,26 +1,103 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Anek Bangla / Anek Latin (SIL OFL, public/fonts/OFL.txt). */
+@font-face {
+  font-family: "Anek Bangla";
+  src: url("/fonts/anek-bangla.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Anek Latin";
+  src: url("/fonts/anek-latin.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/*
+ * The Help glass design (handover section 4). Colour rules (CLAUDE.md):
+ * red only for danger, wine for every selected state, grey for everything else.
+ */
+@theme {
+  --color-page: #f7f4f3;
+  --color-ink: #2a1219;
+  --color-ink-2: #5b4148;
+  --color-hint: #9a8a8e;
+  --color-line: #eadfe0;
+  --color-wine: #8c1c2e;
+  --color-wine-soft: #fff1e8;
+  --color-danger: #b90f0b;
+  --color-danger-soft: #fdecea;
+  --color-amber: #b26a00;
+  --color-amber-soft: #fff4e0;
+  --color-ok: #2e7d4f;
+  --color-ok-soft: #e8f5ec;
+  --font-sans: "Anek Latin", "Anek Bangla", "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html,
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  min-height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:lang(bn) {
+  font-family: "Anek Bangla", "Anek Latin", "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif;
+}
+
+/* Soft peach and wine glows behind everything. */
+.glow-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 40% at 0% 0%, rgb(255 180 138 / 0.55), transparent 70%),
+    radial-gradient(50% 35% at 100% 10%, rgb(255 211 182 / 0.5), transparent 70%),
+    radial-gradient(55% 40% at 100% 100%, rgb(194 77 102 / 0.18), transparent 70%),
+    radial-gradient(45% 30% at 0% 85%, rgb(247 165 140 / 0.3), transparent 70%),
+    var(--color-page);
+}
+
+.glass {
+  background: rgb(255 255 255 / 0.62);
+  border: 1.5px solid #fff;
+  border-radius: 26px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.tile {
+  background: rgb(255 255 255 / 0.75);
+  border: 1px solid var(--color-line);
+  border-radius: 18px;
+}
+
+.tile-selected {
+  border: 2px solid var(--color-wine);
+  background: var(--color-wine-soft);
+}
+
+.bottom-bar {
+  background: rgb(255 255 255 / 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid rgb(255 255 255 / 0.9);
+}
+
+/* Leaflet's own pin images don't survive bundling; we draw our own. */
+.obhoy-pin {
+  width: 28px;
+  height: 28px;
+  border-radius: 50% 50% 50% 0;
+  background: var(--color-wine);
+  border: 3px solid #fff;
+  transform: rotate(-45deg);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
 }

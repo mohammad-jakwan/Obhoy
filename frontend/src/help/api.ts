@@ -1,0 +1,143 @@
+// Talking to the Obhoy backend (Express + Socket.io). Families never log in.
+import type { EmergencyType, Lang } from "./texts";
+
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+export const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL ?? API_URL;
+
+export type Level = "red" | "amber" | "green";
+
+export interface Assessment {
+  type: EmergencyType;
+  /** "tile": the family tapped it. "default": words only, no AI yet, so "other". */
+  typeSource: "tile" | "default" | "ai";
+  /** AI HOOK: filled by the OpenRouter step later ({type, urgency, why ...}); null until then. */
+  ai: null | { type?: EmergencyType; urgency?: string; why?: { en: string; bn: string } };
+  level: Level;
+  red: boolean;
+  bleeding: boolean;
+  dangerWords: { group: string; words: string; bleeding: boolean }[];
+  yes: string[];
+  unanswered: string[];
+  questions: { id: string; bleeding: boolean }[];
+}
+
+export interface Area {
+  id: string;
+  nameBn: string;
+  nameEn: string;
+  lat: number;
+  lng: number;
+  district: { id: string; nameBn: string; nameEn: string };
+}
+
+export interface HospitalBrief {
+  id: string;
+  nameBn: string;
+  nameEn: string;
+  kind: "government" | "private";
+  phone: string;
+  addressBn: string;
+  addressEn: string;
+  lat: number;
+  lng: number;
+  price: { depositBdt: number; minBdt: number; maxBdt: number } | null;
+}
+
+export interface BloodInfo {
+  group: string;
+  label: "None" | "Limited" | "Available";
+  exactBags: number | null;
+  compatibleBags: number;
+  updatedAt: string | null;
+}
+
+export type Missing = { kind: string; item: string };
+
+export interface FamilyStatus {
+  code: string;
+  createdAt: string;
+  serverTime: string;
+  lang: Lang;
+  type: EmergencyType;
+  level: Level;
+  red: boolean;
+  bleeding: boolean;
+  bloodGroup: string | null;
+  status: "asking" | "accepted" | "arrived" | "no_answer" | "no_hospital" | "hold_expired";
+  match: "full" | "partial" | "none" | null;
+  round: number;
+  maxRounds: number;
+  roundSeconds: number;
+  roundDeadline: string | null;
+  call999: boolean;
+  notice: { title: { en: string; bn: string }; body: { en: string; bn: string } } | null;
+  asked: {
+    round: number;
+    status: "waiting" | "accepted" | "redirected" | "timed_out" | "withdrawn";
+    redirectReason: string | null;
+    deadline: string;
+    km: number | null;
+    tMin: number | null;
+    missing: Missing[];
+    hospital: HospitalBrief;
+    blood: BloodInfo | null;
+  }[];
+  accepted: null | {
+    hospital: HospitalBrief;
+    doctorName: string | null;
+    unit: string | null;
+    acceptedAt: string;
+    holdUntil: string | null;
+    blood: BloodInfo | null;
+  };
+  arrivedAt: string | null;
+  closedAt: string | null;
+  nearestEr: null | { hospitalId: string; km: number; tMin: number; hospital: Omit<HospitalBrief, "price"> };
+  timeline: { at: string; kind: string; data: Record<string, unknown> }[];
+}
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly body: { error?: string; errorBn?: string; [k: string]: unknown },
+  ) {
+    super(body.error ?? `HTTP ${status}`);
+  }
+  /** The message in the family's language, when the server sent one. */
+  messageIn(lang: Lang): string | undefined {
+    return lang === "bn" ? (this.body.errorBn ?? undefined) : this.body.error;
+  }
+}
+
+async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_URL}${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, body);
+  return body as T;
+}
+
+export const assess = (body: { type?: EmergencyType; text?: string; danger?: Record<string, boolean> }) =>
+  call<Assessment>("/cases/assess", { method: "POST", body: JSON.stringify(body) });
+
+export const getAreas = () => call<{ areas: Area[] }>("/places/areas").then((r) => r.areas);
+
+export interface NewCase {
+  type: EmergencyType;
+  lang: Lang;
+  danger: Record<string, boolean>;
+  bloodGroup?: string;
+  freeText?: string;
+  lat: number;
+  lng: number;
+  areaId?: string;
+  phone?: string;
+  consent: true;
+}
+
+export const sendCase = (body: NewCase) =>
+  call<{ code: string; level: Level; status: string }>("/cases", { method: "POST", body: JSON.stringify(body) });
+
+export const getStatus = (code: string) => call<FamilyStatus>(`/cases/${encodeURIComponent(code)}`);

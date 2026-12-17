@@ -1,0 +1,290 @@
+// Every Obhoy Help text in English and Bangla. Most wording is v2's
+// (native-checked); lines marked NEW are drafts awaiting a native speaker's
+// and the team's doctors' check.
+
+export type Lang = "bn" | "en";
+
+export const EMERGENCY_TYPES = [
+  "maternal", "injury", "child", "heart", "stroke", "burns", "dengue", "snakebite", "poisoning", "other",
+] as const;
+export type EmergencyType = (typeof EMERGENCY_TYPES)[number];
+
+type Pair = { en: string; bn: string };
+
+/** Tile names and hints (handover section 3). */
+export const TILES: Record<EmergencyType, { name: Pair; hint: Pair }> = {
+  maternal: { name: { en: "Pregnancy", bn: "প্রসব বা গর্ভ" }, hint: { en: "Bleeding, fits, labour", bn: "রক্তপাত, খিঁচুনি" } },
+  injury: { name: { en: "Accident", bn: "দুর্ঘটনা" }, hint: { en: "Crash, fall, deep cut", bn: "আঘাত, পড়ে যাওয়া" } },
+  child: { name: { en: "Sick child", bn: "অসুস্থ শিশু" }, hint: { en: "Breathing, sleepy", bn: "শ্বাসকষ্ট, ঝিমুনি" } },
+  heart: { name: { en: "Chest pain", bn: "বুকে ব্যথা" }, hint: { en: "Heart, tight chest", bn: "হার্ট, বুকে চাপ" } },
+  stroke: { name: { en: "Stroke", bn: "স্ট্রোক" }, hint: { en: "Slurred speech", bn: "কথা জড়িয়ে যাচ্ছে" } },
+  burns: { name: { en: "Burns", bn: "আগুনে পোড়া" }, hint: { en: "Fire, hot water, acid", bn: "আগুন, গরম পানি, এসিড" } },
+  dengue: { name: { en: "Dengue", bn: "ডেঙ্গু" }, hint: { en: "Belly pain, bleeding", bn: "পেটব্যথা, রক্তপাত" } },
+  // NEW
+  snakebite: { name: { en: "Snakebite", bn: "সাপে কাটা" }, hint: { en: "Any snake, even harmless-looking", bn: "যেকোনো সাপ, নিরীহ মনে হলেও" } },
+  // NEW
+  poisoning: { name: { en: "Poisoning", bn: "বিষক্রিয়া" }, hint: { en: "Pesticide, kerosene, pills", bn: "কীটনাশক, কেরোসিন, ওষুধ" } },
+  other: { name: { en: "Something else", bn: "অন্য কিছু" }, hint: { en: "Tell us in your own words", bn: "নিজের ভাষায় জানান" } },
+};
+
+/** Long type names, for the prediction and the status screen. */
+export const TYPE_NAME: Record<EmergencyType, Pair> = {
+  maternal: { en: "Pregnancy or birth", bn: "প্রসব বা গর্ভাবস্থা" },
+  injury: { en: "Accident or injury", bn: "দুর্ঘটনা বা আঘাত" },
+  child: { en: "Sick child or newborn", bn: "অসুস্থ শিশু বা নবজাতক" },
+  heart: { en: "Heart attack or chest pain", bn: "হার্ট অ্যাটাক বা বুকে ব্যথা" },
+  stroke: { en: "Stroke", bn: "স্ট্রোক" },
+  burns: { en: "Burns", bn: "আগুনে পোড়া" },
+  dengue: { en: "Dengue", bn: "ডেঙ্গু" },
+  snakebite: { en: "Snakebite", bn: "সাপে কাটা" },
+  poisoning: { en: "Poisoning", bn: "বিষক্রিয়া" },
+  other: { en: "Something else", bn: "অন্য কিছু" },
+};
+
+/** Danger questions (drafts awaiting doctor review). Ids match backend/src/lib/catalog.ts. */
+export const DANGER: Record<string, Pair> = {
+  "maternal.bleeding": { en: "Is the bleeding not stopping, or soaking through cloth?", bn: "রক্তপাত থামছে না, বা কাপড় ভিজে যাচ্ছে?" },
+  "maternal.faint": { en: "Is she fainting, or very weak?", bn: "অজ্ঞান হয়ে যাচ্ছেন, বা খুব দুর্বল?" },
+  "maternal.fits": { en: "Is she having fits?", bn: "খিঁচুনি হচ্ছে?" },
+  "injury.bleeding": { en: "Heavy bleeding that won't stop?", bn: "প্রচুর রক্তপাত, থামছে না?" },
+  "injury.unconscious": { en: "Unconscious, confused, or hard to wake?", bn: "অজ্ঞান, এলোমেলো, বা জাগানো যাচ্ছে না?" },
+  "injury.breathing": { en: "Trouble breathing, or an injury to the chest?", bn: "শ্বাস নিতে কষ্ট, বা বুকে আঘাত?" },
+  "injury.spine": { en: "A head, neck or back injury, or can't move arms or legs?", bn: "মাথা, ঘাড় বা পিঠে আঘাত, বা হাত-পা নাড়াতে পারছেন না?" },
+  "child.breathing": { en: "Struggling to breathe, breathing very fast, or chest pulling in?", bn: "শ্বাস নিতে কষ্ট, খুব দ্রুত শ্বাস, বা বুক ভেতরে দেবে যাচ্ছে?" },
+  "child.sleepy": { en: "Very sleepy, hard to wake, or having fits?", bn: "খুব ঝিমিয়ে আছে, জাগানো যাচ্ছে না, বা খিঁচুনি?" },
+  "child.drink": { en: "Unable to drink or breastfeed, or vomiting everything?", bn: "কিছু খেতে বা বুকের দুধ টানতে পারছে না, বা সব বমি করে দিচ্ছে?" },
+  "child.cold": { en: "Cold hands and feet with a weak pulse?", bn: "হাত-পা ঠান্ডা, নাড়ি দুর্বল?" },
+  "heart.pain": { en: "Chest pain, pressure or tightness lasting more than a few minutes?", bn: "কয়েক মিনিটের বেশি বুকে ব্যথা, চাপ বা আঁটসাঁট লাগছে?" },
+  "heart.spread": { en: "Pain spreading to the arm, jaw or back, with sweating or vomiting?", bn: "ব্যথা হাত, চোয়াল বা পিঠে ছড়াচ্ছে, সাথে ঘাম বা বমি?" },
+  "heart.breath": { en: "Short of breath, dizzy, or fainting?", bn: "শ্বাসকষ্ট, মাথা ঘোরা, বা অজ্ঞান হয়ে যাওয়া?" },
+  "stroke.face": { en: "One side of the face drooping?", bn: "মুখের এক পাশ বেঁকে বা ঝুলে গেছে?" },
+  "stroke.arm": { en: "Arm or leg weak or numb on one side?", bn: "এক পাশের হাত বা পা দুর্বল বা অবশ?" },
+  "stroke.speech": { en: "Speech slurred, or can't understand you?", bn: "কথা জড়িয়ে যাচ্ছে, বা আপনার কথা বুঝতে পারছেন না?" },
+  "stroke.balance": { en: "Sudden loss of balance, or trouble seeing?", bn: "হঠাৎ ভারসাম্য হারানো, বা চোখে দেখতে সমস্যা?" },
+  "burns.place": { en: "Burns on the face, neck, hands or feet?", bn: "মুখ, গলা, হাত বা পায়ে পোড়া?" },
+  "burns.size": { en: "Bigger than the person's whole arm?", bn: "পোড়া জায়গা রোগীর পুরো একটা হাতের চেয়ে বড়?" },
+  "burns.airway": { en: "Trouble breathing, a hoarse voice, or soot around the nose or mouth?", bn: "শ্বাসকষ্ট, গলা বসে যাওয়া, বা নাক-মুখের চারপাশে কালি?" },
+  "burns.electric": { en: "An electrical or chemical (acid) burn?", bn: "বিদ্যুৎ বা রাসায়নিক (এসিড) থেকে পোড়া?" },
+  "dengue.belly": { en: "Severe belly pain, or vomiting again and again?", bn: "পেটে তীব্র ব্যথা, বা বারবার বমি?" },
+  "dengue.bleeding": { en: "Bleeding from the gums or nose, or blood in vomit or stool?", bn: "মাড়ি বা নাক থেকে রক্ত, বা বমি বা পায়খানায় রক্ত?" },
+  "dengue.shock": { en: "Very weak, restless or drowsy, with cold, clammy skin?", bn: "খুব দুর্বল, অস্থির বা ঝিমুনি, সাথে ঠান্ডা ভেজা ত্বক?" },
+  "dengue.urine": { en: "Little or no urine in 6 hours?", bn: "৬ ঘণ্টায় খুব কম বা একদম প্রস্রাব হয়নি?" },
+  // NEW
+  "snakebite.swelling": { en: "Swelling spreading up the arm or leg?", bn: "ফোলা হাত বা পা বেয়ে ওপরের দিকে ছড়াচ্ছে?" },
+  "snakebite.eyes": { en: "Drooping eyelids, double vision, or trouble swallowing?", bn: "চোখের পাতা ঝুলে পড়ছে, সবকিছু দুটো দেখছেন, বা গিলতে কষ্ট?" },
+  "snakebite.bleeding": { en: "Bleeding from the gums or the bite?", bn: "মাড়ি বা কামড়ের জায়গা থেকে রক্ত পড়ছে?" },
+  "snakebite.breathing": { en: "Trouble breathing?", bn: "শ্বাস নিতে কষ্ট হচ্ছে?" },
+  "snakebite.sleepy": { en: "Very sleepy or confused?", bn: "খুব ঝিমিয়ে পড়ছেন, বা এলোমেলো লাগছে?" },
+  // NEW
+  "poisoning.unconscious": { en: "Unconscious or very sleepy?", bn: "অজ্ঞান, বা খুব ঝিমিয়ে আছেন?" },
+  "poisoning.breathing": { en: "Trouble breathing?", bn: "শ্বাস নিতে কষ্ট হচ্ছে?" },
+  "poisoning.fits": { en: "Having fits?", bn: "খিঁচুনি হচ্ছে?" },
+  "poisoning.pesticide": { en: "Heavy sweating, drooling, or tiny pupils?", bn: "প্রচুর ঘাম, মুখ দিয়ে লালা পড়া, বা চোখের মণি খুব ছোট?" },
+  "poisoning.corrosive": { en: "Swallowed kerosene, acid or a cleaning liquid?", bn: "কেরোসিন, এসিড বা পরিষ্কারের তরল খেয়ে ফেলেছেন?" },
+  "other.unconscious": { en: "Unconscious, or not breathing normally?", bn: "অজ্ঞান, বা স্বাভাবিকভাবে শ্বাস নিচ্ছেন না?" },
+  "other.bleeding": { en: "Heavy bleeding?", bn: "প্রচুর রক্তপাত?" },
+  "other.severe": { en: "Severe pain, fits, or suddenly very unwell?", bn: "তীব্র ব্যথা, খিঁচুনি, বা হঠাৎ খুব অসুস্থ?" },
+};
+
+/** First aid while waiting. NEW for snakebite and poisoning (handover section 5). */
+export const TIPS: Record<EmergencyType, Pair> = {
+  maternal: { en: "Keep her lying down, cover her with a sheet, and don't leave her alone.", bn: "তাঁকে শুইয়ে রাখুন, চাদর দিয়ে ঢেকে দিন, একা রাখবেন না।" },
+  injury: { en: "Press hard on the wound with a clean cloth. If the neck may be hurt, don't move the person.", bn: "পরিষ্কার কাপড় দিয়ে ক্ষতের ওপর জোরে চেপে ধরুন। ঘাড়ে আঘাত থাকতে পারলে রোগীকে নাড়াবেন না।" },
+  child: { en: "Keep the child warm, keep breastfeeding if possible, and stay with them.", bn: "শিশুকে গরম রাখুন, পারলে বুকের দুধ খাওয়াতে থাকুন, পাশে থাকুন।" },
+  heart: { en: "Keep the person seated and resting, loosen tight clothing, and stay with them.", bn: "রোগীকে বসিয়ে বিশ্রামে রাখুন, আঁটসাঁট কাপড় ঢিলা করে দিন, পাশে থাকুন।" },
+  stroke: { en: "Note the time the signs started. Give no food or drink.", bn: "লক্ষণ কখন শুরু হয়েছে, সময়টা মনে রাখুন। কিছু খেতে বা পান করতে দেবেন না।" },
+  burns: { en: "Cool the burn under running water for 20 minutes. No ice, toothpaste or oil.", bn: "পোড়া জায়গায় ২০ মিনিট ধরে চলমান পানি ঢালুন। বরফ, টুথপেস্ট বা তেল দেবেন না।" },
+  dengue: { en: "Give small sips of water or oral saline. No painkillers other than paracetamol.", bn: "অল্প অল্প করে পানি বা খাবার স্যালাইন দিন। প্যারাসিটামল ছাড়া অন্য কোনো ব্যথার ওষুধ দেবেন না।" },
+  snakebite: {
+    en: "Keep them still and calm, the bitten limb still and below the heart. Remove rings and tight clothes. No tight tourniquet, no cutting or sucking, no ojha: go to hospital now.",
+    bn: "রোগীকে স্থির ও শান্ত রাখুন, কামড়ানো হাত-পা নাড়াবেন না, হৃৎপিণ্ডের নিচে রাখুন। আংটি ও আঁটসাঁট কাপড় খুলে দিন। শক্ত বাঁধন, কাটা বা চুষে বিষ বের করা নয়, ওঝার কাছে নয়: এখনই হাসপাতালে যান।",
+  },
+  poisoning: {
+    en: "Don't make them vomit. Bring the bottle or packet. Wash pesticide off the skin and remove soaked clothes. Lay an unconscious person on their side.",
+    bn: "বমি করানোর চেষ্টা করবেন না। বোতল বা প্যাকেটটা সঙ্গে আনুন। ত্বক থেকে কীটনাশক ধুয়ে ফেলুন, ভেজা কাপড় খুলে দিন। অজ্ঞান হলে কাত করে শুইয়ে দিন।",
+  },
+  other: { en: "Stay with the person. If breathing stops, call 999 now.", bn: "রোগীর পাশে থাকুন। শ্বাস বন্ধ হলে এখনই ৯৯৯-এ কল করুন।" },
+};
+
+export const UNIT: Record<string, Pair> = {
+  emergency: { en: "emergency", bn: "জরুরি বিভাগ" },
+  icu: { en: "ICU", bn: "আইসিইউ" },
+  hdu: { en: "HDU", bn: "এইচডিইউ" },
+  ccu: { en: "CCU (heart)", bn: "সিসিইউ (হৃদ্‌রোগ)" },
+  picu: { en: "PICU (children)", bn: "পিআইসিইউ (শিশু)" },
+  nicu: { en: "NICU (newborns)", bn: "এনআইসিইউ (নবজাতক)" },
+  maternity: { en: "maternity", bn: "প্রসূতি ওয়ার্ড" },
+  burn: { en: "burn unit", bn: "বার্ন ইউনিট" },
+  dengue: { en: "dengue ward", bn: "ডেঙ্গু ওয়ার্ড" },
+};
+
+export const SPEC: Record<string, Pair> = {
+  obstetrician: { en: "obstetrician", bn: "প্রসূতি বিশেষজ্ঞ" },
+  anaesthetist: { en: "anaesthetist", bn: "অ্যানেস্থেটিস্ট" },
+  surgeon: { en: "surgeon", bn: "সার্জন" },
+  paediatrician: { en: "children's doctor", bn: "শিশু বিশেষজ্ঞ" },
+  cardiologist: { en: "heart specialist", bn: "হৃদ্‌রোগ বিশেষজ্ঞ" },
+  neurologist: { en: "neurologist", bn: "স্নায়ুরোগ বিশেষজ্ঞ" },
+  burn_surgeon: { en: "burn surgeon", bn: "বার্ন সার্জন" },
+  medicine: { en: "medicine doctor", bn: "মেডিসিন চিকিৎসক" },
+  emergency_physician: { en: "emergency doctor", bn: "জরুরি বিভাগের চিকিৎসক" },
+};
+
+export const EQUIP: Record<string, Pair> = {
+  operating_theatre: { en: "operating theatre", bn: "অপারেশন থিয়েটার" },
+  xray: { en: "X-ray", bn: "এক্স-রে" },
+  ct_scan: { en: "CT scan", bn: "সিটি স্ক্যান" },
+  blood_bank: { en: "blood bank", bn: "ব্লাড ব্যাংক" },
+  ecg: { en: "ECG", bn: "ইসিজি" },
+  cath_lab: { en: "cath lab", bn: "ক্যাথ ল্যাব" },
+  ventilator: { en: "ventilator", bn: "ভেন্টিলেটর" },
+  atropine: { en: "atropine", bn: "অ্যাট্রোপিন" },
+};
+
+const T = {
+  "app.help": { en: "Help", bn: "Help" },
+  "app.tagline": { en: "Speak, type or tap. We will find the right hospital.", bn: "বলুন, লিখুন বা চাপুন। আমরা সঠিক হাসপাতাল খুঁজে দেব।" },
+  "common.demo": { en: "Demo: every hospital, doctor, price and past case here is fictional.", bn: "ডেমো: এখানের সব হাসপাতাল, চিকিৎসক, দাম ও পুরোনো কেস কাল্পনিক।" },
+  "common.call999": { en: "Call 999", bn: "৯৯৯-এ কল" },
+  "common.call": { en: "Call", bn: "কল করুন" },
+  "common.back": { en: "Back", bn: "পেছনে" },
+  "common.next": { en: "Next", bn: "পরের ধাপ" },
+  "common.error": { en: "Something went wrong. Please try again, or call 999.", bn: "কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন, অথবা ৯৯৯-এ কল করুন।" },
+  "common.reconnecting": { en: "No connection — trying again…", bn: "সংযোগ নেই — আবার চেষ্টা করছি…" },
+  "common.min": { en: "{n} min", bn: "{n} মিনিট" },
+  "common.km": { en: "{n} km", bn: "{n} কিমি" },
+  "common.step": { en: "Step {n} of 4", bn: "ধাপ {n}/৪" },
+  "common.government": { en: "Government", bn: "সরকারি" },
+  "common.private": { en: "Private", bn: "বেসরকারি" },
+  "common.mapCredit": { en: "© OpenStreetMap contributors", bn: "© OpenStreetMap contributors" },
+
+  "help.title": { en: "What happened?", bn: "কী হয়েছে?" },
+  "help.orTap": { en: "Or tap one", bn: "অথবা একটি বেছে নিন" },
+  "help.describe": { en: "Tell us in your own words", bn: "নিজের ভাষায় জানান" },
+  "help.describe.placeholder": { en: "e.g. my mother has chest pain and is sweating", bn: "যেমন: মায়ের বুকে ব্যথা, খুব ঘামছেন" },
+  "help.describe.other": { en: "Tell us in a few words what happened", bn: "কয়েক কথায় জানান কী হয়েছে" },
+  "help.need.type": { en: "First, tap what happened or tell us in your own words.", bn: "প্রথমে কী হয়েছে, সেটায় চাপুন বা নিজের ভাষায় লিখুন।" },
+  "help.need.other": { en: "Tell us in a few words what happened.", bn: "কয়েক কথায় জানান কী হয়েছে।" },
+
+  "voice.start": { en: "Speak", bn: "বলুন" },
+  "voice.stop": { en: "Stop", bn: "থামান" },
+  "voice.lang": { en: "Language you speak", bn: "আপনি কোন ভাষায় বলবেন" },
+  "voice.name.bn": { en: "Bangla", bn: "বাংলা" },
+  "voice.name.en": { en: "English", bn: "ইংরেজি" },
+  "voice.listening": { en: "Listening in {lang}… speak now.", bn: "{lang}-তে শুনছি… এখন বলুন।" },
+  "voice.nothing": { en: "Nothing was heard. Try again, or if you spoke {other}, switch to {other}.", bn: "কিছু শোনা যায়নি। আবার বলুন, অথবা {other}-তে বললে {other} বেছে নিন।" },
+  "voice.blocked": { en: "The microphone is blocked. Allow it for this site in your browser settings, or type instead.", bn: "মাইক্রোফোন বন্ধ আছে। ব্রাউজারের সেটিংসে এই সাইটের জন্য চালু করুন, অথবা লিখে দিন।" },
+  "voice.failed": { en: "Voice didn't work in this browser just now. Please type instead.", bn: "এই ব্রাউজারে এখন কণ্ঠস্বর কাজ করেনি। দয়া করে লিখে দিন।" },
+  "voice.none": { en: "Voice isn't available in this browser. Please type instead.", bn: "এই ব্রাউজারে কণ্ঠস্বর চালু নেই। দয়া করে লিখে দিন।" },
+  "voice.inApp": { en: "Voice doesn't work inside this app's browser. Open this page in Chrome, or type instead.", bn: "এই অ্যাপের ভেতরের ব্রাউজারে কণ্ঠস্বর কাজ করে না। পেজটি Chrome-এ খুলুন, অথবা লিখে দিন।" },
+  "voice.note": { en: "Voice uses your browser's speech recognition (in Chrome it sends the audio to Google).", bn: "কণ্ঠস্বর চেনার কাজটি করে আপনার ব্রাউজার (Chrome-এ শব্দ Google-এর কাছে যায়)।" },
+
+  "check.title": { en: "What we think", bn: "আমাদের ধারণা" },
+  "check.change": { en: "Change", bn: "বদলান" },
+  "check.why.tile": { en: "You chose {type}.", bn: "আপনি বেছে নিয়েছেন: {type}।" },
+  "check.why.default": { en: "From your words alone we can't tell the type yet, so we'll ask general questions. Tap Change to pick a type.", bn: "শুধু আপনার কথা থেকে ধরনটা এখনো বোঝা যাচ্ছে না, তাই সাধারণ প্রশ্ন করছি। ধরন বাছতে বদলান চাপুন।" },
+  "check.why.words": { en: "Your words “{words}” can mean a life is at risk.", bn: "আপনার কথা “{words}” মানে জীবন ঝুঁকিতে থাকতে পারে।" },
+  "check.why.yes": { en: "You answered yes to a danger sign.", bn: "আপনি বিপদের একটি লক্ষণে হ্যাঁ বলেছেন।" },
+  "check.why.unanswered": { en: "Answer the questions below so we know how urgent it is.", bn: "কতটা জরুরি বুঝতে নিচের প্রশ্নগুলোর উত্তর দিন।" },
+  "check.why.timeCritical": { en: "With this type, minutes matter even without danger signs.", bn: "এই ধরনে বিপদের লক্ষণ না থাকলেও প্রতিটি মিনিট গুরুত্বপূর্ণ।" },
+  "check.why.green": { en: "No danger signs. We'll still find a hospital that can help.", bn: "বিপদের লক্ষণ নেই। তবুও সাহায্য করতে পারে এমন হাসপাতাল খুঁজে দেব।" },
+  "level.red": { en: "Red: life may be at risk", bn: "লাল: জীবন ঝুঁকিতে থাকতে পারে" },
+  "level.amber": { en: "Amber: urgent", bn: "হলুদ: দ্রুত দরকার" },
+  "level.green": { en: "Green: no danger signs", bn: "সবুজ: বিপদের লক্ষণ নেই" },
+  "red.note": { en: "Call 999 now if you can. You can still send this to find a hospital.", bn: "পারলে এখনই ৯৯৯-এ কল করুন। হাসপাতাল খুঁজতে এটা পাঠাতেও পারবেন।" },
+  "danger.title": { en: "Is any of this happening now?", bn: "এখন কি এর কোনোটি হচ্ছে?" },
+  "danger.draft": { en: "Draft questions, awaiting review by our doctors.", bn: "খসড়া প্রশ্ন, আমাদের চিকিৎসকদের পর্যালোচনার অপেক্ষায়।" },
+  "danger.yes": { en: "Yes", bn: "হ্যাঁ" },
+  "danger.no": { en: "No", bn: "না" },
+  "danger.none": { en: "None of these", bn: "এর কোনোটিই না" },
+  "danger.need": { en: "Answer each question, or tap “None of these”.", bn: "প্রতিটি প্রশ্নের উত্তর দিন, বা “এর কোনোটিই না” চাপুন।" },
+  "blood.title": { en: "Patient's blood group", bn: "রোগীর রক্তের গ্রুপ" },
+  "blood.unknown": { en: "Don't know", bn: "জানি না" },
+  "blood.unknownNote": { en: "The hospital will test the blood on arrival, so don't wait.", bn: "হাসপাতাল পৌঁছানোর পর রক্ত পরীক্ষা করবে, তাই অপেক্ষা করবেন না।" },
+  "blood.need": { en: "Choose the blood group, or “Don't know”.", bn: "রক্তের গ্রুপ বেছে নিন, না জানলে “জানি না”।" },
+
+  "where.title": { en: "Phone and place", bn: "ফোন ও জায়গা" },
+  "where.phone": { en: "Phone number for the hospital to call", bn: "হাসপাতাল যে নম্বরে ফোন করবে" },
+  "where.phone.invalid": { en: "Enter a Bangladeshi mobile number: 11 digits starting 013 to 019.", bn: "বাংলাদেশি মোবাইল নম্বর দিন: ০১৩ থেকে ০১৯ দিয়ে শুরু, ১১ সংখ্যা।" },
+  "where.phone.note": { en: "Only the hospitals we ask see it, only while the case is open. It is wiped after 30 days.", bn: "শুধু যেসব হাসপাতালকে জিজ্ঞেস করা হবে তারাই দেখবে, কেস চলাকালীন। ৩০ দিন পর মুছে ফেলা হয়।" },
+  "where.place": { en: "Where is the patient?", bn: "রোগী কোথায়?" },
+  "where.gps.waiting": { en: "Finding your location…", bn: "আপনার লোকেশন খোঁজা হচ্ছে…" },
+  "where.gps.near": { en: "Near {area}", bn: "{area}-এর কাছে" },
+  "where.gps.fail": { en: "Couldn't get your location. Choose the area, or move the pin.", bn: "আপনার লোকেশন পাওয়া যায়নি। এলাকা বেছে নিন, বা পিন সরান।" },
+  "where.gps.source": { en: "GPS", bn: "GPS" },
+  "where.map.source": { en: "pin on the map", bn: "মানচিত্রের পিন" },
+  "where.area.source": { en: "chosen by hand", bn: "নিজে বেছে নেওয়া" },
+  "where.area.pick": { en: "Or choose the area", bn: "অথবা এলাকা বেছে নিন" },
+  "where.area.none": { en: "Choose…", bn: "বেছে নিন…" },
+  "where.map.hint": { en: "Drag the pin or tap the map to fix the place.", bn: "সঠিক জায়গা দিতে পিন টানুন বা মানচিত্রে চাপুন।" },
+  "where.need.place": { en: "We need the place: allow location, choose the area, or tap the map.", bn: "জায়গা দরকার: লোকেশন চালু করুন, এলাকা বেছে নিন, বা মানচিত্রে চাপুন।" },
+  "where.consent": { en: "When you send, only the hospitals we ask see this number and your answers. We never ask for the patient's name.", bn: "পাঠালে এই নম্বর ও আপনার উত্তর শুধু যেসব হাসপাতালকে জিজ্ঞেস করা হবে, তারাই দেখবে। রোগীর নাম আমরা কখনো চাই না।" },
+  "where.send": { en: "Ask hospitals", bn: "হাসপাতালকে জিজ্ঞেস করুন" },
+  "where.sending": { en: "Sending…", bn: "পাঠানো হচ্ছে…" },
+
+  "status.title": { en: "Your request", bn: "আপনার অনুরোধ" },
+  "status.asking": { en: "Asking hospitals", bn: "হাসপাতালকে জিজ্ঞেস করা হচ্ছে" },
+  "status.round": { en: "Round {round} of {max}", bn: "রাউন্ড {round}/{max}" },
+  "status.answerWithin": { en: "Time left for them to answer", bn: "উত্তর দেওয়ার জন্য বাকি সময়" },
+  "status.forwarded": { en: "{hospital} can't take the patient ({reason}). Asking the next hospitals.", bn: "{hospital} রোগী নিতে পারবে না ({reason})। পরের হাসপাতালগুলোকে জিজ্ঞেস করা হচ্ছে।" },
+  "status.accepted": { en: "Bed confirmed", bn: "বেড নিশ্চিত" },
+  "status.acceptedBy": { en: "{doctor} at {hospital} has accepted.", bn: "{hospital}: {doctor} গ্রহণ করেছেন।" },
+  "status.goNow": { en: "Go to {hospital} now.", bn: "এখনই রওনা দিন: {hospital}" },
+  "status.holdUntil": { en: "Your bed is held for", bn: "আপনার বেড ধরে রাখা আছে আরও" },
+  "status.arrived": { en: "Patient arrived at {hospital}", bn: "রোগী পৌঁছেছেন: {hospital}" },
+  "status.partial": { en: "No hospital nearby has everything this case needs. We asked the 3 closest anyway; each shows what it lacks.", bn: "কাছের কোনো হাসপাতালে এই রোগীর জন্য দরকারি সবকিছু নেই। তবুও সবচেয়ে কাছের ৩টিকে জিজ্ঞেস করা হয়েছে; প্রতিটিতে কী নেই তা দেখানো আছে।" },
+  "status.red": { en: "Danger signs: call 999 now if you can, and keep this page open.", bn: "বিপদের লক্ষণ: পারলে এখনই ৯৯৯-এ কল করুন, আর এই পেজটি খোলা রাখুন।" },
+  "status.nearestEr": { en: "Nearest emergency room", bn: "সবচেয়ে কাছের জরুরি বিভাগ" },
+  "status.hospitals": { en: "Hospitals asked", bn: "যেসব হাসপাতালকে জিজ্ঞেস করা হয়েছে" },
+  "status.req.waiting": { en: "Waiting for an answer", bn: "উত্তরের অপেক্ষা" },
+  "status.req.accepted": { en: "Accepted", bn: "গ্রহণ করেছে" },
+  "status.req.redirected": { en: "Can't take: {reason}", bn: "নিতে পারবে না: {reason}" },
+  "status.req.timed_out": { en: "No answer in time", bn: "সময়মতো উত্তর দেয়নি" },
+  "status.req.withdrawn": { en: "No longer needed", bn: "আর দরকার নেই" },
+  "status.travel": { en: "{time} away · {km}", bn: "{time} দূরে · {km}" },
+  "status.cost": { en: "Deposit {deposit} · usually {min} to {max}", bn: "জামানত {deposit} · সাধারণত {min} থেকে {max}" },
+  "status.cost.none": { en: "Prices not published", bn: "দাম প্রকাশ করেনি" },
+  "status.lacks": { en: "Lacks: {items}", bn: "নেই: {items}" },
+  "status.blood": { en: "{group} blood: {label} ({exact} {group}, {compatible} compatible)", bn: "{group} রক্ত: {label} ({exact}টি {group}, {compatible}টি মানানসই)" },
+  "status.bloodUnknown": { en: "Blood: {label} ({compatible} O- bags)", bn: "রক্ত: {label} ({compatible}টি O- ব্যাগ)" },
+  "status.checked": { en: "checked {ago}", bn: "দেখা হয়েছে {ago}" },
+  "status.ago.now": { en: "just now", bn: "এইমাত্র" },
+  "status.ago.min": { en: "{n} min ago", bn: "{n} মিনিট আগে" },
+  "status.ago.h": { en: "{n} h ago", bn: "{n} ঘণ্টা আগে" },
+  "stock.Available": { en: "Available", bn: "আছে" },
+  "stock.Limited": { en: "Limited", bn: "অল্প আছে" },
+  "stock.None": { en: "None", bn: "নেই" },
+  "status.bloodBank": { en: "Call blood bank", bn: "ব্লাড ব্যাংকে কল" },
+  "status.donors": { en: "Ask nearby donors", bn: "কাছের রক্তদাতাদের জানান" },
+  "status.donors.soon": { en: "Asking donors is coming soon. Don't wait: go to the hospital now.", bn: "রক্তদাতাদের জানানো শীঘ্রই আসছে। অপেক্ষা করবেন না: এখনই হাসপাতালে যান।" },
+  "status.tip": { en: "While you wait", bn: "অপেক্ষার সময় যা করবেন" },
+  "status.newRequest": { en: "Report another emergency", bn: "নতুন জরুরি অবস্থা জানান" },
+  "status.notFound": { en: "We couldn't find this request.", bn: "এই অনুরোধটি খুঁজে পাওয়া যায়নি।" },
+  "status.live": { en: "Live", bn: "লাইভ" },
+  "status.demoTimers": { en: "Demo mode: hospitals get 20 seconds instead of 3 minutes.", bn: "ডেমো মোড: হাসপাতাল ৩ মিনিটের বদলে ২০ সেকেন্ড পাচ্ছে।" },
+  "missing.specialist": { en: "no {item} on duty", bn: "{item} ডিউটিতে নেই" },
+  "missing.equipment": { en: "{item} not working", bn: "{item} কাজ করছে না" },
+  "missing.bed": { en: "no free bed", bn: "খালি বেড নেই" },
+  "missing.blood_bank": { en: "no blood bank", bn: "ব্লাড ব্যাংক নেই" },
+  "missing.blood": { en: "no blood for group {item}", bn: "{item} গ্রুপের রক্ত নেই" },
+  "missing.antivenom": { en: "no antivenom", bn: "অ্যান্টিভেনম নেই" },
+} satisfies Record<string, Pair>;
+
+export type TextKey = keyof typeof T;
+
+const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+/** Western digits to Bangla digits. */
+export const bnDigits = (s: string | number) => String(s).replace(/\d/g, (d) => BN_DIGITS[Number(d)]!);
+/** Bangla digits to Western digits (for phone numbers typed on a Bangla keyboard). */
+export const asciiDigits = (s: string) => s.replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d)));
+
+/** A text in the chosen language, with {name} filled in; numbers become Bangla digits in Bangla. */
+export function t(lang: Lang, key: TextKey, vars: Record<string, string | number> = {}): string {
+  return T[key][lang].replace(/\{(\w+)\}/g, (_, k: string) => {
+    const v = vars[k];
+    if (v === undefined) return `{${k}}`;
+    return lang === "bn" && typeof v === "number" ? bnDigits(v) : String(v);
+  });
+}
+
+export const pick = (lang: Lang, p: Pair) => p[lang];

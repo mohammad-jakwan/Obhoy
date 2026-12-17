@@ -1,0 +1,277 @@
+"use client";
+// Obhoy Help, the mentor's flow (CLAUDE.md "Help flow"):
+//   1. tap a tile, or type / speak        (GPS starts quietly here)
+//   2. what we think + danger questions (+ blood chips after a bleeding yes)
+//   3. phone and place together
+//   4. send, then live status
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { ApiError, assess, getAreas, sendCase, type Area, type Assessment } from "./api";
+import { Shell } from "./Shell";
+import { StatusView } from "./StatusView";
+import { StepCheck } from "./StepCheck";
+import { StepWhat } from "./StepWhat";
+import { StepWhere, type Place } from "./StepWhere";
+import { asciiDigits, t, type EmergencyType, type Lang } from "./texts";
+
+const PHONE_RE = /^(01[3-9]\d{8}|0100\d{7})$/;
+const NEAR_AREA_KM = 8;
+const KEY = { lang: "obhoy.lang", phone: "obhoy.phone", case: "obhoy.case" };
+
+function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const r = (d: number) => (d * Math.PI) / 180;
+  const x = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(x)));
+}
+
+const cleanPhone = (s: string) => asciiDigits(s).replace(/[\s-]/g, "").replace(/^\+?880/, "0");
+const readStore = (k: string) => {
+  try {
+    return localStorage.getItem(k);
+  } catch {
+    return null;
+  }
+};
+const writeStore = (k: string, v: string | null) => {
+  try {
+    if (v === null) localStorage.removeItem(k);
+    else localStorage.setItem(k, v);
+  } catch {
+    /* private mode: nothing to remember */
+  }
+};
+
+const noSubscribe = () => () => {};
+
+/** The Help app reads the phone's storage, GPS and URL, so it only runs in the browser. */
+export function HelpApp() {
+  const inBrowser = useSyncExternalStore(noSubscribe, () => true, () => false);
+  return inBrowser ? <HelpFlow /> : <p className="py-20 text-center text-2xl font-bold text-wine">Obhoy</p>;
+}
+
+/** A case left open on this phone: from the link (#case=...) or from the last send. */
+function openCase(): string | null {
+  if (typeof window === "undefined") return null;
+  return /(?:^|[#&])case=([A-Za-z0-9_-]{16})/.exec(window.location.hash)?.[1] ?? readStore(KEY.case);
+}
+const hasGps = () => typeof navigator !== "undefined" && "geolocation" in navigator;
+
+function HelpFlow() {
+  const [lang, setLangState] = useState<Lang>(() => (readStore(KEY.lang) === "en" ? "en" : "bn"));
+  const [code, setCode] = useState<string | null>(openCase);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(() => (code ? 4 : 1));
+  const [type, setTypeState] = useState<EmergencyType | null>(null);
+  const [text, setText] = useState("");
+  /** The assessment and the input it was made for, so a stale one is never used. */
+  const [assessed, setAssessed] = useState<{ key: string; a: Assessment } | null>(null);
+  const [assessFailed, setAssessFailed] = useState<string | null>(null);
+  const [answers, setAnswers] = useState<Record<string, boolean>>({});
+  const [blood, setBlood] = useState<string | null>(null);
+  const [phone, setPhone] = useState(() => readStore(KEY.phone) ?? "");
+  const [place, setPlace] = useState<Place>(() => (hasGps() ? { state: "waiting" } : { state: "failed" }));
+  const [areas, setAreas] = useState<Area[]>([]);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [phoneProblem, setPhoneProblem] = useState(false);
+  const [sending, setSending] = useState(false);
+
+  // The area list, and GPS, asked quietly on screen 1 so the place is ready by screen 3.
+  useEffect(() => {
+    getAreas().then(setAreas, () => setAreas([]));
+    if (!hasGps()) return;
+    navigator.geolocation.getCurrentPosition(
+      (p) => setPlace((cur) => (cur.state === "ok" && cur.source !== "gps" ? cur : { state: "ok", lat: p.coords.latitude, lng: p.coords.longitude, source: "gps" })),
+      () => setPlace((cur) => (cur.state === "ok" ? cur : { state: "failed" })),
+      { enableHighAccuracy: true, timeout: 20_000, maximumAge: 60_000 },
+    );
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  const setLang = (l: Lang) => {
+    setLangState(l);
+    writeStore(KEY.lang, l);
+  };
+
+  const setType = (k: EmergencyType | null) => {
+    setTypeState(k);
+    setAnswers({});
+    setBlood(null);
+    setProblem(null);
+  };
+
+  // Screen 2 asks the backend: the type, its questions, the level and why.
+  // AI HOOK: POST /cases/assess is where the OpenRouter reading will come back (`a.ai`).
+  const assessKey = JSON.stringify({ type, text: text.trim(), answers });
+  useEffect(() => {
+    if (step !== 2) return;
+    let current = true;
+    const input = JSON.parse(assessKey) as { type: EmergencyType | null; text: string; answers: Record<string, boolean> };
+    assess({ type: input.type ?? undefined, text: input.text || undefined, danger: input.answers }).then(
+      (a) => {
+        if (!current) return;
+        setAssessed({ key: assessKey, a });
+        setAssessFailed(null);
+      },
+      () => current && setAssessFailed(assessKey),
+    );
+    return () => {
+      current = false;
+    };
+  }, [step, assessKey]);
+  const a = assessed?.a ?? null;
+  const assessing = assessed?.key !== assessKey && assessFailed !== assessKey;
+
+  const nearArea = useMemo(() => {
+    if (place.state !== "ok" || !areas.length) return null;
+    if (place.source === "area") return areas.find((x) => x.id === place.areaId) ?? null;
+    const best = [...areas].sort((x, y) => km(place, x) - km(place, y))[0]!;
+    return km(place, best) <= NEAR_AREA_KM ? best : null;
+  }, [place, areas]);
+
+  function next1() {
+    if (!type && !text.trim()) return setProblem(t(lang, "help.need.type"));
+    if (type === "other" && !text.trim()) return setProblem(t(lang, "help.need.other"));
+    setProblem(null);
+    setAssessed(null);
+    setStep(2);
+  }
+
+  function next2() {
+    if (!a || assessing) return;
+    const answeredAll = a.questions.every((q) => typeof answers[q.id] === "boolean");
+    // A red case never waits for the rest of the questions.
+    if (!a.red && !answeredAll) return setProblem(t(lang, "danger.need"));
+    if (a.bleeding && !blood) return setProblem(t(lang, "blood.need"));
+    setProblem(null);
+    setStep(3);
+  }
+
+  async function send() {
+    if (!a) return setStep(2);
+    const p = cleanPhone(phone);
+    if (!PHONE_RE.test(p)) {
+      setPhoneProblem(true);
+      return setProblem(null);
+    }
+    setPhoneProblem(false);
+    if (place.state !== "ok") return setProblem(t(lang, "where.need.place"));
+    setProblem(null);
+    setSending(true);
+    try {
+      const out = await sendCase({
+        type: a.type,
+        lang,
+        danger: answers,
+        bloodGroup: a.bleeding ? (blood ?? "unknown") : undefined,
+        freeText: text.trim() || undefined,
+        lat: place.lat,
+        lng: place.lng,
+        areaId: place.source === "area" ? place.areaId : nearArea?.id,
+        phone: p,
+        consent: true,
+      });
+      writeStore(KEY.phone, p);
+      writeStore(KEY.case, out.code);
+      window.history.replaceState(null, "", `#case=${out.code}`);
+      setCode(out.code);
+      setStep(4);
+    } catch (e) {
+      setProblem((e instanceof ApiError && e.messageIn(lang)) || t(lang, "common.error"));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  function startOver() {
+    writeStore(KEY.case, null);
+    window.history.replaceState(null, "", window.location.pathname);
+    setCode(null);
+    setTypeState(null);
+    setText("");
+    setAnswers({});
+    setBlood(null);
+    setAssessed(null);
+    setProblem(null);
+    setStep(1);
+  }
+
+  const shell = { lang, setLang };
+
+  if (step === 4 && code) {
+    return (
+      <Shell {...shell} step={4} action={{ label: t(lang, "status.newRequest"), onClick: startOver }}>
+        <StatusView lang={lang} code={code} />
+      </Shell>
+    );
+  }
+
+  if (step === 3) {
+    return (
+      <Shell {...shell} step={3} onBack={() => setStep(2)} action={{ label: sending ? t(lang, "where.sending") : t(lang, "where.send"), onClick: send, busy: sending }}>
+        <StepWhere
+          lang={lang}
+          phone={phone}
+          setPhone={(s) => {
+            setPhone(s);
+            setPhoneProblem(false);
+          }}
+          phoneProblem={phoneProblem}
+          place={place}
+          setPlace={setPlace}
+          areas={areas}
+          nearArea={nearArea}
+          problem={problem}
+        />
+      </Shell>
+    );
+  }
+
+  if (step === 2) {
+    return (
+      <Shell {...shell} step={2} onBack={() => setStep(1)} action={{ label: t(lang, "common.next"), onClick: next2, disabled: !a || assessing }}>
+        {a && (assessed?.key === assessKey || !assessFailed) ? (
+          <StepCheck
+            lang={lang}
+            a={a}
+            answers={answers}
+            setAnswer={(id, v) => {
+              setAnswers((cur) => ({ ...cur, [id]: v }));
+              setProblem(null);
+            }}
+            setAllNo={() => {
+              setAnswers(Object.fromEntries(a.questions.map((q) => [q.id, false])));
+              setBlood(null);
+              setProblem(null);
+            }}
+            blood={blood}
+            setBlood={(b) => {
+              setBlood(b);
+              setProblem(null);
+            }}
+            onChangeType={() => setStep(1)}
+            problem={problem}
+          />
+        ) : (
+          <p className="py-10 text-center text-ink-2">{assessFailed === assessKey ? t(lang, "common.error") : "…"}</p>
+        )}
+      </Shell>
+    );
+  }
+
+  return (
+    <Shell {...shell} step={1} action={{ label: t(lang, "common.next"), onClick: next1 }}>
+      <StepWhat
+        lang={lang}
+        type={type}
+        setType={setType}
+        text={text}
+        setText={(s) => {
+          setText(s);
+          setProblem(null);
+        }}
+        problem={problem}
+      />
+    </Shell>
+  );
+}
