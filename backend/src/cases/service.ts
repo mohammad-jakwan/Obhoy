@@ -17,8 +17,11 @@ import {
   REQUIREMENTS,
   ROUND_SECONDS,
   ROUND_SIZE,
+  DANGER_QUESTIONS,
   assessDanger,
+  raiseForAi,
 } from "../lib/catalog.js";
+import { classifierFromEnv, type Classification, type Classifier } from "../ai/classify.js";
 import { haversineKm } from "../lib/geo.js";
 import { buildPlan, type PlanItem, type PlanResult } from "../lib/plan.js";
 import { HttpError } from "../http.js";
@@ -38,6 +41,8 @@ export interface NewCase {
   lng: number;
   areaId?: string;
   phone?: string;
+  /** How the type was chosen: the family's tile, the AI, or "other" by default. */
+  typeSource?: "tile" | "ai" | "default";
 }
 
 export interface CaseServiceOptions {
@@ -46,6 +51,8 @@ export interface CaseServiceOptions {
   now?: () => Date;
   /** 20-second rounds instead of 180. */
   demoMode?: boolean;
+  /** Reads the family's words (src/ai). Defaults to the providers in backend/.env. */
+  classifier?: Classifier;
 }
 
 /** The case code is the family's only key to the case: 96 random bits. */
@@ -84,6 +91,7 @@ export class CaseService {
   private readonly notifier: Notifier;
   private readonly now: () => Date;
   private readonly roundSeconds: number;
+  private readonly classifier: Classifier;
 
   constructor(
     private readonly prisma: PrismaClient,
@@ -92,14 +100,43 @@ export class CaseService {
     this.notifier = opts.notifier ?? silentNotifier;
     this.now = opts.now ?? (() => new Date());
     this.roundSeconds = opts.demoMode ? DEMO_ROUND_SECONDS : ROUND_SECONDS;
+    this.classifier = opts.classifier ?? classifierFromEnv();
   }
 
   // ------------------------------------------------------------ family
+
+  /**
+   * Help screen 2, before sending. The family's tile wins; with words alone the
+   * AI's type is used, or "other" when no AI answered. The level comes from the
+   * danger answers and danger words; the AI can only raise green to amber.
+   */
+  async assess(input: { type?: EmergencyType; text?: string; lang: Lang; danger: Record<string, boolean> }) {
+    const ai = input.text?.trim() ? await this.classifier.classify(input.text, input.lang) : null;
+    const type: EmergencyType = input.type ?? ai?.type ?? "other";
+    const typeSource = input.type ? "tile" : ai?.type ? "ai" : "default";
+    const danger = Object.fromEntries(Object.entries(input.danger).filter(([k]) => DANGER_QUESTIONS[type].some((q) => q.id === k)));
+    const a = assessDanger(type, danger, input.text);
+    return {
+      type,
+      typeSource,
+      ai: ai ? aiForScreen(ai) : null,
+      level: raiseForAi(a.level, ai?.urgency),
+      red: a.red,
+      bleeding: a.bleeding,
+      dangerWords: a.dangerWords,
+      yes: a.yes,
+      unanswered: a.unanswered,
+      questions: DANGER_QUESTIONS[type].map((q) => ({ id: q.id, bleeding: !!q.bleeding })),
+    };
+  }
 
   /** Save the case, plan who to ask, and ask round 1. */
   async create(input: NewCase): Promise<{ code: string; level: string; status: string }> {
     const now = this.now();
     const danger = assessDanger(input.type, input.danger, input.freeText);
+    // The same text was read on screen 2, so this is a cache hit: one AI call per case.
+    const ai = input.freeText?.trim() ? await this.classifier.classify(input.freeText, input.lang) : null;
+    const level = raiseForAi(danger.level, ai?.urgency);
     const bloodGroup = danger.bleeding ? (input.bloodGroup ?? "unknown") : null;
 
     let districtId: string | null = null;
@@ -122,10 +159,11 @@ export class CaseService {
           createdAt: now,
           lang: input.lang,
           type: input.type,
-          typeSource: "tile",
-          urgency: danger.red ? "emergency" : null,
+          typeSource: input.typeSource ?? "tile",
+          ai: ai ? (aiForScreen(ai) as unknown as Prisma.InputJsonValue) : undefined,
+          urgency: danger.red ? "emergency" : ai && ai.urgency !== "unsure" ? ai.urgency : null,
           danger: input.danger,
-          level: danger.level,
+          level,
           red: danger.red,
           bleeding: danger.bleeding,
           bloodGroup,
@@ -148,7 +186,7 @@ export class CaseService {
           closedReason: plan.match === "none" ? "no_hospital_40km" : null,
         },
       });
-      await this.event(tx, c.id, "created", { level: danger.level, match: plan.match, dangerWords: danger.dangerWords.map((w) => w.group) }, now);
+      await this.event(tx, c.id, "created", { level, match: plan.match, dangerWords: danger.dangerWords.map((w) => w.group), ai: ai?.source ?? null }, now);
       if (plan.match === "none") {
         await this.event(tx, c.id, "no_hospital", {}, now);
         return { id: c.id, code: c.code, touched: [] as string[] };
@@ -159,7 +197,7 @@ export class CaseService {
 
     await this.publish(id, touched, touched);
     const saved = await this.prisma.case.findUniqueOrThrow({ where: { id }, select: { status: true } });
-    return { code, level: danger.level, status: saved.status };
+    return { code, level, status: saved.status };
   }
 
   /** What the family's status screen shows. Only the right code opens it. */
@@ -516,6 +554,11 @@ export class CaseService {
       console.error("publish failed", err);
     }
   }
+}
+
+/** What the screen and the case keep of the AI's reading. */
+function aiForScreen(ai: Classification) {
+  return { type: ai.type, urgency: ai.urgency, why: ai.why, source: ai.source, model: ai.model, raisedBySafetyNet: ai.raisedBySafetyNet };
 }
 
 export type { PlanResult };

@@ -109,6 +109,16 @@ export function assessDanger(type: EmergencyType, answers: Record<string, boolea
   };
 }
 
+/**
+ * The AI can raise the level, never lower it, and never to red: an AI reading
+ * of "emergency" or "urgent" turns green into amber. Red still comes only from
+ * the danger answers and the danger words.
+ */
+export function raiseForAi(level: Level, aiUrgency: string | null | undefined): Level {
+  if (level === "green" && (aiUrgency === "emergency" || aiUrgency === "urgent")) return "amber";
+  return level;
+}
+
 // ---------------------------------------------------------------- what a hospital needs
 
 export interface Requirement {

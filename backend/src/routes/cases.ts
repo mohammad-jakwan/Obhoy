@@ -23,6 +23,7 @@ const CreateCase = z
     phone: z.string().regex(/^(01[3-9]\d{8}|0100\d{7})$/).optional(),
     /** The family agreed to share the phone with the hospitals asked. */
     consent: z.literal(true),
+    typeSource: z.enum(["tile", "ai", "default"]).optional(),
   })
   .refine((b) => Object.keys(b.danger).every((k) => DANGER_QUESTIONS[b.type].some((q) => q.id === k)), {
     message: "Danger answers must be questions of the chosen type",
@@ -32,6 +33,7 @@ const CreateCase = z
 const AssessBody = z.object({
   /** The tile the family tapped, if any. */
   type: z.enum(EMERGENCY_TYPES).optional(),
+  lang: z.enum(["bn", "en"]).default("bn"),
   /** What the family typed or said. */
   text: z.string().trim().max(1000).optional(),
   danger: z.record(z.string(), z.boolean()).default({}),
@@ -83,29 +85,12 @@ export function caseRoutes(service: CaseService, limiter = new CaseLimiter()): R
 
   /**
    * Help screen 2, before sending: the type, its danger questions, the level
-   * and why. Today the type is the tile's (or "other" for words alone) and the
-   * only reading of the words is the danger-word safety net.
-   * AI HOOK: the OpenRouter step goes here. It may suggest the type and the
-   * urgency and fill `ai`, but the level stays this rule: the danger answers
-   * and the danger words decide red, never the AI alone.
+   * and why, with the AI's reading of the family's words (src/ai) when there
+   * are words. The danger answers and danger words decide red, never the AI.
    */
-  r.post("/assess", (req, res) => {
+  r.post("/assess", async (req, res) => {
     const b = AssessBody.parse(req.body);
-    const type = b.type ?? "other";
-    const danger = Object.fromEntries(Object.entries(b.danger).filter(([k]) => DANGER_QUESTIONS[type].some((q) => q.id === k)));
-    const a = assessDanger(type, danger, b.text);
-    res.json({
-      type,
-      typeSource: b.type ? "tile" : "default",
-      ai: null,
-      level: a.level,
-      red: a.red,
-      bleeding: a.bleeding,
-      dangerWords: a.dangerWords,
-      yes: a.yes,
-      unanswered: a.unanswered,
-      questions: DANGER_QUESTIONS[type].map((q) => ({ id: q.id, bleeding: !!q.bleeding })),
-    });
+    res.json(await service.assess(b));
   });
 
   /** Live status for the family. A wrong and a malformed code get the same 404. */

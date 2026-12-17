@@ -3,6 +3,9 @@ import { after, describe, it } from "node:test";
 import request from "supertest";
 import { createApp } from "../src/app.js";
 import { CaseLimiter } from "../src/cases/caseLimiter.js";
+import { CaseService } from "../src/cases/service.js";
+import { Classifier } from "../src/ai/classify.js";
+import type { Provider } from "../src/ai/providers.js";
 import { newApp, prisma, sampleCase } from "./helpers.js";
 
 const app = newApp();
@@ -120,7 +123,10 @@ describe("assess before sending", () => {
     assert.equal(res.body.bleeding, true);
     assert.deepEqual(res.body.dangerWords.map((w: { group: string }) => w.group), ["heavy bleeding"]);
     assert.equal(res.body.questions.length, 4);
-    assert.equal(res.body.ai, null);
+    // No AI in tests: "not sure" from the AI, raised to emergency by the danger word.
+    assert.equal(res.body.ai.source, "none");
+    assert.equal(res.body.ai.urgency, "emergency");
+    assert.equal(res.body.ai.raisedBySafetyNet, true);
   });
 
   it("words alone default to 'other'; answering every question no is green", async () => {
@@ -136,5 +142,68 @@ describe("assess before sending", () => {
     const res = await request(app).get("/places/areas");
     assert.equal(res.status, 200);
     assert.ok(res.body.areas.some((a: { id: string }) => a.id === "aftabnagar"));
+  });
+});
+
+describe("the AI on screen 2 and on the case", () => {
+  /** A fake provider: says "heart, emergency", and counts its calls. */
+  function fakeAi() {
+    const provider: Provider & { calls: number } = {
+      name: "openrouter",
+      calls: 0,
+      async ask() {
+        provider.calls++;
+        return { type: "heart", urgency: "emergency", why: { en: "Chest pain with sweating.", bn: "বুকে ব্যথা, সাথে ঘাম।" }, model: "fake" };
+      },
+    };
+    const app = createApp({ prisma, cases: new CaseService(prisma, { classifier: new Classifier([provider], { log: () => {} }) }) });
+    return { app, provider };
+  }
+
+  it("words alone take the AI's type; the AI raises green to amber but never to red", async () => {
+    const { app: a } = fakeAi();
+    const res = await request(a)
+      .post("/cases/assess")
+      .send({ text: "buke chap, ghamche", lang: "bn", danger: { "heart.pain": false, "heart.spread": false, "heart.breath": false } });
+    assert.equal(res.body.type, "heart");
+    assert.equal(res.body.typeSource, "ai");
+    assert.equal(res.body.ai.source, "openrouter");
+    assert.equal(res.body.ai.urgency, "emergency");
+    assert.equal(res.body.red, false, "the AI never decides red");
+    assert.equal(res.body.level, "amber");
+  });
+
+  it("the family's tile wins over the AI's type", async () => {
+    const { app: a } = fakeAi();
+    const res = await request(a).post("/cases/assess").send({ type: "injury", text: "buke chap", lang: "en" });
+    assert.equal(res.body.type, "injury");
+    assert.equal(res.body.typeSource, "tile");
+    assert.equal(res.body.ai.type, "heart");
+  });
+
+  it("one AI call per case: screen 2 and sending share the answer, which is saved on the case", async () => {
+    const { app: a, provider } = fakeAi();
+    const text = "abbur buke chap ar ghamche";
+    await request(a).post("/cases/assess").send({ text, lang: "bn" });
+    await request(a).post("/cases/assess").send({ text, lang: "bn", danger: { "heart.pain": true } });
+    const sent = await request(a)
+      .post("/cases")
+      .send({ ...sampleCase, type: "heart", typeSource: "ai", danger: { "heart.pain": false, "heart.spread": false, "heart.breath": false }, bloodGroup: undefined, freeText: text, phone: "01009990007" });
+    assert.equal(sent.status, 201, JSON.stringify(sent.body));
+    made.push(sent.body.code);
+    assert.equal(provider.calls, 1);
+    const c = await prisma.case.findUniqueOrThrow({ where: { code: sent.body.code } });
+    assert.equal(c.typeSource, "ai");
+    assert.equal(c.urgency, "emergency");
+    assert.equal(c.level, "amber");
+    assert.equal((c.ai as { source: string }).source, "openrouter");
+  });
+
+  it("with no AI available, words alone stay 'other' and the screen still answers", async () => {
+    const res = await request(app).post("/cases/assess").send({ text: "kichu ekta hoyeche", lang: "bn" });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.type, "other");
+    assert.equal(res.body.typeSource, "default");
+    assert.equal(res.body.ai.urgency, "unsure");
   });
 });

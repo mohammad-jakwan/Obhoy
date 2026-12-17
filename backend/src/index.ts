@@ -4,6 +4,7 @@ import { config } from "./config.js";
 import { prisma } from "./db.js";
 import { createApp } from "./app.js";
 import { CaseService } from "./cases/service.js";
+import { classifierFromEnv } from "./ai/classify.js";
 import { socketNotifier } from "./notify.js";
 import { attachSockets } from "./socket.js";
 
@@ -16,7 +17,7 @@ const httpServer = createServer((req, res) => app!(req, res));
 const io = new Server(httpServer, { cors: { origin: config.frontendOrigins } });
 attachSockets(io, prisma);
 
-const cases = new CaseService(prisma, { notifier: socketNotifier(io), demoMode: config.demoMode });
+const cases = new CaseService(prisma, { notifier: socketNotifier(io), demoMode: config.demoMode, classifier: classifierFromEnv() });
 app = createApp({ prisma, cases });
 
 // Round time-outs and bed holds run out on this timer (every second, never overlapping).

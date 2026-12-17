@@ -1,0 +1,172 @@
+// The AI chain (src/ai) with a fake fetch: no network. Each provider's real
+// request and parsing code runs; only the HTTP answers are made up.
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { Classifier } from "../src/ai/classify.js";
+import { parseLlmJson, providersFromEnv, type AiEnv } from "../src/ai/providers.js";
+
+type Reply = { status?: number; body?: unknown } | "hang" | "throw";
+
+/** A fetch that answers by host, and records which hosts were called. */
+function fakeFetch(replies: Partial<Record<"openrouter" | "gemini" | "groq" | "obhoy-ai", Reply>>) {
+  const calls: string[] = [];
+  const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = String(input);
+    const who = url.includes("openrouter") ? "openrouter" : url.includes("googleapis") ? "gemini" : url.includes("groq") ? "groq" : "obhoy-ai";
+    calls.push(who);
+    const r = replies[who] ?? { status: 500, body: {} };
+    if (r === "throw") throw new TypeError("fetch failed");
+    if (r === "hang") {
+      return new Promise((_, reject) => init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))));
+    }
+    return new Response(JSON.stringify(r.body ?? {}), { status: r.status ?? 200, headers: { "content-type": "application/json" } });
+  }) as typeof fetch;
+  return { fetchImpl, calls };
+}
+
+const ENV: AiEnv = {
+  OPENROUTER_API_KEY: "test-openrouter",
+  OPENROUTER_MODEL: "some/free-model:free",
+  GEMINI_API_KEY: "test-gemini",
+  OBHOY_AI_URL: "https://obhoy-ai.test",
+};
+
+const llmJson = (o: Record<string, unknown>) => JSON.stringify({ type: "heart", urgency: "urgent", why_en: "Chest pain.", why_bn: "বুকে ব্যথা।", ...o });
+const openrouterSays = (content: string): Reply => ({ body: { choices: [{ message: { content } }] } });
+const geminiSays = (text: string): Reply => ({ body: { candidates: [{ content: { parts: [{ text }] } }] } });
+const groqSays = openrouterSays;
+const wordAiSays: Reply = { body: { type: "heart", urgency: "emergency", confidence: 0.9, reasons: ["chest", "pain"], model: "obhoy-classifier-4" } };
+
+function classifier(replies: Parameters<typeof fakeFetch>[0], env: AiEnv = ENV, opts: ConstructorParameters<typeof Classifier>[1] = {}) {
+  const { fetchImpl, calls } = fakeFetch(replies);
+  const logs: string[] = [];
+  const c = new Classifier(providersFromEnv(env, fetchImpl), { timeoutMs: 50, log: (l) => logs.push(l), ...opts });
+  return { c, calls, logs };
+}
+
+describe("AI providers, in order", () => {
+  it("uses OpenRouter when it answers", async () => {
+    const { c, calls } = classifier({ openrouter: openrouterSays(llmJson({})) });
+    const a = await c.classify("buke betha", "bn");
+    assert.deepEqual([a.source, a.type, a.urgency, a.why?.en], ["openrouter", "heart", "urgent", "Chest pain."]);
+    assert.deepEqual(calls, ["openrouter"]);
+  });
+
+  it("moves to Gemini on a 429 from OpenRouter", async () => {
+    const { c, calls } = classifier({ openrouter: { status: 429 }, gemini: geminiSays(llmJson({ type: "stroke" })) });
+    const a = await c.classify("mukh beke gese", "bn");
+    assert.deepEqual([a.source, a.type], ["gemini", "stroke"]);
+    assert.deepEqual(calls, ["openrouter", "gemini"]);
+  });
+
+  it("moves on when a provider doesn't answer in time", async () => {
+    const { c, calls } = classifier({ openrouter: "hang", gemini: geminiSays(llmJson({})) });
+    const a = await c.classify("buke betha", "en");
+    assert.equal(a.source, "gemini");
+    assert.deepEqual(calls, ["openrouter", "gemini"]);
+  });
+
+  it("uses Groq when that is the key set, instead of Gemini", async () => {
+    const env = { ...ENV, GEMINI_API_KEY: "", GROQ_API_KEY: "test-groq" };
+    const { c, calls } = classifier({ openrouter: "throw", groq: groqSays(llmJson({ type: "burns" })) }, env);
+    const a = await c.classify("agune pure gese", "bn");
+    assert.deepEqual([a.source, a.type], ["groq", "burns"]);
+    assert.deepEqual(calls, ["openrouter", "groq"]);
+  });
+
+  it("falls back to the word-based AI when both LLMs fail", async () => {
+    const { c, calls } = classifier({ openrouter: { status: 500 }, gemini: { status: 429 }, "obhoy-ai": wordAiSays });
+    const a = await c.classify("chest pain hocche, ghamche", "bn");
+    assert.deepEqual([a.source, a.type, a.urgency], ["obhoy-ai", "heart", "emergency"]);
+    assert.match(a.why!.en, /chest, pain/);
+    assert.deepEqual(calls, ["openrouter", "gemini", "obhoy-ai"]);
+  });
+
+  it("answers 'not sure' with no type when every provider fails, so the tile is kept", async () => {
+    const { c, calls } = classifier({ openrouter: "throw", gemini: "hang", "obhoy-ai": { status: 503 } });
+    const a = await c.classify("kichu ekta hoyeche", "bn");
+    assert.deepEqual([a.source, a.type, a.urgency, a.why], ["none", null, "unsure", null]);
+    assert.deepEqual(calls, ["openrouter", "gemini", "obhoy-ai"]);
+  });
+
+  it("skips a provider with no key", async () => {
+    const { c, calls } = classifier({ "obhoy-ai": wordAiSays }, { OBHOY_AI_URL: "https://obhoy-ai.test" });
+    assert.equal((await c.classify("buke betha", "bn")).source, "obhoy-ai");
+    assert.deepEqual(calls, ["obhoy-ai"]);
+  });
+});
+
+describe("bad JSON is a failure", () => {
+  for (const [what, content] of [
+    ["not JSON at all", "It sounds like a heart problem."],
+    ["a type outside the app's list", llmJson({ type: "cancer" })],
+    ["an urgency outside the app's list", llmJson({ urgency: "critical" })],
+    ["a missing field", JSON.stringify({ type: "heart", urgency: "urgent" })],
+  ] as const) {
+    it(`moves on for ${what}`, async () => {
+      const { c } = classifier({ openrouter: openrouterSays(content), gemini: geminiSays(llmJson({ type: "dengue" })) });
+      const a = await c.classify("jor ar gaye betha", "bn");
+      assert.deepEqual([a.source, a.type], ["gemini", "dengue"]);
+    });
+  }
+
+  it("reads JSON wrapped in a ``` fence", () => {
+    assert.equal(parseLlmJson("```json\n" + llmJson({ type: "child" }) + "\n```").type, "child");
+  });
+});
+
+describe("the danger-word safety net always wins", () => {
+  it("a danger word makes a 'routine' answer an emergency", async () => {
+    const { c } = classifier({ openrouter: openrouterSays(llmJson({ type: "other", urgency: "routine" })) });
+    const a = await c.classify("abbu oggan", "bn");
+    assert.deepEqual([a.urgency, a.raisedBySafetyNet, a.source], ["emergency", true, "openrouter"]);
+  });
+
+  it("an emergency stays an emergency even when no provider answers", async () => {
+    const { c } = classifier({ openrouter: "throw", gemini: "throw", "obhoy-ai": "throw" });
+    assert.equal((await c.classify("shash nicche na", "bn")).urgency, "emergency");
+  });
+
+  it("a model can raise the urgency: no danger word, 'emergency' stays", async () => {
+    const { c } = classifier({ openrouter: openrouterSays(llmJson({ urgency: "emergency" })) });
+    const a = await c.classify("buke onek chap", "bn");
+    assert.deepEqual([a.urgency, a.raisedBySafetyNet], ["emergency", false]);
+  });
+});
+
+describe("one call per text, and private logs", () => {
+  it("caches the same text for an hour", async () => {
+    let now = 0;
+    const { c, calls } = classifier({ openrouter: openrouterSays(llmJson({})) }, ENV, { now: () => now });
+    await c.classify("buke betha", "bn");
+    await c.classify("  buke betha ", "en");
+    await Promise.all([c.classify("buke betha", "bn"), c.classify("buke betha", "bn")]);
+    assert.deepEqual(calls, ["openrouter"]);
+    now += 61 * 60 * 1000;
+    await c.classify("buke betha", "bn");
+    assert.deepEqual(calls, ["openrouter", "openrouter"]);
+  });
+
+  it("logs which provider answered, never the text", async () => {
+    const secret = "amar ma er buke betha 01712345678";
+    const { c, logs } = classifier({ openrouter: { status: 429 }, gemini: geminiSays(llmJson({})) });
+    await c.classify(secret, "bn");
+    assert.ok(logs.some((l) => l.includes("answered by gemini")));
+    assert.ok(logs.some((l) => l.includes("openrouter failed: http_429")));
+    assert.ok(logs.every((l) => !l.includes("buke") && !l.includes("01712345678")), logs.join("\n"));
+  });
+
+  it("sends the key in a header, never in the URL", async () => {
+    const urls: string[] = [];
+    const headers: Headers[] = [];
+    const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
+      urls.push(String(input));
+      headers.push(new Headers(init?.headers));
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: llmJson({}) }] } }] }), { status: 200 });
+    }) as typeof fetch;
+    const c = new Classifier(providersFromEnv({ GEMINI_API_KEY: "test-gemini", OBHOY_AI_URL: "" }, fetchImpl), { log: () => {} });
+    await c.classify("buke betha", "bn");
+    assert.ok(urls.every((u) => !u.includes("test-gemini")));
+    assert.equal(headers[0]!.get("x-goog-api-key"), "test-gemini");
+  });
+});

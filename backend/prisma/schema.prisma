@@ -117,6 +117,8 @@ enum Lang {
 enum TypeSource {
   tile
   ai
+  /// Words only and no AI answer: "other" until the family picks a type.
+  default
   seed
 }
 

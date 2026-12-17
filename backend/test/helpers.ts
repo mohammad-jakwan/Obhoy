@@ -7,6 +7,11 @@ import { LoginLimiter } from "../src/auth/loginLimiter.js";
 
 export { prisma };
 
+// Tests never call an outside AI: no LLM keys, and the word-based AI switched off.
+// (src/ai has its own tests with fake providers.)
+for (const k of ["OPENROUTER_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY"]) delete process.env[k];
+process.env.OBHOY_AI_URL = "";
+
 export const STAFF_PASSWORD = must("DEMO_STAFF_PASSWORD");
 export const ADMIN_PASSWORD = must("DEMO_ADMIN_PASSWORD");
 
