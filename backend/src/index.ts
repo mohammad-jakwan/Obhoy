@@ -13,7 +13,7 @@ let app: ReturnType<typeof createApp> | undefined;
 const httpServer = createServer((req, res) => app!(req, res));
 
 // Live help status (family, by case code) and the Triage bell (staff, by hospital).
-const io = new Server(httpServer, { cors: { origin: config.frontendOrigin } });
+const io = new Server(httpServer, { cors: { origin: config.frontendOrigins } });
 attachSockets(io, prisma);
 
 const cases = new CaseService(prisma, { notifier: socketNotifier(io), demoMode: config.demoMode });

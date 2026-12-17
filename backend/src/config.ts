@@ -8,9 +8,22 @@ function jwtSecret(): string {
   return s;
 }
 
+/**
+ * The sites allowed to call the API and open live updates: a comma-separated
+ * list, e.g. "http://localhost:3000, https://obhoy.vercel.app/". Spaces and a
+ * slash at the end are dropped, since a browser's Origin never has them.
+ */
+export function parseOrigins(value: string | undefined): string[] {
+  const list = (value ?? "")
+    .split(",")
+    .map((o) => o.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+  return list.length ? [...new Set(list)] : ["http://localhost:3000"];
+}
+
 export const config = {
   port: Number(process.env.PORT ?? 4000),
-  frontendOrigin: process.env.FRONTEND_ORIGIN ?? "http://localhost:3000",
+  frontendOrigins: parseOrigins(process.env.FRONTEND_ORIGIN),
   jwtSecret: jwtSecret(),
   /** Staff and admin tokens last one shift. */
   jwtExpiresInSeconds: 12 * 60 * 60,

@@ -44,7 +44,7 @@ export function createApp({
   const app = express();
   // Behind a proxy (Render, Railway ...) req.ip must be the caller, not the proxy.
   if (config.trustProxy) app.set("trust proxy", config.trustProxy);
-  app.use(cors({ origin: config.frontendOrigin }));
+  app.use(cors({ origin: config.frontendOrigins }));
   app.use(express.json({ limit: "50kb" }));
 
   app.get("/health", (_req, res) => {
