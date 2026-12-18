@@ -14,6 +14,8 @@ import { CaseService } from "./cases/service.js";
 import { CaseLimiter } from "./cases/caseLimiter.js";
 
 export interface AppDeps {
+  /** Radar shows the fictional demo hospitals and history (RADAR_DEMO=1 unless given). */
+  radarDemo?: boolean;
   prisma: PrismaClient;
   limiter?: LoginLimiter;
   /** The case flow; pass one with a socket notifier (server) or a test clock (tests). */
@@ -36,8 +38,14 @@ export interface AppDeps {
  *   /triage/...                            HOSPITAL_STAFF (own hospital) or ADMIN (read)
  *     GET  /triage/me                     who is signed in, and their hospital
  *     GET  /triage/desk                   staff: their hospital's beds, doctors, equipment, blood, prices, today
+ *     PUT  /triage/hospitals/:id/beds     staff: set free beds per unit (Radar is told)
  *     POST /triage/requests/:id/accept|redirect|arrived|read|blood   staff of that hospital
- *   /radar/...                             ADMIN
+ *   /radar/...                             ADMIN (health planners)
+ *     GET  /radar/overview                ICU beds short, coverage, couldn't place, support, alerts
+ *     GET  /radar/hospitals               every hospital's ICU beds and reporting
+ *     GET  /radar/districts/:id/hospitals one district's hospitals
+ *     POST /radar/mass-casualty           raise an alert: rings the district's desks
+ *     POST /radar/mass-casualty/:id/end   end it
  */
 export function createApp({
   prisma,
@@ -45,6 +53,7 @@ export function createApp({
   cases = new CaseService(prisma, { demoMode: config.demoMode }),
   caseLimiter = new CaseLimiter(),
   requestLimit = REQUEST_LIMIT,
+  radarDemo = config.radarDemo,
 }: AppDeps) {
   const app = express();
   // Behind a proxy (Render, Railway ...) req.ip must be the caller, not the proxy.
@@ -60,7 +69,7 @@ export function createApp({
   app.use("/cases", caseRoutes(cases, caseLimiter, requestLimit));
   app.use("/places", placeRoutes(prisma));
   app.use("/triage", requireAuth(prisma), requireRole("HOSPITAL_STAFF", "ADMIN"), triageRoutes(prisma, cases));
-  app.use("/radar", requireAuth(prisma), requireRole("ADMIN"), radarRoutes(prisma));
+  app.use("/radar", requireAuth(prisma), requireRole("ADMIN"), radarRoutes(prisma, cases.notifier, { demo: radarDemo }));
 
   app.use((_req, res) => {
     res.status(404).json({ error: "Not found" });

@@ -31,8 +31,9 @@ export function authRoutes(prisma: PrismaClient, limiter: LoginLimiter): Router 
       });
     }
 
-    const user = await prisma.user.findUnique({ where: { email } });
-    const canLogIn = !!user?.passwordHash && (user.role === "HOSPITAL_STAFF" || user.role === "ADMIN");
+    const user = await prisma.user.findUnique({ where: { email }, include: { hospital: { select: { demo: true } } } });
+    // A Radar demo hospital never has a desk, even if a login were made for one.
+    const canLogIn = !!user?.passwordHash && (user.role === "HOSPITAL_STAFF" || user.role === "ADMIN") && !user.hospital?.demo;
     const ok = await verifyPassword(password, canLogIn ? user.passwordHash! : await dummyHash);
     if (!canLogIn || !ok || (user.role === "HOSPITAL_STAFF" && !user.hospitalId)) {
       limiter.recordFailure(email);

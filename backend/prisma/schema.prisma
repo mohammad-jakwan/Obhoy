@@ -174,17 +174,72 @@ enum PFreeSource {
 
 // ---------------------------------------------------------------- places
 
-model District {
+/// Bangladesh's 8 divisions, for Obhoy Radar.
+model Division {
   id        String     @id
   nameBn    String     @map("name_bn")
   nameEn    String     @map("name_en")
-  lat       Float
-  lng       Float
-  areas     Area[]
-  hospitals Hospital[]
-  cases     Case[]
+  sort      Int
+  districts District[]
 
+  @@map("divisions")
+}
+
+model District {
+  id           String         @id
+  nameBn       String         @map("name_bn")
+  nameEn       String         @map("name_en")
+  lat          Float
+  lng          Float
+  divisionId   String?        @map("division_id")
+  division     Division?      @relation(fields: [divisionId], references: [id])
+  areas        Area[]
+  hospitals    Hospital[]
+  cases        Case[]
+  days         DistrictDay[]
+  massCasualty MassCasualty[]
+
+  @@index([divisionId])
   @@map("districts")
+}
+
+/// One district on one Dhaka day, for Radar's trends. Real rows (demo = false)
+/// are a snapshot of the live tables, refreshed through the day; demo rows are
+/// fictional history, used only while RADAR_DEMO=1, and never mixed with real ones.
+model DistrictDay {
+  districtId String   @map("district_id")
+  district   District @relation(fields: [districtId], references: [id])
+  day        DateTime @db.Date
+  demo       Boolean  @default(false)
+  icuBeds    Int      @map("icu_beds")
+  icuFree    Int      @map("icu_free")
+  /// Emergencies that day whose type can need an ICU bed.
+  icuNeed    Int      @map("icu_need")
+  hospitals  Int
+  /// Hospitals whose beds were updated in the 24 hours before the snapshot.
+  reporting  Int
+  /// Emergencies no hospital took that day, by type, e.g. {"heart": 2}.
+  unplaced   Json     @default("{}")
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@id([districtId, day, demo])
+  @@index([day])
+  @@map("district_days")
+}
+
+/// A mass casualty alert a planner raised on Radar; it rings the district's desks.
+model MassCasualty {
+  id          String    @id @default(uuid()) @db.Uuid
+  districtId  String    @map("district_id")
+  district    District  @relation(fields: [districtId], references: [id])
+  note        String
+  createdById String    @map("created_by_id") @db.Uuid
+  createdBy   User      @relation(fields: [createdById], references: [id])
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  endedAt     DateTime? @map("ended_at") @db.Timestamptz
+
+  @@index([districtId, endedAt])
+  @@map("mass_casualties")
 }
 
 model Area {
@@ -218,6 +273,9 @@ model Hospital {
   /// Demo numbers are in the made-up 0100 range.
   phone           String
   pricesPublished Boolean      @default(true) @map("prices_published")
+  /// Fictional hospital for Radar's demo. Help never matches it, it has no desk
+  /// login and it never receives a case.
+  demo            Boolean      @default(false)
   createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz
   updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -233,6 +291,7 @@ model Hospital {
   acceptedCases Case[]            @relation("AcceptedHospital")
 
   @@index([districtId])
+  @@index([demo])
   @@map("hospitals")
 }
 
@@ -355,6 +414,7 @@ model User {
 
   cases            Case[]
   answeredRequests HospitalRequest[]
+  massCasualties   MassCasualty[]
 
   @@index([hospitalId])
   @@map("users")

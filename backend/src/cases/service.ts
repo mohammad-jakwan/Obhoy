@@ -88,7 +88,8 @@ const HOSPITAL_BRIEF = {
 } as const;
 
 export class CaseService {
-  private readonly notifier: Notifier;
+  /** Where live updates go; the routes use it too (bed changes, mass casualty). */
+  readonly notifier: Notifier;
   private readonly now: () => Date;
   private readonly roundSeconds: number;
   private readonly classifier: Classifier;
@@ -499,8 +500,10 @@ export class CaseService {
     return this.prisma.$transaction(fn, { maxWait: 10_000, timeout: 20_000 });
   }
 
+  /** Hospitals a family can be sent to. Radar's fictional demo hospitals never are. */
   private loadHospitals() {
     return this.prisma.hospital.findMany({
+      where: { demo: false },
       include: { units: true, specialists: true, equipment: true, bloodStock: true, antivenom: true, erLoad: true },
     });
   }
@@ -595,13 +598,14 @@ export class CaseService {
   /** Push the change: full status to the family, a nudge and the bell to each hospital touched. */
   private async publish(caseId: string, touched: string[], newlyAsked: string[] = []) {
     try {
-      const c = await this.prisma.case.findUniqueOrThrow({ where: { id: caseId }, select: { code: true, status: true } });
+      const c = await this.prisma.case.findUniqueOrThrow({ where: { id: caseId }, select: { code: true, status: true, districtId: true, type: true } });
       this.notifier.toCase(c.code, "case:status", await this.familyStatus(c.code));
       for (const h of new Set(touched)) {
         this.notifier.toHospital(h, newlyAsked.includes(h) ? "request:new" : "request:changed", { caseId, status: c.status });
         await this.ringBell(h);
       }
-      this.notifier.toRadar("case:changed", { caseId, status: c.status });
+      // Radar: no case code. A case no hospital took moves its district's figures and the bell.
+      this.notifier.toRadar("case:changed", { caseId, status: c.status, districtId: c.districtId, type: c.type });
     } catch (err) {
       // The change is saved; a failed push must not turn it into an error.
       console.error("publish failed", err);

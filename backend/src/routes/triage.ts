@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import type { BloodGroup, Prisma, PrismaClient } from "../generated/prisma/client.js";
+import { Unit, type BloodGroup, type Prisma, type PrismaClient } from "../generated/prisma/client.js";
 import { HttpError, param } from "../http.js";
 import { assertHospitalAccess, authOf, requireRole } from "../auth/middleware.js";
 import { BLOOD_LABEL, DONORS, assessDanger, stockLabel } from "../lib/catalog.js";
@@ -10,6 +10,13 @@ import type { CaseService } from "../cases/service.js";
 const BLOOD_IN: Record<string, BloodGroup> = {
   "A+": "A_POS", "A-": "A_NEG", "B+": "B_POS", "B-": "B_NEG", "AB+": "AB_POS", "AB-": "AB_NEG", "O+": "O_POS", "O-": "O_NEG",
 };
+
+const BedsBody = z.object({
+  units: z
+    .array(z.object({ unit: z.enum(Object.values(Unit) as [Unit, ...Unit[]]), freeBeds: z.number().int().min(0).max(10_000) }))
+    .min(1)
+    .max(Object.values(Unit).length),
+});
 
 const StockBody = z.object({
   blood: z
@@ -126,7 +133,7 @@ export function triageRoutes(prisma: PrismaClient, service: CaseService): Router
       prisma.hospital.findUnique({
         where: { id: hospitalId },
         select: {
-          id: true, nameBn: true, nameEn: true, kind: true, phone: true, lat: true, lng: true, pricesPublished: true,
+          id: true, nameBn: true, nameEn: true, kind: true, phone: true, lat: true, lng: true, pricesPublished: true, districtId: true,
           units: { select: { unit: true, totalBeds: true, freeBeds: true, updatedAt: true }, orderBy: { unit: "asc" } },
           specialists: { select: { specialty: true, onDuty: true, updatedAt: true }, orderBy: { specialty: "asc" } },
           equipment: { select: { equipment: true, working: true, updatedAt: true }, orderBy: { equipment: "asc" } },
@@ -141,6 +148,12 @@ export function triageRoutes(prisma: PrismaClient, service: CaseService): Router
       }),
     ]);
     if (!h) throw new HttpError(404, "No such hospital");
+    // Mass casualty alerts a planner raised on Radar for this hospital's district.
+    const alerts = await prisma.massCasualty.findMany({
+      where: { districtId: h.districtId, endedAt: null },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, note: true, createdAt: true, district: { select: { nameBn: true, nameEn: true } } },
+    });
     const waits = accepted.map((q) => (q.answeredAt!.getTime() - q.sentAt.getTime()) / 1000).filter((s) => s >= 0);
     const { bloodStock, antivenom, ...rest } = h;
     res.json({
@@ -148,6 +161,7 @@ export function triageRoutes(prisma: PrismaClient, service: CaseService): Router
       blood: bloodStock.map((b) => ({ group: BLOOD_LABEL[b.bloodGroup], bags: b.bags, label: stockLabel(b.bags), updatedAt: b.updatedAt })),
       antivenomVials: antivenom?.vials ?? 0,
       antivenomUpdatedAt: antivenom?.updatedAt ?? null,
+      alerts: alerts.map(({ district, ...a }) => ({ ...a, nameBn: district.nameBn, nameEn: district.nameEn })),
       acceptedToday: accepted.length,
       avgAnswerSeconds: waits.length ? Math.round(waits.reduce((a, b) => a + b, 0) / waits.length) : null,
       dayStart,
@@ -209,6 +223,31 @@ export function triageRoutes(prisma: PrismaClient, service: CaseService): Router
   r.post("/requests/:id/blood", requireRole("HOSPITAL_STAFF"), async (req, res) => {
     const { bags, group } = BloodBody.parse(req.body);
     res.json(await service.requestBlood(authOf(res), parseUuid(param(req.params.id)), { bags, group: group ? BLOOD_IN[group] : undefined }));
+  });
+
+  /**
+   * The desk sets its free beds per unit (never more than the unit has).
+   * Radar is told at once, so its tiles and totals move without a reload.
+   */
+  r.put("/hospitals/:hospitalId/beds", requireRole("HOSPITAL_STAFF"), async (req, res) => {
+    const hospitalId = param(req.params.hospitalId);
+    assertHospitalAccess(authOf(res), hospitalId, "write");
+    const { units } = BedsBody.parse(req.body);
+    const have = await prisma.hospitalUnit.findMany({ where: { hospitalId }, select: { unit: true, totalBeds: true } });
+    for (const u of units) {
+      const row = have.find((h) => h.unit === u.unit);
+      if (!row) throw new HttpError(400, `This hospital has no ${u.unit} unit`);
+      if (u.freeBeds > row.totalBeds) throw new HttpError(400, `More free beds than the ${u.unit} unit has (${row.totalBeds})`);
+    }
+    await prisma.$transaction(
+      units.map((u) => prisma.hospitalUnit.update({ where: { hospitalId_unit: { hospitalId, unit: u.unit } }, data: { freeBeds: u.freeBeds } })),
+    );
+    const h = await prisma.hospital.findUniqueOrThrow({
+      where: { id: hospitalId },
+      select: { districtId: true, units: { select: { unit: true, totalBeds: true, freeBeds: true, updatedAt: true }, orderBy: { unit: "asc" } } },
+    });
+    service.notifier.toRadar("beds:changed", { hospitalId, districtId: h.districtId });
+    res.json({ units: h.units });
   });
 
   r.get("/hospitals/:hospitalId/stock", async (req, res) => {

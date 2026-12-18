@@ -15,6 +15,7 @@
 
 import { prisma } from "../src/db.js";
 import { hashPassword } from "../src/lib/password.js";
+import { DISTRICTS, DIVISIONS } from "../src/lib/bdDistricts.js";
 import type {
   AmbulanceKind,
   BloodGroup,
@@ -272,13 +273,22 @@ async function main() {
   await prisma.caseEvent.deleteMany();
   await prisma.hospitalRequest.deleteMany();
   await prisma.case.deleteMany();
+  await prisma.massCasualty.deleteMany();
   await prisma.user.deleteMany();
   await prisma.ambulance.deleteMany();
   await prisma.hospital.deleteMany(); // cascades to units, stock, prices, ER load
   await prisma.area.deleteMany();
+  await prisma.districtDay.deleteMany();
   await prisma.district.deleteMany();
+  await prisma.division.deleteMany();
 
-  await prisma.district.createMany({ data: districts });
+  // All 8 divisions and 64 districts (Radar shows every one). The five above keep
+  // their own centre points, which the demo hospitals and areas were placed around.
+  await prisma.division.createMany({ data: [...DIVISIONS] });
+  const ours = new Map(districts.map((d) => [d.id, d]));
+  await prisma.district.createMany({
+    data: DISTRICTS.map(({ divisionId, ...d }) => ({ ...d, ...ours.get(d.id), divisionId })),
+  });
   await prisma.area.createMany({ data: areas });
 
   await prisma.hospital.createMany({

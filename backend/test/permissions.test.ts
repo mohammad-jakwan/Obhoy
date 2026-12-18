@@ -82,7 +82,8 @@ describe("ADMIN reads everything, changes nothing", () => {
     assert.equal((await request(app).get("/triage/hospitals/merul/stock").set(as(admin))).status, 200);
     const radar = await request(app).get("/radar/hospitals").set(as(admin));
     assert.equal(radar.status, 200);
-    assert.equal(radar.body.hospitals.length, 10);
+    // The 10 real hospitals; the fictional Radar demo ones only add to them.
+    assert.equal(radar.body.hospitals.filter((h: { demo: boolean }) => !h.demo).length, 10);
   });
 
   it("cannot change stock", async () => {
