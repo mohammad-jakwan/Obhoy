@@ -136,6 +136,8 @@ function Desk() {
   const [rings, setRings] = useState(0);
   /** Bumped after each action, so the lists and the desk are fetched again at once. */
   const [reloads, setReloads] = useState(0);
+  /** Which page's "saved" note shows (the page itself starts afresh when its data reloads). */
+  const [savedOn, setSavedOn] = useState<"beds" | "blood" | null>(null);
   const soundRef = useRef(sound);
   useEffect(() => {
     soundRef.current = sound;
@@ -153,6 +155,7 @@ function Desk() {
   const go = useCallback((p: Page) => {
     setPageState(p);
     setMenuOpen(false);
+    setSavedOn(null);
     if (window.location.hash !== `#${p}`) window.history.replaceState(null, "", `#${p}`);
   }, []);
   useEffect(() => {
@@ -481,9 +484,21 @@ function Desk() {
         {detail}
       </div>
     ) : page === "beds" ? (
-      deskPage((d) => <BedsPage key={d.units.map((u) => `${u.unit}${u.freeBeds}${u.updatedAt}`).join()} lang={lang} desk={d} now={serverNow} onSave={saveBeds} />)
+      deskPage((d) => (
+        <BedsPage key={d.units.map((u) => `${u.unit}${u.freeBeds}${u.updatedAt}`).join()} lang={lang} desk={d} now={serverNow} onSave={saveBeds} saved={savedOn === "beds"} setSaved={(s) => setSavedOn(s ? "beds" : null)} />
+      ))
     ) : page === "blood" ? (
-      deskPage((d) => <BloodPage key={`${d.antivenomUpdatedAt ?? ""}|${d.blood.map((b) => b.updatedAt).join()}`} lang={lang} desk={d} now={serverNow} onSave={saveStock} />)
+      deskPage((d) => (
+        <BloodPage
+          key={`${d.antivenomUpdatedAt ?? ""}|${d.blood.map((b) => b.updatedAt).join()}`}
+          lang={lang}
+          desk={d}
+          now={serverNow}
+          onSave={saveStock}
+          saved={savedOn === "blood"}
+          setSaved={(s) => setSavedOn(s ? "blood" : null)}
+        />
+      ))
     ) : page === "doctors" ? (
       deskPage((d) => <DoctorsPage lang={lang} desk={d} now={serverNow} />)
     ) : page === "forecast" ? (

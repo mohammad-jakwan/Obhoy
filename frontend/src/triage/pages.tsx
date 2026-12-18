@@ -91,16 +91,20 @@ export function BedsPage({
   desk,
   now,
   onSave,
+  saved,
+  setSaved,
 }: {
   lang: Lang;
   desk: Desk;
   now: number;
   onSave: (units: { unit: string; freeBeds: number }[]) => Promise<boolean>;
+  /** Kept by the desk: a save reloads the beds, which starts this page afresh. */
+  saved: boolean;
+  setSaved: (saved: boolean) => void;
 }) {
   const start = Object.fromEntries(desk.units.map((u) => [u.unit, u.freeBeds]));
   const [free, setFree] = useState<Record<string, number>>(start);
   const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState(false);
   if (!desk.units.length) return <Empty title={tt(lang, "beds.none")} />;
   const changed = desk.units.filter((u) => free[u.unit] !== u.freeBeds);
   const set = (unit: string, total: number, n: number) => {
@@ -140,13 +144,10 @@ export function BedsPage({
                         −
                       </button>
                       <input
-                        type="number"
                         inputMode="numeric"
-                        min={0}
-                        max={u.totalBeds}
-                        value={n}
+                        value={num(lang, n)}
                         aria-label={tt(lang, "beds.freeIn", { unit: name })}
-                        onChange={(e) => set(u.unit, u.totalBeds, Number(e.target.value) || 0)}
+                        onChange={(e) => set(u.unit, u.totalBeds, Number(e.target.value.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/\D/g, "")) || 0)}
                         className="h-9 w-14 rounded-[4px] border border-t-line bg-white text-center text-lg font-bold tabular-nums text-t-ink"
                       />
                       <button type="button" aria-label={`${name}: ${tt(lang, "bloodp.more")}`} disabled={n >= u.totalBeds} onClick={() => set(u.unit, u.totalBeds, n + 1)} className={`${SECONDARY} h-9 w-9 text-lg`}>
@@ -186,17 +187,21 @@ export function BloodPage({
   desk,
   now,
   onSave,
+  saved,
+  setSaved,
 }: {
   lang: Lang;
   desk: Desk;
   now: number;
   onSave: (blood: { group: string; bags: number }[], antivenomVials: number) => Promise<boolean>;
+  /** Kept by the desk: a save reloads the stock, which starts this page afresh. */
+  saved: boolean;
+  setSaved: (saved: boolean) => void;
 }) {
   const start = Object.fromEntries(bloodByGroup(desk).map((b) => [b.group, b.bags])) as Record<string, number>;
   const [bags, setBags] = useState(start);
   const [vials, setVials] = useState(desk.antivenomVials);
   const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState(false);
   const dirty = vials !== desk.antivenomVials || BLOOD_GROUPS.some((g) => bags[g] !== start[g]);
   const set = (g: string, n: number) => {
     setSaved(false);

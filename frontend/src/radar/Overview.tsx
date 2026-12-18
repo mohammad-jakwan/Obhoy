@@ -61,7 +61,8 @@ function Sparkline({ lang, points }: { lang: Lang; points: number[] }) {
   const w = 108;
   const h = 26;
   const max = Math.max(...points, 1);
-  const min = Math.min(...points, 0);
+  // The line spans its own range, so a change of a few beds still shows.
+  const min = Math.min(...points);
   const xy = points.map((p, i) => [(i / Math.max(1, points.length - 1)) * w, h - ((p - min) / Math.max(1, max - min)) * h] as const);
   const last = xy[xy.length - 1]!;
   return (
@@ -186,9 +187,9 @@ export function DistrictTiles({
                 aria-pressed={on}
                 aria-label={rt(lang, "tiles.label", { name: nameOf(lang, d), short: d.noData ? rt(lang, "tiles.noData") : `${num(lang, d.short)} ${shortWord(lang, d.short)}`, extra })}
                 style={{ gridRow: row + 1, gridColumn: col + 1, ...(step === "none" ? {} : { background: STEP_FILL[step] }) }}
-                className={`relative flex h-[80px] min-w-0 flex-col items-start rounded-[4px] px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-t-ink-2 ${
+                className={`relative flex h-[80px] min-w-0 flex-col items-start rounded-[4px] px-3 py-2 text-left focus-visible:ring-2 focus-visible:ring-t-ink-2 ${
                   step === "none" ? "r-hatch" : ""
-                } ${on ? "ring-2 ring-t-wine ring-offset-0" : ""} ${mass ? "outline-2 outline-dashed outline-offset-2 outline-t-red" : ""}`}
+                } ${on ? "ring-2 ring-t-wine ring-offset-0" : ""} ${mass ? "outline-2 outline-dashed outline-offset-2 outline-t-red" : "outline-none"}`}
               >
                 <span className="w-full truncate pr-3 text-[14px] font-semibold text-t-ink">{nameOf(lang, d)}</span>
                 {full ? <span className="absolute right-2.5 top-3 h-2 w-2 rounded-full bg-r-rose" aria-hidden /> : null}

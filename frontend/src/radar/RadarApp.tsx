@@ -106,7 +106,8 @@ function Radar() {
   const [bell, setBell] = useState(0);
   const [massOpen, setMassOpen] = useState(false);
   const [signInNote, setSignInNote] = useState<string | null>(null);
-  const [reloads, setReloads] = useState(0);
+  /** Fetch the overview again now (after raising or ending an alert). */
+  const reload = useRef<() => void>(() => undefined);
 
   const setLang = (l: Lang) => {
     setLangState(l);
@@ -147,7 +148,6 @@ function Radar() {
           if (!alive) return;
           setO(x);
           setFailed(false);
-          setOnline(true);
         },
         (e) => {
           if (!alive) return;
@@ -160,6 +160,7 @@ function Radar() {
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => void load(), 400);
     };
+    reload.current = soon;
     void load();
     const socket = io(SOCKET_URL, { auth: { token }, transports: ["websocket", "polling"] });
     socket.on("beds:changed", soon);
@@ -186,8 +187,9 @@ function Radar() {
       if (timer) clearTimeout(timer);
       socket.disconnect();
       clearInterval(poll);
+      reload.current = () => undefined;
     };
-  }, [token, signOut, reloads]);
+  }, [token, signOut]);
 
   // Hospitals: for the Hospitals page and the search, fetched when first needed and on each update.
   const wantHospitals = page === "hospitals" || hospitals !== null;
@@ -439,7 +441,7 @@ function Radar() {
               </p>
               <button
                 type="button"
-                onClick={() => void api.endMassCasualty(session.token, a.id).then(() => setReloads((n) => n + 1), () => undefined)}
+                onClick={() => void api.endMassCasualty(session.token, a.id).then(() => reload.current(), () => undefined)}
                 className="h-8 rounded-[4px] border border-t-line bg-white px-3 text-sm font-semibold text-t-ink hover:bg-t-hover"
               >
                 {rt(lang, "mass.end")}
@@ -451,7 +453,7 @@ function Radar() {
         <main className="min-w-0 flex-1 lg:min-h-0">{content}</main>
       </div>
 
-      {massOpen && o ? <MassCasualty lang={lang} o={o} token={session.token} onClose={() => setMassOpen(false)} onSent={() => setReloads((n) => n + 1)} /> : null}
+      {massOpen && o ? <MassCasualty lang={lang} o={o} token={session.token} onClose={() => setMassOpen(false)} onSent={() => reload.current()} /> : null}
     </div>
   );
 }
@@ -550,12 +552,18 @@ function MassCasualty({ lang, o, token, onClose, onSent }: { lang: Lang; o: api.
   const [error, setError] = useState(false);
   const [done, setDone] = useState<{ desksRung: number; nearby: api.Nearby[] } | null>(null);
   const first = useRef<HTMLSelectElement>(null);
+  // Focus once on opening. The page re-renders every few seconds (clock, live
+  // updates), so this must not run again and pull focus away from the note.
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
   useEffect(() => {
     first.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close.current();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, []);
   const d = o.districts.find((x) => x.id === districtId);
 
   const send = async (e: React.FormEvent) => {

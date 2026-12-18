@@ -22,7 +22,7 @@ import {
   type DistrictFigures,
 } from "../src/lib/radar.js";
 import type { Notifier } from "../src/notify.js";
-import { ADMIN_PASSWORD, STAFF_PASSWORD, login, prisma } from "./helpers.js";
+import { ADMIN_PASSWORD, STAFF_PASSWORD, keepBeds, login, prisma } from "./helpers.js";
 
 const sent: { to: string; event: string; payload: any }[] = [];
 const notifier: Notifier = {
@@ -90,8 +90,10 @@ describe("Radar API", () => {
   let admin = "";
   let staff = "";
   let desk: { hospitalId: string; districtId: string; totalBeds: number; freeBeds: number };
+  let restoreBeds: () => Promise<void> = async () => undefined;
 
   before(async () => {
+    restoreBeds = await keepBeds();
     admin = await login(app, "radar@obhoy.test", ADMIN_PASSWORD);
     // A real hospital with an ICU and a desk login.
     const unit = await prisma.hospitalUnit.findFirstOrThrow({
@@ -103,7 +105,7 @@ describe("Radar API", () => {
     staff = await login(app, `${desk.hospitalId}@obhoy.test`, STAFF_PASSWORD);
   });
   after(async () => {
-    await prisma.hospitalUnit.update({ where: { hospitalId_unit: { hospitalId: desk.hospitalId, unit: "icu" } }, data: { freeBeds: desk.freeBeds } });
+    await restoreBeds();
   });
 
   it("is for planners only", async () => {
@@ -253,7 +255,7 @@ describe("a case no hospital takes reaches Radar", () => {
     await prisma.case.deleteMany({ where: { code: { in: codes } } });
   });
 
-  it("sends its district and type, never its code", async () => {
+  it("sends only its status, nothing about the case itself", async () => {
     sent.length = 0;
     // Shariatpur has no hospital within 40 km.
     const res = await request(app)
@@ -265,9 +267,7 @@ describe("a case no hospital takes reaches Radar", () => {
     assert.equal(res.status, 201, JSON.stringify(res.body));
     codes.push(res.body.code);
     const msg = sent.find((s) => s.to === "radar" && s.event === "case:changed");
-    assert.equal(msg?.payload.status, "no_hospital");
-    assert.equal(msg?.payload.districtId, "shariatpur");
-    assert.equal(msg?.payload.type, "heart");
-    assert.ok(!JSON.stringify(msg?.payload).includes(res.body.code));
+    // Only the status: no case id, code, district or type reaches Radar one case at a time.
+    assert.deepEqual(msg?.payload, { status: "no_hospital" });
   });
 });

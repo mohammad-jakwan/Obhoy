@@ -598,14 +598,16 @@ export class CaseService {
   /** Push the change: full status to the family, a nudge and the bell to each hospital touched. */
   private async publish(caseId: string, touched: string[], newlyAsked: string[] = []) {
     try {
-      const c = await this.prisma.case.findUniqueOrThrow({ where: { id: caseId }, select: { code: true, status: true, districtId: true, type: true } });
+      const c = await this.prisma.case.findUniqueOrThrow({ where: { id: caseId }, select: { code: true, status: true } });
       this.notifier.toCase(c.code, "case:status", await this.familyStatus(c.code));
       for (const h of new Set(touched)) {
         this.notifier.toHospital(h, newlyAsked.includes(h) ? "request:new" : "request:changed", { caseId, status: c.status });
         await this.ringBell(h);
       }
-      // Radar: no case code. A case no hospital took moves its district's figures and the bell.
-      this.notifier.toRadar("case:changed", { caseId, status: c.status, districtId: c.districtId, type: c.type });
+      // Radar sees only figures added up on the server (districts under 5 hidden),
+      // so a single case's id, place or type is never sent to it: just the status,
+      // which rings the planner's bell when nobody could take a case.
+      this.notifier.toRadar("case:changed", { status: c.status });
     } catch (err) {
       // The change is saved; a failed push must not turn it into an error.
       console.error("publish failed", err);

@@ -44,3 +44,24 @@ export const sampleCase = {
   phone: "01009990001",
   consent: true,
 };
+
+/**
+ * Remember every hospital unit's free beds and update time, to put back after a
+ * test. Only units that changed are written, with their old time, so a test run
+ * leaves "beds updated" (Radar's reporting and coverage) exactly as it found it.
+ */
+export async function keepBeds() {
+  const rows = await prisma.hospitalUnit.findMany({ select: { hospitalId: true, unit: true, freeBeds: true, updatedAt: true } });
+  return async function restore() {
+    const nowRows = await prisma.hospitalUnit.findMany({ select: { hospitalId: true, unit: true, freeBeds: true, updatedAt: true } });
+    const was = new Map(rows.map((r) => [`${r.hospitalId}|${r.unit}`, r]));
+    for (const r of nowRows) {
+      const b = was.get(`${r.hospitalId}|${r.unit}`);
+      if (!b || (b.freeBeds === r.freeBeds && b.updatedAt.getTime() === r.updatedAt.getTime())) continue;
+      await prisma.hospitalUnit.update({
+        where: { hospitalId_unit: { hospitalId: b.hospitalId, unit: b.unit } },
+        data: { freeBeds: b.freeBeds, updatedAt: b.updatedAt },
+      });
+    }
+  };
+}

@@ -9,7 +9,7 @@ import { LoginLimiter } from "../src/auth/loginLimiter.js";
 import { CaseService } from "../src/cases/service.js";
 import { CaseLimiter } from "../src/cases/caseLimiter.js";
 import type { Notifier } from "../src/notify.js";
-import { ADMIN_PASSWORD, STAFF_PASSWORD, login, prisma } from "./helpers.js";
+import { ADMIN_PASSWORD, STAFF_PASSWORD, keepBeds, login, prisma } from "./helpers.js";
 
 const sent: { to: string; event: string; payload: any }[] = [];
 const notifier: Notifier = {
@@ -21,7 +21,7 @@ const service = new CaseService(prisma, { notifier });
 const app = createApp({ prisma, limiter: new LoginLimiter(), cases: service, caseLimiter: new CaseLimiter({ perPhone: 1000, perIp: 1000 }) });
 
 const made: string[] = [];
-let beds: { hospitalId: string; unit: string; freeBeds: number }[] = [];
+let restoreBeds: () => Promise<void> = async () => undefined;
 const tokens = new Map<string, string>();
 async function auth(hospitalId: string) {
   if (!tokens.has(hospitalId)) tokens.set(hospitalId, await login(app, `${hospitalId}@obhoy.test`, STAFF_PASSWORD));
@@ -47,13 +47,11 @@ async function acceptedCase(extra: Record<string, unknown> = {}) {
 }
 
 before(async () => {
-  beds = await prisma.hospitalUnit.findMany({ select: { hospitalId: true, unit: true, freeBeds: true } });
+  restoreBeds = await keepBeds();
 });
 after(async () => {
   await prisma.case.deleteMany({ where: { code: { in: made } } });
-  for (const b of beds) {
-    await prisma.hospitalUnit.update({ where: { hospitalId_unit: { hospitalId: b.hospitalId, unit: b.unit as never } }, data: { freeBeds: b.freeBeds } });
-  }
+  await restoreBeds();
   await prisma.$disconnect();
 });
 
