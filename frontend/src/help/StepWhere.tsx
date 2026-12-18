@@ -5,7 +5,7 @@
 import type { Area } from "./api";
 import { PinIcon } from "./icons";
 import { MapPicker } from "./MapPicker";
-import { Note } from "./Shell";
+import { Note, ProblemNote } from "./Shell";
 import { t, type Lang } from "./texts";
 
 export type Place =
@@ -110,7 +110,7 @@ export function StepWhere({
       </section>
 
       <p className="px-1 text-sm text-ink-2">{t(lang, "where.consent")}</p>
-      {problem ? <Note tone="amber">{problem}</Note> : null}
+      {problem ? <ProblemNote>{problem}</ProblemNote> : null}
 
       {place.state === "ask" ? (
         // Asked here, before the phone's own prompt, never on the start screen.

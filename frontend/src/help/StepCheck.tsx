@@ -5,7 +5,7 @@
 // (or a bleeding danger word).
 import type { Assessment, Level } from "./api";
 import { TYPE_ICON } from "./icons";
-import { Note } from "./Shell";
+import { Note, ProblemNote } from "./Shell";
 import { DANGER, NOW_QUESTION, NOW_QUESTION_ANY, TYPE_NAME, pick, t, type Lang, type TextKey } from "./texts";
 
 /** Same order as the Triage desk: A+ B+ O+ AB+ / A- B- O- AB-. */
@@ -229,7 +229,7 @@ export function StepCheck({
         </section>
       ) : null}
 
-      {problem ? <Note tone="amber">{problem}</Note> : null}
+      {problem ? <ProblemNote>{problem}</ProblemNote> : null}
     </div>
   );
 }

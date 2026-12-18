@@ -1,7 +1,7 @@
 "use client";
 // The frame every Help screen shares: logo, language switch, back arrow,
 // progress, and the bottom bar with the red 999 circle left of the wine pill.
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { BackIcon, PhoneIcon } from "./icons";
 import { t, type Lang } from "./texts";
 
@@ -112,5 +112,21 @@ export function Note({ tone = "grey", children }: { tone?: "grey" | "amber" | "r
     <p role={tone === "grey" ? undefined : "alert"} className={`rounded-2xl border px-3 py-2 text-sm ${cls}`}>
       {children}
     </p>
+  );
+}
+
+/**
+ * A send or read problem. It scrolls itself above the bottom bar when it
+ * appears, so the family sees why nothing happened (the bar would hide it).
+ */
+export function ProblemNote({ children }: { children: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [children]);
+  return (
+    <div ref={ref} className="scroll-mb-32">
+      <Note tone="amber">{children}</Note>
+    </div>
   );
 }
