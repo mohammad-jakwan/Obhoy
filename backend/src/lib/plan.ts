@@ -116,7 +116,39 @@ export interface PlanItem {
   km: number;
   pFree: number;
   pSource: "estimate";
+  /** The ER load used in the score (0 empty to 1 overflowing). */
+  erLoad: number;
+  /** Why this hospital is on the list, shown to the family (see rankReasons). */
+  reason: RankReason;
   missing: Missing[];
+}
+
+/** The plain reason on each row of the family's list. */
+export type RankReason = "nearest" | "beds" | "er" | "next_nearest";
+
+/**
+ * Why each hospital is where it is, among the ones asked in the same round:
+ * the nearest says "Nearest"; each other one names the part of the score
+ * where it beats the nearest by most, more free beds (0.3 x p_free) or a
+ * quieter ER (0.2 x (1 - load)); one that beats it on neither is "Next nearest".
+ * The order itself is always the score's.
+ */
+export function rankReasons<T extends { tMin: number; pFree: number; erLoad: number }>(items: T[], roundSize = ROUND_SIZE): RankReason[] {
+  const out: RankReason[] = [];
+  for (let i = 0; i < items.length; i += roundSize) {
+    const group = items.slice(i, i + roundSize);
+    const nearest = group.reduce((best, x) => (x.tMin < best.tMin ? x : best), group[0]!);
+    for (const x of group) {
+      if (x === nearest) {
+        out.push("nearest");
+        continue;
+      }
+      const beds = 0.3 * (x.pFree - nearest.pFree);
+      const er = 0.2 * (nearest.erLoad - x.erLoad);
+      out.push(beds <= 0 && er <= 0 ? "next_nearest" : beds >= er ? "beds" : "er");
+    }
+  }
+  return out;
 }
 
 export interface PlanResult {
@@ -165,14 +197,17 @@ export function buildPlan(hospitals: HospitalSnapshot[], at: { lat: number; lng:
           etaMin: x.t,
         })
       : 0;
+    const erLoad = x.h.erLoad?.load ?? 0.5;
     return {
       hospitalId: x.h.id,
       unit,
-      score: round2(suitability({ t: x.t, tMax, pFree, erLoad: x.h.erLoad?.load ?? 0.5 })),
+      score: round2(suitability({ t: x.t, tMax, pFree, erLoad })),
       tMin: round2(x.t),
       km: round2(x.km),
       pFree: round2(pFree),
       pSource: "estimate",
+      erLoad: round2(erLoad),
+      reason: "nearest",
       missing: x.check.missing,
     };
   };
@@ -183,6 +218,7 @@ export function buildPlan(hospitals: HospitalSnapshot[], at: { lat: number; lng:
       .map((x) => toItem(x, x.check.unit!.unit))
       .sort((a, b) => b.score - a.score || a.tMin - b.tMin || a.hospitalId.localeCompare(b.hospitalId))
       .slice(0, ROUND_SIZE * MAX_ROUNDS);
+    withReasons(plan);
     const firstT = plan[0]!.tMin;
     const skipped = checked
       .filter((x) => !x.check.pass && x.t < firstT)
@@ -191,6 +227,11 @@ export function buildPlan(hospitals: HospitalSnapshot[], at: { lat: number; lng:
     return { match: "full", plan, skipped, nearestEr, tMax: round2(tMax) };
   }
 
-  const closest = checked.slice(0, ROUND_SIZE).map((x) => toItem(x, x.check.fallbackUnit));
+  const closest = withReasons(checked.slice(0, ROUND_SIZE).map((x) => toItem(x, x.check.fallbackUnit)));
   return { match: "partial", plan: closest, skipped: [], nearestEr, tMax: round2(tMax) };
+}
+
+function withReasons(items: PlanItem[]): PlanItem[] {
+  rankReasons(items).forEach((r, i) => (items[i]!.reason = r));
+  return items;
 }

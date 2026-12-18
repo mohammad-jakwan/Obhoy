@@ -18,6 +18,8 @@ export interface Assessment {
     /** What the model itself said. */
     modelUrgency: "emergency" | "urgent" | "routine" | "general" | "unsure";
     why: { en: string; bn: string } | null;
+    /** A short name for what it is, e.g. "Headache" (missing when the AI gave none). */
+    label?: { en: string; bn: string } | null;
     source: "openrouter" | "gemini" | "groq" | "cerebras" | "obhoy-ai" | "none";
     model: string | null;
     raisedBySafetyNet: boolean;
@@ -88,7 +90,7 @@ export interface FamilyStatus {
   /** Where the patient is; missing on servers older than the status map. */
   lat?: number;
   lng?: number;
-  status: "asking" | "accepted" | "arrived" | "no_answer" | "no_hospital" | "hold_expired";
+  status: "asking" | "accepted" | "arrived" | "no_answer" | "no_hospital" | "hold_expired" | "cancelled";
   match: "full" | "partial" | "none" | null;
   round: number;
   maxRounds: number;
@@ -104,6 +106,8 @@ export interface FamilyStatus {
     km: number | null;
     tMin: number | null;
     missing: Missing[];
+    /** Why it is on the list (missing on older cases). */
+    reason?: "nearest" | "beds" | "er" | "next_nearest" | null;
     hospital: HospitalBrief;
     blood: BloodInfo | null;
   }[];
@@ -174,6 +178,9 @@ export const sendCase = (body: NewCase) =>
   call<{ code: string; level: Level; status: string }>("/cases", { method: "POST", body: JSON.stringify(body) });
 
 export const getStatus = (code: string) => call<FamilyStatus>(`/cases/${encodeURIComponent(code)}`);
+
+/** The family cancels the request (after "Are you sure?"). */
+export const cancelCase = (code: string) => call<{ status: string }>(`/cases/${encodeURIComponent(code)}/cancel`, { method: "POST", body: "{}" });
 
 /** The family answers a hospital's ask for the blood group: "A+" ... "O-" or "unknown". */
 export const answerBloodGroup = (code: string, group: string) =>

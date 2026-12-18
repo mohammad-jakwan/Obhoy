@@ -8,7 +8,7 @@ export { API_URL };
 export type Level = "red" | "amber" | "green";
 export type Urgency = "emergency" | "urgent" | "routine" | "general";
 export type RequestStatus = "waiting" | "accepted" | "redirected" | "timed_out" | "withdrawn";
-export type CaseStatus = "asking" | "accepted" | "arrived" | "no_answer" | "no_hospital" | "hold_expired";
+export type CaseStatus = "asking" | "accepted" | "arrived" | "no_answer" | "no_hospital" | "hold_expired" | "cancelled";
 /** The desk's order, the same as Help's chips: A+ B+ O+ AB+ / A- B- O- AB-. */
 export const BLOOD_GROUPS = ["A+", "B+", "O+", "AB+", "A-", "B-", "O-", "AB-"] as const;
 

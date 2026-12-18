@@ -172,6 +172,11 @@ export function caseRoutes(service: CaseService, limiter = new CaseLimiter(), re
     res.json(await service.answerBloodGroup(param(req.params.code), BLOOD_FROM_LABEL[b.group]!));
   });
 
+  /** The family cancels the request (Help asks "Are you sure?" first). */
+  r.post("/:code/cancel", answerLimit, async (req, res) => {
+    res.json(await service.cancel(param(req.params.code)));
+  });
+
   /** Live status for the family. A wrong and a malformed code get the same 404. */
   r.get("/:code", async (req, res) => {
     res.json(await service.familyStatus(param(req.params.code)));

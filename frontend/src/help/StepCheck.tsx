@@ -11,7 +11,6 @@ import { DANGER, NOW_QUESTION, NOW_QUESTION_ANY, TYPE_NAME, pick, t, type Lang, 
 /** Same order as the Triage desk: A+ B+ O+ AB+ / A- B- O- AB-. */
 const BLOOD_CHIPS = ["A+", "B+", "O+", "AB+", "A-", "B-", "O-", "AB-"];
 const TIME_CRITICAL = new Set(["heart", "stroke", "snakebite", "poisoning"]);
-const AI_NAME = { openrouter: "OpenRouter", gemini: "Gemini", groq: "Groq", cerebras: "Cerebras", "obhoy-ai": "Obhoy word model" } as const;
 
 const LEVEL_STYLE: Record<Level, string> = {
   red: "bg-danger text-white",
@@ -20,13 +19,37 @@ const LEVEL_STYLE: Record<Level, string> = {
   green: "bg-wine-soft text-wine border border-wine/30",
 };
 
-/** The one line that best explains the colour. */
-function why(lang: Lang, a: Assessment): string {
-  if (a.dangerWords.length && !a.wordsDenied) return t(lang, "check.why.words", { words: a.dangerWords.map((w) => w.words).join(", ") });
-  if (a.yes.length) return t(lang, "check.why.yes");
-  if (a.unanswered.length) return t(lang, "check.why.unanswered");
-  if (TIME_CRITICAL.has(a.type)) return t(lang, "check.why.timeCritical");
-  return t(lang, "check.why.green");
+/** The name on the card: the AI's short name for it ("Headache") when it read the words, else the type. */
+function label(lang: Lang, a: Assessment): string {
+  if (a.typeSource !== "tile" && a.ai?.label) return a.ai.label[lang];
+  return pick(lang, TYPE_NAME[a.type]);
+}
+
+/** What the family's answers (and words) say. */
+function answersText(lang: Lang, a: Assessment): string {
+  if (a.dangerWords.length && !a.wordsDenied && !a.yes.length) return t(lang, "check.answers.words");
+  if (a.yes.length === 1) return t(lang, "check.answers.yes1");
+  if (a.yes.length > 1) return t(lang, "check.answers.yesN", { n: a.yes.length });
+  if (a.unanswered.length) return t(lang, "check.answers.open");
+  return t(lang, "check.answers.none");
+}
+const answersTone = (a: Assessment) =>
+  a.yes.length || (a.dangerWords.length && !a.wordsDenied) ? "text-danger" : a.unanswered.length ? "text-ink-2" : "text-ink";
+
+const URGENCY_LEVEL = { emergency: 2, urgent: 1, routine: 0, general: 0 } as const;
+const LEVEL_RANK: Record<Level, number> = { red: 2, amber: 1, green: 0 };
+
+/**
+ * The AI's guess to show, or null. Never one that plays the case down next to
+ * a higher level (no "can wait for a clinic" beside "life may be at risk"):
+ * the answers and danger words decide, so a milder guess is left out.
+ */
+function guess(a: Assessment): keyof typeof URGENCY_LEVEL | "unsure" | null {
+  if (!a.ai || a.ai.source === "none" || a.aiPending) return null;
+  // After a "No" to the right-now question, the danger words no longer raise it: the model's own reading.
+  const u = a.wordsDenied ? a.ai.modelUrgency : a.ai.urgency;
+  if (u === "unsure") return a.level === "red" ? null : "unsure";
+  return URGENCY_LEVEL[u] >= LEVEL_RANK[a.level] ? u : null;
 }
 
 export function StepCheck({
@@ -60,35 +83,37 @@ export function StepCheck({
   return (
     <div className="flex flex-col gap-3">
       <h1 className="text-[33px] font-bold leading-tight">{t(lang, "check.heading")}</h1>
-      <section className="glass flex flex-col gap-2 p-4" aria-live="polite">
+      <section className="glass flex flex-col gap-3 p-4" aria-live="polite">
         <p className="text-sm text-ink-2">{t(lang, "check.title")}</p>
         <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-wine">{TYPE_ICON[a.type]}</span>
-          <p className="flex-1 text-xl font-bold leading-tight">{pick(lang, TYPE_NAME[a.type])}</p>
-          <button type="button" onClick={onChangeType} className="h-10 rounded-full px-3 text-sm font-semibold text-wine underline-offset-2 hover:underline">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-line bg-white text-wine">{TYPE_ICON[a.type]}</span>
+          <div className="min-w-0 flex-1">
+            <p className="text-xl font-bold leading-tight">{label(lang, a)}</p>
+            {a.typeSource !== "default" ? <p className="text-sm text-ink-2">{t(lang, a.typeSource === "tile" ? "check.from.tile" : "check.from.words")}</p> : null}
+          </div>
+          <button type="button" onClick={onChangeType} className="h-11 shrink-0 rounded-full border-2 border-wine bg-white/70 px-4 font-semibold text-wine">
             {t(lang, "check.change")}
           </button>
         </div>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-y border-line py-3 text-[15px]">
+          <dt className="text-ink-2">{t(lang, "check.answers")}</dt>
+          <dd className={`font-semibold ${answersTone(a)}`}>{answersText(lang, a)}</dd>
+          {guess(a) ? (
+            <>
+              <dt className="text-ink-2">{t(lang, "check.guess")}</dt>
+              <dd>
+                <span className="block font-semibold text-ink">{t(lang, `guess.${guess(a)}` as TextKey)}</span>
+                {a.ai?.why ? <span className="block text-ink-2">{a.ai.why[lang]}</span> : null}
+              </dd>
+            </>
+          ) : null}
+        </dl>
         <p className={`self-start rounded-full px-3 py-1 text-sm font-semibold ${LEVEL_STYLE[a.level]}`}>{t(lang, `level.${a.level}` as TextKey)}</p>
-        <p className="text-[15px] leading-snug text-ink">{why(lang, a)}</p>
-        {a.typeSource === "ai" ? <p className="text-sm text-ink-2">{t(lang, "check.why.ai", { type: pick(lang, TYPE_NAME[a.type]) })}</p> : null}
+        {!a.red && !a.unanswered.length && TIME_CRITICAL.has(a.type) ? <p className="text-sm text-ink">{t(lang, "check.why.timeCritical")}</p> : null}
         {a.typeSource === "default" ? <p className="text-xs text-ink-2">{t(lang, "check.why.default")}</p> : null}
         {a.aiPending ? <p className="text-sm text-ink-2">{t(lang, "check.ai.pending")}</p> : null}
         {a.aiLimited ? <p className="text-sm text-ink-2">{t(lang, "check.ai.limited")}</p> : null}
         {a.ai?.source === "none" ? <p className="text-sm text-ink-2">{t(lang, "check.ai.none")}</p> : null}
-        {a.ai && a.ai.source !== "none" ? (
-          <div className="rounded-2xl border border-line bg-white/70 px-3 py-2 text-sm text-ink-2">
-            <p className="font-semibold text-ink">
-              {t(lang, "check.ai.label", {
-                source: AI_NAME[a.ai.source],
-                // After a "No" to the right-now question, the danger words no longer raise it: show the model's own reading.
-                urgency: t(lang, `urgency.${a.wordsDenied ? a.ai.modelUrgency : a.ai.urgency}` as TextKey),
-              })}
-            </p>
-            {a.ai.why ? <p>{a.ai.why[lang]}</p> : null}
-            <p className="text-xs">{t(lang, "check.ai.note")}</p>
-          </div>
-        ) : null}
       </section>
 
       {a.nowQuestion ? (

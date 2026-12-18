@@ -5,8 +5,8 @@
 //   3. phone and place together
 //   4. send, then live status
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ApiError, assess, countCalm, getAreas, sendCase, type Area, type Assessment } from "./api";
-import { Shell } from "./Shell";
+import { ApiError, assess, countCalm, getAreas, sendCase, type Area, type Assessment, type FamilyStatus } from "./api";
+import { Note, Shell } from "./Shell";
 import { StatusView } from "./StatusView";
 import { StepCalm } from "./StepCalm";
 import { StepCheck } from "./StepCheck";
@@ -94,6 +94,8 @@ function HelpFlow() {
   const [askedForHospital, setAskedForHospital] = useState(false);
   /** Calm choices already counted for Radar, so a second tap isn't counted twice (a ref: two quick taps share one render). */
   const counted = useRef(new Set<string>());
+  /** The sent case's status, so the start screen can say it is still running after Back. */
+  const [caseStatus, setCaseStatus] = useState<FamilyStatus["status"] | null>(null);
 
   // The area list, and GPS, asked quietly on screen 1 so the place is ready by screen 3.
   useEffect(() => {
@@ -239,6 +241,7 @@ function HelpFlow() {
       writeStore(KEY.phone, p);
       writeStore(KEY.case, JSON.stringify({ code: out.code, at: Date.now() }));
       window.history.replaceState(null, "", `#case=${out.code}`);
+      setCaseStatus(null);
       setCode(out.code);
       setStep(4);
     } catch (e) {
@@ -252,6 +255,7 @@ function HelpFlow() {
     forgetCase();
     window.history.replaceState(null, "", window.location.pathname);
     setCode(null);
+    setCaseStatus(null);
     setTypeState(null);
     setText("");
     setAnswers({});
@@ -266,8 +270,9 @@ function HelpFlow() {
 
   if (step === 4 && code) {
     return (
-      <Shell {...shell} step={4} action={{ label: t(lang, "status.newRequest"), onClick: startOver }}>
-        <StatusView lang={lang} code={code} onClosed={forgetCase} />
+      // Back keeps the request running: the start screen says so and leads back here.
+      <Shell {...shell} step={4} onBack={() => setStep(1)} action={{ label: t(lang, "status.newRequest"), onClick: startOver }}>
+        <StatusView lang={lang} code={code} onClosed={forgetCase} onStatus={setCaseStatus} />
       </Shell>
     );
   }
@@ -353,6 +358,14 @@ function HelpFlow() {
 
   return (
     <Shell {...shell} step={1} action={{ label: t(lang, "common.next"), onClick: next1 }}>
+      {code && (caseStatus === null || caseStatus === "asking" || caseStatus === "accepted") ? (
+        <Note>
+          <span className="block">{t(lang, caseStatus === "accepted" ? "back.accepted" : "back.asking")}</span>
+          <button type="button" onClick={() => setStep(4)} className="mt-2 h-11 rounded-full border-2 border-wine bg-white px-4 font-semibold text-wine">
+            {t(lang, "back.open")}
+          </button>
+        </Note>
+      ) : null}
       <StepWhat
         lang={lang}
         type={type}

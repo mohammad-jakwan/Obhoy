@@ -143,6 +143,8 @@ enum CaseStatus {
   no_answer
   no_hospital
   hold_expired
+  /// The family cancelled the request on Help.
+  cancelled
 }
 
 /// full: every hospital asked has what the type needs. partial: the closest

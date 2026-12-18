@@ -32,6 +32,8 @@ export interface Classification {
   /** What the provider itself said, before the safety net. */
   modelUrgency: AiUrgency;
   why: { en: string; bn: string } | null;
+  /** A short name for what it is, e.g. "Headache"; null when the AI gave none. */
+  label: { en: string; bn: string } | null;
   source: Provider["name"] | "none";
   model: string | null;
   /** The danger-word safety net raised the urgency above the model's. */
@@ -154,7 +156,7 @@ export class Classifier {
   ): Promise<Answer | null> {
     try {
       const a = await withTimeout(timeoutMs, chain, (signal) => p.ask(text, lang, signal));
-      return { type: a.type, urgency: a.urgency, modelUrgency: a.urgency, why: a.why, source: p.name, model: a.model };
+      return { type: a.type, urgency: a.urgency, modelUrgency: a.urgency, why: a.why, label: a.label ?? null, source: p.name, model: a.model };
     } catch (err) {
       if (!state.done) this.log(`[ai] ${p.name} failed: ${reason(err)}`);
       return null;
@@ -168,7 +170,7 @@ export class Classifier {
 }
 
 type Answer = Omit<Classification, "raisedBySafetyNet">;
-const NOT_SURE: Answer = { type: null, urgency: "unsure", modelUrgency: "unsure", why: null, source: "none", model: null };
+const NOT_SURE: Answer = { type: null, urgency: "unsure", modelUrgency: "unsure", why: null, label: null, source: "none", model: null };
 const EXPIRED = Symbol("expired");
 const keyOf = (text: string) => createHash("sha256").update(text).digest("hex");
 

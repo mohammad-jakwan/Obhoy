@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { assessDanger, stockLabel } from "../src/lib/catalog.js";
 import { travelMinutes } from "../src/lib/geo.js";
-import { buildPlan, medicalCheck, type CaseNeeds, type HospitalSnapshot } from "../src/lib/plan.js";
+import { buildPlan, medicalCheck, rankReasons, type CaseNeeds, type HospitalSnapshot } from "../src/lib/plan.js";
 import { estimatePFree, suitability } from "../src/lib/score.js";
 
 const NOW = new Date("2026-12-18T10:00:00Z");
@@ -65,6 +65,41 @@ describe("plan: who is asked, in which order", () => {
     const busy = hospital("busy", AT.lat + 0.005, AT.lng, { erLoad: { load: 1 } });
     const calm = hospital("calm", AT.lat + 0.008, AT.lng, { erLoad: { load: 0 } });
     assert.deepEqual(buildPlan([busy, calm], AT, other, NOW).plan.map((x) => x.hospitalId), ["calm", "busy"]);
+  });
+
+  it("names why each row is there: nearest, more free beds, quieter ER, or next nearest", () => {
+    // Nearest first, a farther one with an empty ER, a farther one with more free beds, then a plain farther one.
+    const near = hospital("near", AT.lat + 0.004, AT.lng, { units: [{ unit: "emergency", totalBeds: 10, freeBeds: 1, updatedAt: minutesAgo(120) }] });
+    const quiet = hospital("quiet", AT.lat + 0.006, AT.lng, { erLoad: { load: 0 }, units: [{ unit: "emergency", totalBeds: 10, freeBeds: 1, updatedAt: minutesAgo(120) }] });
+    const beds = hospital("beds", AT.lat + 0.007, AT.lng, { units: [{ unit: "emergency", totalBeds: 10, freeBeds: 8, updatedAt: minutesAgo(1) }] });
+    const p = buildPlan([near, quiet, beds], AT, other, NOW);
+    const why = Object.fromEntries(p.plan.map((x) => [x.hospitalId, x.reason]));
+    assert.equal(why.near, "nearest");
+    assert.equal(why.quiet, "er");
+    assert.equal(why.beds, "beds");
+    // Each round of 3 has its own nearest; a farther one no better on beds or ER is "next nearest".
+    assert.deepEqual(
+      rankReasons([
+        { tMin: 5, pFree: 0.5, erLoad: 0.5 },
+        { tMin: 9, pFree: 0.5, erLoad: 0.6 },
+        { tMin: 7, pFree: 0.9, erLoad: 0.5 },
+        { tMin: 12, pFree: 0.1, erLoad: 0.1 },
+      ]),
+      ["nearest", "next_nearest", "beds", "nearest"],
+    );
+  });
+
+  it("the order is always the score's, whatever the reasons say", () => {
+    const hs = Array.from({ length: 9 }, (_, i) =>
+      hospital(`r${i}`, AT.lat + 0.006 * (i + 1), AT.lng + 0.002 * (i % 3), {
+        erLoad: { load: (i * 37) % 10 / 10 },
+        units: [{ unit: "emergency", totalBeds: 10, freeBeds: (i * 5) % 9, updatedAt: minutesAgo(5 + i * 13) }],
+      }),
+    );
+    const p = buildPlan(hs, AT, other, NOW);
+    const scores = p.plan.map((x) => x.score);
+    assert.deepEqual(scores, [...scores].sort((a, b) => b - a));
+    assert.ok(new Set(p.plan.map((x) => x.reason)).size > 1, "more than one kind of reason in this mix");
   });
 
   it("leaves out hospitals over 40 km, and with nobody in 40 km asks no one but names the nearest ER", () => {

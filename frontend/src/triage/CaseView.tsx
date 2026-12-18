@@ -540,7 +540,9 @@ export function CaseDetail({
         <Hold lang={lang} r={r} now={now} actions={actions} />
       ) : (
         <p className="rounded-[4px] border border-t-line bg-white px-3 py-2 text-sm text-t-ink-2">
-          {r.status === "redirected"
+          {c.status === "cancelled" && r.status !== "redirected" && r.status !== "timed_out"
+            ? tt(lang, "state.cancelled")
+            : r.status === "redirected"
             ? tt(lang, "state.redirected", { reason: r.redirectReason ?? "" })
             : r.status === "withdrawn"
               ? tt(lang, "state.withdrawn")

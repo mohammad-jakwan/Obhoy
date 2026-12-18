@@ -3,7 +3,7 @@
 // keyed by the case code); a slow poll covers a dropped connection.
 import { useEffect, useMemo, useState } from "react";
 import { io } from "socket.io-client";
-import { ApiError, SOCKET_URL, answerBloodGroup, getStatus, type BloodInfo, type FamilyStatus, type HospitalBrief, type Missing } from "./api";
+import { ApiError, SOCKET_URL, answerBloodGroup, cancelCase, getStatus, type BloodInfo, type FamilyStatus, type HospitalBrief, type Missing } from "./api";
 import { PhoneIcon } from "./icons";
 import { Note } from "./Shell";
 import { StatusMap } from "./StatusMap";
@@ -62,6 +62,7 @@ function HospitalCard({
   tMin,
   blood,
   now,
+  reason,
   children,
 }: {
   lang: Lang;
@@ -70,6 +71,8 @@ function HospitalCard({
   tMin?: number | null;
   blood?: BloodInfo | null;
   now: number;
+  /** Why this hospital is on the family's list ("Nearest", "More free beds", ...). */
+  reason?: FamilyStatus["asked"][number]["reason"];
   children?: React.ReactNode;
 }) {
   const price = "price" in h ? h.price : undefined;
@@ -87,6 +90,7 @@ function HospitalCard({
               {t(lang, "status.travel", { time: t(lang, "common.min", { n: Math.round(tMin) }), km: t(lang, "common.km", { n: Math.round(km * 10) / 10 }) })}
             </p>
           ) : null}
+          {reason ? <p className="text-sm font-semibold text-ink">{t(lang, `reason.${reason}` as TextKey)}</p> : null}
         </div>
         <a href={`tel:${h.phone}`} className="flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-wine px-3 font-semibold text-wine">
           <PhoneIcon size={18} />
@@ -187,8 +191,63 @@ function GroupAsk({ lang, code, ask, now, onSent }: { lang: Lang; code: string; 
   );
 }
 
+/** "Cancel this request", then "Are you sure?" with what cancelling means now. */
+function CancelBox({ lang, code, accepted, onDone }: { lang: Lang; code: string; accepted: boolean; onDone: () => void }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  async function go() {
+    if (busy) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      await cancelCase(code);
+      onDone();
+    } catch (e) {
+      // Closed meanwhile (accepted elsewhere, or arrived): the live status shows what happened.
+      if (e instanceof ApiError && e.body.reason === "closed") onDone();
+      else setProblem((e instanceof ApiError && e.messageIn(lang)) || t(lang, "common.error"));
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (!asking) {
+    return (
+      <button type="button" onClick={() => setAsking(true)} className="h-12 rounded-full border border-line bg-white/80 font-semibold text-ink">
+        {t(lang, "cancel.go")}
+      </button>
+    );
+  }
+  return (
+    <section className="glass flex flex-col gap-2 border-2 border-wine p-4" role="alertdialog" aria-label={t(lang, "cancel.sure")}>
+      <p className="text-lg font-bold">{t(lang, "cancel.sure")}</p>
+      <p className="text-[15px] text-ink">{t(lang, accepted ? "cancel.accepted" : "cancel.asking")}</p>
+      <div className="flex gap-2">
+        <button type="button" onClick={() => setAsking(false)} className="h-12 flex-1 rounded-full bg-wine font-semibold text-white">
+          {t(lang, "cancel.no")}
+        </button>
+        <button type="button" disabled={busy} aria-busy={busy} onClick={go} className="h-12 flex-1 rounded-full border-2 border-wine bg-white font-semibold text-wine disabled:opacity-60">
+          {t(lang, "cancel.yes")}
+        </button>
+      </div>
+      {problem ? <Note tone="amber">{problem}</Note> : null}
+    </section>
+  );
+}
+
 /** `onClosed` runs once the case is over, so the phone can forget it. */
-export function StatusView({ lang, code, onClosed }: { lang: Lang; code: string; onClosed?: () => void }) {
+export function StatusView({
+  lang,
+  code,
+  onClosed,
+  onStatus,
+}: {
+  lang: Lang;
+  code: string;
+  onClosed?: () => void;
+  /** The case's status each time it changes (for the line shown after Back). */
+  onStatus?: (status: FamilyStatus["status"]) => void;
+}) {
   const [s, setS] = useState<FamilyStatus | null>(null);
   const [offset, setOffset] = useState(0);
   const [now, setNow] = useState(() => Date.now());
@@ -233,6 +292,10 @@ export function StatusView({ lang, code, onClosed }: { lang: Lang; code: string;
   }, [code]);
 
   const closed = !!s?.closedAt;
+  const status = s?.status;
+  useEffect(() => {
+    if (status) onStatus?.(status);
+  }, [status, onStatus]);
   useEffect(() => {
     if (closed) onClosed?.();
   }, [closed, onClosed]);
@@ -278,7 +341,9 @@ export function StatusView({ lang, code, onClosed }: { lang: Lang; code: string;
 
       {deskChange ? <p className="text-sm text-ink">{t(lang, "status.deskChanged", { level: t(lang, `level.${s.level}` as TextKey) })}</p> : null}
 
-      {s.red && !s.notice ? <Note tone="red">{t(lang, "status.red")}</Note> : null}
+      {s.status === "cancelled" ? <Note>{t(lang, "cancel.done")}</Note> : null}
+
+      {s.red && !s.notice && s.status !== "cancelled" ? <Note tone="red">{t(lang, "status.red")}</Note> : null}
 
       {s.notice ? (
         <Call999 lang={lang} title={s.notice.title[lang]} body={s.notice.body[lang]} />
@@ -356,7 +421,7 @@ export function StatusView({ lang, code, onClosed }: { lang: Lang; code: string;
                 <p className="px-1 text-xs text-ink-2">{t(lang, "status.round", { round, max: s.maxRounds })}</p>
               )}
               {qs.map((q) => (
-                <HospitalCard key={q.hospital.id} lang={lang} h={q.hospital} km={q.km} tMin={q.tMin} blood={q.status === "waiting" ? q.blood : null} now={serverNow}>
+                <HospitalCard key={q.hospital.id} lang={lang} h={q.hospital} km={q.km} tMin={q.tMin} blood={q.status === "waiting" ? q.blood : null} now={serverNow} reason={q.reason}>
                   <p className={`text-sm font-semibold ${q.status === "accepted" ? "text-wine" : "text-ink-2"}`}>
                     {q.status === "redirected"
                       ? t(lang, "status.req.redirected", { reason: q.redirectReason ?? "" })
@@ -370,6 +435,10 @@ export function StatusView({ lang, code, onClosed }: { lang: Lang; code: string;
             </div>
           ))}
         </section>
+      ) : null}
+
+      {s.status === "asking" || s.status === "accepted" ? (
+        <CancelBox lang={lang} code={code} accepted={s.status === "accepted"} onDone={() => getStatus(code).then(setS, () => undefined)} />
       ) : null}
 
       <section className="glass p-4">

@@ -271,6 +271,7 @@ export class CaseService {
     const nearestEr = c.nearestEr as { hospitalId: string; km: number; tMin: number } | null;
     const erHospital = nearestEr ? await this.prisma.hospital.findUnique({ where: { id: nearestEr.hospitalId }, select: HOSPITAL_BRIEF }) : null;
     const closedBadly = c.status === "no_answer" || c.status === "no_hospital" || c.status === "hold_expired";
+    const reasonOf = new Map((c.plan as unknown as { hospitalId: string; reason?: string }[]).map((p) => [p.hospitalId, p.reason]));
     // A hospital asking for the blood group, until the family answers (or the case closes).
     const groupAsk = ["asking", "accepted", "hold_expired"].includes(c.status) ? pendingGroupAsk(c.timeline) : null;
     const groupAsker = groupAsk ? (c.requests.find((q) => q.hospitalId === groupAsk.hospitalId)?.hospital ?? null) : null;
@@ -309,6 +310,8 @@ export class CaseService {
           km: q.km,
           tMin: q.tMin,
           missing: q.missing,
+          // Why it is on the list: "nearest", "beds", "er" or "next_nearest" (null on older cases).
+          reason: reasonOf.get(q.hospitalId) ?? null,
           hospital: brief(q.hospital),
           blood: c.bloodGroup ? await this.bloodFor(q.hospitalId, c.bloodGroup) : null,
         })),
@@ -491,6 +494,44 @@ export class CaseService {
     });
     await this.publish(out.caseId, out.touched);
     return { bloodGroup: BLOOD_LABEL[group] };
+  }
+
+  /**
+   * The family cancels the request on Help (after "Are you sure?"): while
+   * hospitals are still being asked, or a bed is held. Every hospital still
+   * asked is withdrawn, a held bed is given back, and the desks are told.
+   */
+  async cancel(code: string) {
+    if (!CASE_CODE_RE.test(code)) throw new HttpError(404, "No case with this code");
+    const now = this.now();
+    let out: { caseId: string; touched: string[] };
+    try {
+      out = await this.inTx(async (tx) => {
+        const found = await tx.case.findUnique({ where: { code }, select: { id: true } });
+        if (!found) throw new HttpError(404, "No case with this code");
+        const c = await this.lockCase(tx, found.id);
+        if (c.status !== "asking" && c.status !== "accepted") throw new HttpError(409, "This case is already closed", { reason: "closed" });
+        const holding = await tx.hospitalRequest.findMany({ where: { caseId: c.id, status: { in: ["waiting", "accepted"] } }, select: { hospitalId: true } });
+        await tx.case.update({ where: { id: c.id }, data: { status: "cancelled", closedAt: now, roundDeadline: null, bedHeld: false } });
+        await tx.hospitalRequest.updateMany({ where: { caseId: c.id, status: "waiting" }, data: { status: "withdrawn", answeredAt: now } });
+        if (c.status === "accepted" && c.bedHeld && c.acceptedHospitalId && c.acceptedUnit) {
+          await tx.$executeRaw`
+            update hospital_units set free_beds = least(free_beds + 1, total_beds), updated_at = ${now}
+            where hospital_id = ${c.acceptedHospitalId} and unit = ${c.acceptedUnit}::"Unit"`;
+        }
+        await this.event(tx, c.id, "family_cancelled", { from: c.status }, now);
+        return { caseId: c.id, touched: holding.map((h) => h.hospitalId) };
+      });
+    } catch (err) {
+      // The database doesn't know "cancelled" until the migration runs: nothing was changed.
+      if (isUnknownEnumValue(err)) throw new HttpError(503, "Cancelling isn't ready yet. Call the hospital to cancel.", {
+          reason: "cancel_not_ready",
+          errorBn: "বাতিল করার ব্যবস্থা এখনো চালু হয়নি। বাতিল করতে হাসপাতালে ফোন করুন।",
+        });
+      throw err;
+    }
+    await this.publish(out.caseId, out.touched);
+    return { status: "cancelled" as const };
   }
 
   /**
@@ -751,6 +792,7 @@ function aiForScreen(ai: Classification) {
     urgency: ai.urgency,
     modelUrgency: ai.modelUrgency,
     why: ai.why,
+    label: ai.label,
     source: ai.source,
     model: ai.model,
     raisedBySafetyNet: ai.raisedBySafetyNet,
@@ -776,6 +818,12 @@ export function pendingGroupAsk(events: { at: Date; kind: string; data: Prisma.J
     else if (e.kind === "blood_group_given") open = null;
   }
   return open;
+}
+
+/** Postgres refused an enum value it doesn't have yet (a migration that hasn't run). */
+export function isUnknownEnumValue(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? "");
+  return /invalid input value for enum/i.test(msg);
 }
 
 /** Prisma's "table does not exist" (a migration that hasn't run yet). */

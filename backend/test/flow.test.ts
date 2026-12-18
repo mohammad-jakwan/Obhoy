@@ -110,6 +110,27 @@ describe("sending a case", () => {
   });
 });
 
+describe("the family's list of hospitals", () => {
+  it("is in score order, every round, and each row says why it is there", async () => {
+    const { id, code } = await newCase();
+    for (let round = 1; round <= 3; round++) {
+      const qs = await requestsOf(id, round);
+      if (!qs.length) break;
+      // Highest score first, as asked (rank) and as the family sees it.
+      const scores = qs.map((q) => q.score!);
+      assert.deepEqual(scores, [...scores].sort((a, b) => b - a), `round ${round}`);
+      const s = await status(code);
+      const shown = s.asked.filter((x: any) => x.round === round);
+      assert.deepEqual(shown.map((x: any) => x.hospital.id), qs.map((q) => q.hospitalId));
+      for (const x of shown) assert.ok(["nearest", "beds", "er", "next_nearest"].includes(x.reason), JSON.stringify(x.reason));
+      assert.equal(shown.filter((x: any) => x.reason === "nearest").length, 1, "one nearest per round");
+      // Move to the next round.
+      seconds(s.roundSeconds + 1);
+      await service.tick([id]);
+    }
+  });
+});
+
 describe("rounds", () => {
   it("a round that runs out asks the next 3; after 3 rounds the family is told plainly to call 999", async () => {
     const { code, id } = await newCase();

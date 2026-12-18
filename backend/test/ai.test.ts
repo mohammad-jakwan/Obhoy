@@ -309,6 +309,28 @@ describe("bad JSON is a failure", () => {
   });
 });
 
+describe("the short name for what it is", () => {
+  it("is read when the AI gives it in both languages, and is null otherwise", () => {
+    assert.deepEqual(parseLlmJson(llmJson({ type: "other", label_en: "Headache", label_bn: "মাথাব্যথা" })).label, { en: "Headache", bn: "মাথাব্যথা" });
+    assert.equal(parseLlmJson(llmJson({})).label, null);
+    assert.equal(parseLlmJson(llmJson({ label_en: "Headache" })).label, null, "one language only: no name");
+  });
+
+  it("a bad name never spoils a good answer", () => {
+    const a = parseLlmJson(llmJson({ type: "stroke", label_en: 42, label_bn: "x".repeat(500) }));
+    assert.deepEqual([a.type, a.label], ["stroke", null]);
+  });
+
+  it("reaches the classification, and the word model gives none and names no model", async () => {
+    const { c } = classifier({ openrouter: openrouterSays(llmJson({ label_en: "Chest pain", label_bn: "বুকে ব্যথা" })) });
+    assert.deepEqual((await c.classify("buke betha", "bn")).label, { en: "Chest pain", bn: "বুকে ব্যথা" });
+    const w = classifier({ openrouter: { status: 500 }, gemini: { status: 500 }, "obhoy-ai": wordAiSays });
+    const a = await w.c.classify("buke betha", "bn");
+    assert.equal(a.label, null);
+    assert.doesNotMatch(`${a.why?.en} ${a.why?.bn}`, /model|মডেল|Obhoy/i);
+  });
+});
+
 describe("the danger-word safety net always wins", () => {
   it("a danger word makes a 'routine' answer an emergency", async () => {
     const { c } = classifier({ openrouter: openrouterSays(llmJson({ type: "other", urgency: "routine" })) });
