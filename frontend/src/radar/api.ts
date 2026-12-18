@@ -62,6 +62,8 @@ export interface Overview {
   national: { short: number; shortLastWeek: number; trend: { weeksAgo: number; short: number }[] };
   coverage: { hospitals: number; reporting: number; band: Coverage; updatedAt: string | null };
   unplaced: { total7: number; totalPrev7: number; byType: Counts };
+  /** Calm cases Help pointed to 16263 or a clinic, 7 days (missing on older servers). */
+  calm?: { available: boolean; total7: number; helpline7: number; clinic7: number; totalPrev7: number };
   divisions: Division[];
   districts: District[];
   support: { districtId: string; add: number; weeks: 2 | 4; sendTo: { districtId: string; spare: number; km: number } | null }[];

@@ -198,6 +198,7 @@ model District {
   cases        Case[]
   days         DistrictDay[]
   massCasualty MassCasualty[]
+  calmAdvice   CalmAdvice[]
 
   @@index([divisionId])
   @@map("districts")
@@ -225,6 +226,29 @@ model DistrictDay {
   @@id([districtId, day, demo])
   @@index([day])
   @@map("district_days")
+}
+
+/// Where a calm case was pointed instead of a hospital: the 16263 helpline or a clinic.
+enum CalmChoice {
+  helpline
+  clinic
+}
+
+/// A family whose case looked calm (Stable, a confident AI, no danger sign)
+/// chose the 16263 helpline or a clinic instead of a hospital. Counted on
+/// Radar as load taken off hospitals. No words, phone or exact place: only
+/// when, which choice, the type, the language and the nearest district.
+model CalmAdvice {
+  id         String        @id @default(uuid()) @db.Uuid
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  choice     CalmChoice
+  type       EmergencyType
+  lang       Lang
+  districtId String?       @map("district_id")
+  district   District?     @relation(fields: [districtId], references: [id])
+
+  @@index([createdAt])
+  @@map("calm_advice")
 }
 
 /// A mass casualty alert a planner raised on Radar; it rings the district's desks.

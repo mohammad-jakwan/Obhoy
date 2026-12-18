@@ -84,7 +84,7 @@ const COVERAGE_TEXT: Record<api.Coverage, string> = { high: "text-r-sage", mediu
 export function TopCards({ lang, o }: { lang: Lang; o: api.Overview }) {
   const cov = o.coverage;
   return (
-    <div className="grid gap-3.5 md:grid-cols-3">
+    <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr_1fr]">
       <section className={`${PANEL} flex items-end justify-between gap-3 px-5 py-4`}>
         <div>
           <h2 className="text-[15px] font-medium text-t-ink-2">{rt(lang, "card.short")}</h2>
@@ -112,6 +112,22 @@ export function TopCards({ lang, o }: { lang: Lang; o: api.Overview }) {
           <span className="text-sm text-t-ink-2">{change(lang, o.unplaced.total7, o.unplaced.totalPrev7)}</span>
         </p>
       </section>
+      {o.calm ? (
+        <section className={`${PANEL} px-5 py-4`} title={rt(lang, "card.calmWhy")}>
+          <h2 className="text-[15px] font-medium text-t-ink-2">{rt(lang, "card.calm")}</h2>
+          {o.calm.available ? (
+            <>
+              <p className="mt-2 flex items-baseline gap-2">
+                <span className="text-[38px] font-bold leading-none tabular-nums text-r-sage">{num(lang, o.calm.total7)}</span>
+                <span className="text-sm text-t-ink-2">{change(lang, o.calm.total7, o.calm.totalPrev7)}</span>
+              </p>
+              <p className="mt-1 text-[13px] text-t-ink-2">{rt(lang, "card.calmSplit", { h: o.calm.helpline7, c: o.calm.clinic7 })}</p>
+            </>
+          ) : (
+            <p className="mt-2 text-[13px] text-t-ink-2">{rt(lang, "card.calmNotReady")}</p>
+          )}
+        </section>
+      ) : null}
     </div>
   );
 }

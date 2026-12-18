@@ -29,6 +29,8 @@ const CreateCase = z
     consent: z.literal(true),
     /** The tile the family tapped, if any: the server works out how the type was chosen. */
     tile: z.enum(EMERGENCY_TYPES).optional(),
+    /** Help said "This may not be an emergency" and the family chose a hospital anyway. */
+    askedForHospital: z.boolean().optional(),
   })
   .refine((b) => Object.keys(b.danger).every((k) => k === DANGER_NOW || DANGER_QUESTIONS[b.type].some((q) => q.id === k)), {
     message: "Danger answers must be questions of the chosen type",
@@ -44,6 +46,15 @@ const AssessBody = z.object({
   danger: z.record(z.string(), z.boolean()).default({}),
   /** Already red without the AI? Answer at once; the screen asks again for the AI's line. */
   redFirst: z.boolean().default(false),
+});
+
+const CalmBody = z.object({
+  choice: z.enum(["helpline", "clinic"]),
+  type: z.enum(EMERGENCY_TYPES),
+  lang: z.enum(["bn", "en"]),
+  lat: z.number().min(20).max(27).optional(),
+  lng: z.number().min(87).max(93).optional(),
+  areaId: z.string().max(50).optional(),
 });
 
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
@@ -140,6 +151,16 @@ export function caseRoutes(service: CaseService, limiter = new CaseLimiter(), re
   r.post("/assess", assessLimit, async (req, res) => {
     const b = AssessBody.parse(req.body);
     res.json(await service.assess({ ...b, aiAllowed: res.locals.aiLimited !== true }));
+  });
+
+  /**
+   * A calm case went to the 16263 helpline or a clinic instead of a hospital:
+   * counted for Radar. No login, 20 a minute per IP, nothing personal kept.
+   */
+  const calmLimit = rateLimit({ ...common });
+  r.post("/calm", calmLimit, async (req, res) => {
+    const b = CalmBody.parse(req.body);
+    res.status(201).json(await service.recordCalm(b));
   });
 
   /** Live status for the family. A wrong and a malformed code get the same 404. */

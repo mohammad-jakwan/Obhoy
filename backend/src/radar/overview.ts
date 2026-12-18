@@ -100,6 +100,29 @@ function both(x: { real: Live; demo: Live } | undefined): Live {
   return { hospitals: a.hospitals + b.hospitals, reporting: a.reporting + b.reporting, icuBeds: a.icuBeds + b.icuBeds, icuFree: a.icuFree + b.icuFree, lastUpdate: last };
 }
 
+/**
+ * Calm cases Help pointed to the 16263 helpline or a clinic instead of a
+ * hospital, last 7 days and the 7 before: load taken off hospitals. Real
+ * families only, national totals only. `available` is false until the
+ * calm_advice migration has run.
+ */
+export async function calmCounts(prisma: PrismaClient, now: Date) {
+  const day = 86_400_000;
+  try {
+    const rows = await prisma.calmAdvice.groupBy({
+      by: ["choice"],
+      where: { createdAt: { gte: new Date(now.getTime() - 7 * day), lte: now } },
+      _count: { _all: true },
+    });
+    const prev = await prisma.calmAdvice.count({ where: { createdAt: { gte: new Date(now.getTime() - 14 * day), lt: new Date(now.getTime() - 7 * day) } } });
+    const of = (c: "helpline" | "clinic") => rows.find((r) => r.choice === c)?._count._all ?? 0;
+    return { available: true, total7: of("helpline") + of("clinic"), helpline7: of("helpline"), clinic7: of("clinic"), totalPrev7: prev };
+  } catch (err) {
+    if ((err as { code?: string }).code === "P2021") return { available: false, total7: 0, helpline7: 0, clinic7: 0, totalPrev7: 0 };
+    throw err;
+  }
+}
+
 export async function buildOverview(prisma: PrismaClient, opts: { demo: boolean; now?: Date }) {
   const now = opts.now ?? new Date();
   const today = dhakaDay(now);
@@ -247,6 +270,7 @@ export async function buildOverview(prisma: PrismaClient, opts: { demo: boolean;
       totalPrev7: rows.reduce((n, r) => n + sum(r.unplacedPrev7), 0),
       byType,
     },
+    calm: await calmCounts(prisma, now),
     divisions: divisionsOut,
     districts: rows.map((r) => ({
       id: r.id,

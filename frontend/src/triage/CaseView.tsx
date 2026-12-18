@@ -9,7 +9,7 @@ import { DANGER, EQUIP, SPEC, TYPE_NAME, UNIT, missingBloodLabel, pick, type Eme
 import { BLOOD_GROUPS, type DeskRequest, type Level, type Needs } from "./api";
 import { TriageMap } from "./TriageMap";
 import { ago, clock, groupPhone, num, timeOfDay, tt, type TriageKey } from "./texts";
-import { CheckTag, TIME_TEXT, TimeBar, UrgencyPill, timeTone } from "./ui";
+import { AskedTag, CheckTag, TIME_TEXT, TimeBar, UrgencyPill, timeTone } from "./ui";
 
 /** True while this hospital still has to answer. */
 export const isWaiting = (r: DeskRequest, now: number) => r.status === "waiting" && r.case.status === "asking" && Date.parse(r.deadline) > now;
@@ -339,6 +339,7 @@ export function CaseRow({
             <UrgencyPill lang={lang} level={r.case.level} />
             <span className="truncate text-[19px] font-semibold leading-tight text-t-ink">{pick(lang, TYPE_NAME[r.case.type])}</span>
             {r.case.check?.length ? <CheckTag lang={lang} title={checkLines(lang, r).join(" ")} /> : null}
+            {r.case.askedForHospital ? <AskedTag lang={lang} /> : null}
           </span>
           <span lang={r.case.freeText ? r.case.lang : undefined} className="truncate text-[15px] text-t-ink-2">
             {summary(lang, r)}
@@ -425,6 +426,7 @@ export function CaseDetail({
         <div className="flex flex-wrap items-center gap-3">
           <UrgencyPill lang={lang} level={c.level} />
           {checks.length ? <CheckTag lang={lang} title={checks.join(" ")} /> : null}
+          {c.askedForHospital ? <AskedTag lang={lang} /> : null}
           {waiting ? (
             <span className={`text-base font-semibold tabular-nums ${TIME_TEXT[timeTone(left)]}`}>{tt(lang, "row.leftFull", { time: clock(lang, left) })}</span>
           ) : null}

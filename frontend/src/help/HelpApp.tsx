@@ -4,10 +4,11 @@
 //   2. what we think + danger questions (+ blood chips after a bleeding yes)
 //   3. phone and place together
 //   4. send, then live status
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { ApiError, assess, getAreas, sendCase, type Area, type Assessment } from "./api";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { ApiError, assess, countCalm, getAreas, sendCase, type Area, type Assessment } from "./api";
 import { Shell } from "./Shell";
 import { StatusView } from "./StatusView";
+import { StepCalm } from "./StepCalm";
 import { StepCheck } from "./StepCheck";
 import { StepWhat } from "./StepWhat";
 import { StepWhere, type Place } from "./StepWhere";
@@ -87,6 +88,12 @@ function HelpFlow() {
   const [problem, setProblem] = useState<string | null>(null);
   const [phoneProblem, setPhoneProblem] = useState(false);
   const [sending, setSending] = useState(false);
+  /** The "This may not be an emergency" screen is open (a calm case, after step 2). */
+  const [calmView, setCalmView] = useState(false);
+  /** The family saw that screen and chose a hospital anyway: the desk is told. */
+  const [askedForHospital, setAskedForHospital] = useState(false);
+  /** Calm choices already counted for Radar, so a second tap isn't counted twice (a ref: two quick taps share one render). */
+  const counted = useRef(new Set<string>());
 
   // The area list, and GPS, asked quietly on screen 1 so the place is ready by screen 3.
   useEffect(() => {
@@ -116,8 +123,15 @@ function HelpFlow() {
       delete rest[NOW_KEY];
       return rest;
     });
+  // Another emergency: the calm screen is offered again and counted afresh.
+  const forgetCalm = () => {
+    setCalmView(false);
+    setAskedForHospital(false);
+    counted.current.clear();
+  };
   const setType = (k: EmergencyType | null) => {
     setTypeState(k);
+    forgetCalm();
     setAnswers({});
     setBlood(null);
     setProblem(null);
@@ -181,7 +195,18 @@ function HelpFlow() {
     if (!a.red && !answeredAll) return setProblem(t(lang, "danger.need"));
     if (a.bleeding && !blood) return setProblem(t(lang, "blood.need"));
     setProblem(null);
+    // A calm case first hears about 16263 and the clinic (backend/src/lib/calm.ts).
+    if (a.calm && !askedForHospital) return setCalmView(true);
     setStep(3);
+  }
+
+  function countChoice(choice: "helpline" | "clinic") {
+    if (!a || counted.current.has(choice)) return;
+    counted.current.add(choice);
+    const where =
+      place.state !== "ok" ? {} : place.source === "area" ? { areaId: place.areaId } : { lat: place.lat, lng: place.lng, areaId: nearArea?.id };
+    // Only a count for Radar: it never holds the family up, and a failure is fine.
+    countCalm({ choice, type: a.type, lang, ...where }).catch(() => undefined);
   }
 
   async function send() {
@@ -208,6 +233,8 @@ function HelpFlow() {
         phone: p,
         consent: true,
         tile: type ?? undefined,
+        // Only when the case is still calm: new answers may have changed it.
+        askedForHospital: askedForHospital && a.calm ? true : undefined,
       });
       writeStore(KEY.phone, p);
       writeStore(KEY.case, JSON.stringify({ code: out.code, at: Date.now() }));
@@ -231,6 +258,7 @@ function HelpFlow() {
     setBlood(null);
     setAssessed(null);
     setProblem(null);
+    forgetCalm();
     setStep(1);
   }
 
@@ -261,6 +289,26 @@ function HelpFlow() {
           nearArea={nearArea}
           problem={problem}
         />
+      </Shell>
+    );
+  }
+
+  if (step === 2 && calmView && a?.calm) {
+    return (
+      <Shell
+        {...shell}
+        step={2}
+        onBack={() => setCalmView(false)}
+        action={{
+          label: t(lang, "calm.hospital"),
+          onClick: () => {
+            setAskedForHospital(true);
+            setCalmView(false);
+            setStep(3);
+          },
+        }}
+      >
+        <StepCalm lang={lang} a={a} onChoice={countChoice} />
       </Shell>
     );
   }
@@ -313,11 +361,13 @@ function HelpFlow() {
         setText={(s) => {
           setText(s);
           forgetNow();
+          forgetCalm();
           setProblem(null);
         }}
         addText={(s) => {
           setText((cur) => (cur.trim() ? `${cur.trim()} ${s}` : s));
           forgetNow();
+          forgetCalm();
           setProblem(null);
         }}
         problem={problem}

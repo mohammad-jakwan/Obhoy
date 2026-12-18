@@ -96,6 +96,12 @@ const T = {
   "case.familySaid": { en: "Family said", bn: "পরিবার বলেছে" },
   "case.familyExact": { en: "The family's own words", bn: "পরিবারের নিজের কথা" },
   "check.tag": { en: "Check", bn: "যাচাই" },
+  // NEW
+  "asked.tag": { en: "Family asked for hospital", bn: "পরিবার হাসপাতাল চেয়েছে" },
+  "asked.title": {
+    en: "Help said this may not be an emergency and offered the 16263 helpline or a clinic. The family chose a hospital.",
+    bn: "Help বলেছিল এটি হয়তো জরুরি নয়, আর ১৬২৬৩ বা ক্লিনিকের কথা বলেছিল। পরিবার হাসপাতাল বেছে নিয়েছে।",
+  },
   "check.title": { en: "Check this case", bn: "এই কেসটি যাচাই করুন" },
   "check.unsure": { en: "The AI was not sure, or could not read the words.", bn: "AI নিশ্চিত ছিল না, বা কথাগুলো পড়তে পারেনি।" },
   "check.other": { en: "The AI chose “other”: no type fitted.", bn: "AI “অন্য কিছু” বেছে নিয়েছে: কোনো ধরন মেলেনি।" },

@@ -56,6 +56,11 @@ const T = {
   "card.short": { en: "ICU beds short, nationwide", bn: "দেশজুড়ে আইসিইউ বেডের ঘাটতি" },
   "card.coverage": { en: "Data coverage", bn: "তথ্যের আওতা" },
   "card.unplaced": { en: "Emergencies Obhoy couldn't place, 7 days", bn: "Obhoy যে জরুরি অবস্থার জায়গা পায়নি, ৭ দিন" },
+  // NEW
+  "card.calm": { en: "Calm cases sent to 16263 or a clinic, 7 days", bn: "১৬২৬৩ বা ক্লিনিকে পাঠানো কম জরুরি কেস, ৭ দিন" },
+  "card.calmSplit": { en: "{h} called 16263 · {c} to a clinic", bn: "১৬২৬৩-এ ফোন {h} · ক্লিনিকে {c}" },
+  "card.calmWhy": { en: "Load taken off hospitals: real families only, never demo.", bn: "হাসপাতালের চাপ কমেছে: শুধু আসল পরিবার, ডেমো নয়।" },
+  "card.calmNotReady": { en: "Starts counting after the database update.", bn: "ডেটাবেস আপডেটের পর গোনা শুরু হবে।" },
   "card.onLastWeek": { en: "{n} on last week", bn: "গত সপ্তাহের চেয়ে {n}" },
   "card.sameAsLastWeek": { en: "same as last week", bn: "গত সপ্তাহের সমান" },
   "card.weeksAgo": { en: "4 weeks ago", bn: "৪ সপ্তাহ আগে" },

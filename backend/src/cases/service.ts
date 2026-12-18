@@ -23,6 +23,7 @@ import {
   raiseForAi,
 } from "../lib/catalog.js";
 import { classifierFromEnv, type Classification, type Classifier } from "../ai/classify.js";
+import { isCalm } from "../lib/calm.js";
 import { haversineKm } from "../lib/geo.js";
 import { buildPlan, type PlanItem, type PlanResult } from "../lib/plan.js";
 import { HttpError } from "../http.js";
@@ -44,6 +45,8 @@ export interface NewCase {
   phone?: string;
   /** The tile the family tapped, if any. The server decides the type source from it. */
   tile?: EmergencyType;
+  /** Help said "This may not be an emergency" and the family chose a hospital anyway. */
+  askedForHospital?: boolean;
 }
 
 export interface CaseServiceOptions {
@@ -143,13 +146,16 @@ export class CaseService {
     const type: EmergencyType = input.type ?? ai?.type ?? "other";
     const typeSource = input.type ? "tile" : ai?.type ? "ai" : "default";
     const a = assessDanger(type, onlyQuestionsOf(type, input.danger), text);
+    const level = raiseForAi(a.level, ai, { type, hadText: !!text });
     return {
       type,
       typeSource,
       ai: ai ? aiForScreen(ai) : null,
       aiPending,
       aiLimited,
-      level: raiseForAi(a.level, ai, { type, hadText: !!text }),
+      level,
+      // Help may first offer 16263 or a clinic (src/lib/calm.ts).
+      calm: isCalm({ level, red: a.red, yes: a.yes, unanswered: a.unanswered, dangerWords: a.dangerWords, ai, aiPending, aiLimited }),
       red: a.red,
       bleeding: a.bleeding,
       dangerWords: a.dangerWords,
@@ -219,6 +225,8 @@ export class CaseService {
           closedReason: plan.match === "none" ? "no_hospital_40km" : null,
         },
       });
+      // Shown on the desk as "Family asked for hospital".
+      if (input.askedForHospital) await this.event(tx, c.id, "family_asked_hospital", {}, now);
       await this.event(
         tx,
         c.id,
@@ -458,6 +466,29 @@ export class CaseService {
     return { status: "changed" as const, ...out.change.to, from: out.change.from, reason: out.change.reason, at: now };
   }
 
+  /**
+   * A calm case the family took to the 16263 helpline or a clinic instead of a
+   * hospital: one row for Radar's count, with only the choice, type, language
+   * and nearest district (never the words, phone or exact place). Needs the
+   * calm_advice migration; until it runs this answers 503 and nothing else breaks.
+   */
+  async recordCalm(input: { choice: "helpline" | "clinic"; type: EmergencyType; lang: Lang; lat?: number; lng?: number; areaId?: string }) {
+    let districtId: string | null = null;
+    if (input.areaId) districtId = (await this.prisma.area.findUnique({ where: { id: input.areaId }, select: { districtId: true } }))?.districtId ?? null;
+    else if (input.lat !== undefined && input.lng !== undefined) {
+      const districts = await this.prisma.district.findMany({ select: { id: true, lat: true, lng: true } });
+      districtId = districts.sort((a, b) => haversineKm(input.lat!, input.lng!, a.lat, a.lng) - haversineKm(input.lat!, input.lng!, b.lat, b.lng))[0]?.id ?? null;
+    }
+    try {
+      await this.prisma.calmAdvice.create({ data: { choice: input.choice, type: input.type, lang: input.lang, districtId, createdAt: this.now() } });
+    } catch (err) {
+      if (isMissingTable(err)) throw new HttpError(503, "Not counted yet", { reason: "calm_not_ready" });
+      throw err;
+    }
+    this.notifier.toRadar("calm:added", { choice: input.choice });
+    return { status: "counted" as const };
+  }
+
   /** The desk opened the request: it stops counting on the bell. */
   async markRead(user: AuthUser, requestId: string) {
     const q = await this.prisma.hospitalRequest.findUnique({ where: { id: requestId }, select: { hospitalId: true, readAt: true } });
@@ -673,6 +704,11 @@ function aiForScreen(ai: Classification) {
 /** Danger answers that belong to this type's questions (and the right-now answer); the rest are dropped. */
 function onlyQuestionsOf(type: EmergencyType, danger: Record<string, boolean>) {
   return Object.fromEntries(Object.entries(danger).filter(([k]) => k === DANGER_NOW || DANGER_QUESTIONS[type].some((q) => q.id === k)));
+}
+
+/** Prisma's "table does not exist" (a migration that hasn't run yet). */
+export function isMissingTable(err: unknown): boolean {
+  return typeof err === "object" && err !== null && (err as { code?: string }).code === "P2021";
 }
 
 /** What the family's timeline keeps of a desk's change: the new level and type. */

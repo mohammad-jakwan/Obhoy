@@ -114,6 +114,8 @@ export interface DeskRequest {
     acceptedHere: boolean;
     /** Why the desk should look twice; empty once a nurse has changed the case (missing on older servers). */
     check?: CheckReason[];
+    /** Help said "This may not be an emergency" and the family chose a hospital anyway. */
+    askedForHospital?: boolean;
     /** The latest change a desk made to the level or type (missing on older servers). */
     deskChange?: DeskChange | null;
     /** Danger words in the family's message, as they wrote them. */

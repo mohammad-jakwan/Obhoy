@@ -175,6 +175,7 @@ function Radar() {
       soon();
     });
     socket.on("mass-casualty:end", soon);
+    socket.on("calm:added", soon);
     socket.on("connect", () => setOnline(true));
     socket.on("disconnect", () => setOnline(false));
     socket.on("connect_error", (err) => {

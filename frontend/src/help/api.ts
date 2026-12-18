@@ -34,6 +34,8 @@ export interface Assessment {
   nowQuestion?: string | null;
   /** The family said "No" to it: the words no longer force red. */
   wordsDenied?: boolean;
+  /** Stable, a sure AI, no danger sign: Help first offers 16263 or a clinic (missing on older servers). */
+  calm?: boolean;
   yes: string[];
   unanswered: string[];
   questions: { id: string; bleeding: boolean }[];
@@ -158,7 +160,13 @@ export interface NewCase {
   consent: true;
   /** The tile the family tapped, if any; the server works out how the type was chosen. */
   tile?: EmergencyType;
+  /** Help called it calm and the family chose a hospital anyway. */
+  askedForHospital?: boolean;
 }
+
+/** A calm case went to the 16263 helpline or a clinic: counted for Radar, nothing personal kept. */
+export const countCalm = (body: { choice: "helpline" | "clinic"; type: EmergencyType; lang: Lang; lat?: number; lng?: number; areaId?: string }) =>
+  call<{ status: string }>("/cases/calm", { method: "POST", body: JSON.stringify(body) });
 
 export const sendCase = (body: NewCase) =>
   call<{ code: string; level: Level; status: string }>("/cases", { method: "POST", body: JSON.stringify(body) });

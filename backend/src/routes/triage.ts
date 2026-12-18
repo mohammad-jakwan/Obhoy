@@ -70,9 +70,9 @@ async function deskItems(prisma: PrismaClient, rows: DeskRow[]) {
       : [],
     allCases.length
       ? prisma.caseEvent.findMany({
-          where: { caseId: { in: allCases }, kind: "desk_changed" },
+          where: { caseId: { in: allCases }, kind: { in: ["desk_changed", "family_asked_hospital"] } },
           orderBy: { at: "desc" },
-          select: { caseId: true, at: true, data: true },
+          select: { caseId: true, at: true, kind: true, data: true },
         })
       : [],
   ]);
@@ -95,7 +95,7 @@ async function deskItems(prisma: PrismaClient, rows: DeskRow[]) {
             .map(({ at, group, bags }) => ({ at, group: group ?? null, bags: bags ?? 0 }))
         : [];
     // The latest change a desk made (any hospital's), without who made it.
-    const last = changes.find((e) => e.caseId === c.id);
+    const last = changes.find((e) => e.caseId === c.id && e.kind === "desk_changed");
     const deskChange = last
       ? (({ hospitalId, from, to, reason }) => ({ at: last.at, hospitalId, from, to, reason, here: hospitalId === q.hospitalId }))(
           last.data as { hospitalId?: string; from?: { level: string; type: string }; to?: { level: string; type: string }; reason?: string },
@@ -116,6 +116,8 @@ async function deskItems(prisma: PrismaClient, rows: DeskRow[]) {
         acceptedHere: c.acceptedHospitalId === q.hospitalId,
         check,
         deskChange,
+        // Help said "This may not be an emergency" and the family chose a hospital anyway.
+        askedForHospital: changes.some((e) => e.caseId === c.id && e.kind === "family_asked_hospital"),
         // The danger words in the family's message, and whether they said "No" to the right-now question.
         dangerWords: d.dangerWords.map((w) => w.words),
         wordsDenied: d.wordsDenied,

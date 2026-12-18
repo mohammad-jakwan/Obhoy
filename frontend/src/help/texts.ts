@@ -238,6 +238,25 @@ const T = {
   "level.red": { en: "Red: life may be at risk", bn: "লাল: জীবন ঝুঁকিতে থাকতে পারে" },
   "level.amber": { en: "Amber: urgent", bn: "হলুদ: দ্রুত দরকার" },
   "level.green": { en: "No danger signs", bn: "বিপদের লক্ষণ নেই" },
+  // NEW: the calm-case screen (Stable, a sure AI, no danger sign).
+  "calm.heading": { en: "This may not be an emergency", bn: "এটি হয়তো জরুরি অবস্থা নয়" },
+  "calm.because": {
+    en: "The AI read your words as {urgency}, and you said no to every danger sign.",
+    bn: "AI আপনার কথা পড়ে বলেছে: {urgency}। আর বিপদের সব লক্ষণে আপনি “না” বলেছেন।",
+  },
+  "calm.because.tile": { en: "You said no to every danger sign.", bn: "বিপদের সব লক্ষণে আপনি “না” বলেছেন।" },
+  "calm.better": {
+    en: "A doctor on the phone or a nearby clinic can help faster, and keeps hospital beds free for emergencies.",
+    bn: "ফোনে ডাক্তার বা কাছের ক্লিনিক দ্রুত সাহায্য করতে পারে, আর জরুরি রোগীদের জন্য হাসপাতালের বেড খালি থাকে।",
+  },
+  "calm.helpline": { en: "Call 16263 (Shastho Batayon, free doctor advice)", bn: "১৬২৬৩-এ ফোন করুন (স্বাস্থ্য বাতায়ন, বিনামূল্যে ডাক্তারের পরামর্শ)" },
+  "calm.helpline.hint": { en: "Talk to a doctor on the phone.", bn: "ফোনে ডাক্তারের সঙ্গে কথা বলুন।" },
+  "calm.clinic": { en: "Visit your nearest community clinic or Upazila Health Complex", bn: "নিকটস্থ কমিউনিটি ক্লিনিক বা উপজেলা স্বাস্থ্য কমপ্লেক্সে যান" },
+  "calm.clinic.go": { en: "I'll go to the clinic", bn: "আমি ক্লিনিকে যাব" },
+  "calm.clinic.done": { en: "Good. Take this with you: when it started and any medicines taken.", bn: "ভালো। সঙ্গে নিন: কখন শুরু হয়েছে আর কী ওষুধ খেয়েছেন।" },
+  "calm.worse": { en: "If it gets worse, call 999 at once.", bn: "অবস্থা খারাপ হলে সঙ্গে সঙ্গে ৯৯৯-এ ফোন করুন।" },
+  "calm.hospital": { en: "It's still an emergency, find a hospital", bn: "তবুও জরুরি, হাসপাতাল খুঁজুন" },
+
   "now.title": { en: "One quick question", bn: "একটি ছোট প্রশ্ন" },
   "now.because": { en: "You wrote “{words}”.", bn: "আপনি লিখেছেন “{words}”।" },
   "now.no": { en: "Thank you. Your answers below and the AI decide how urgent it is.", bn: "ধন্যবাদ। কতটা জরুরি, তা নিচের উত্তর আর AI ঠিক করবে।" },

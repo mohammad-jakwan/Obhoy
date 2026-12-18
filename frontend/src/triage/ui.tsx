@@ -36,6 +36,15 @@ export function CheckTag({ lang, title }: { lang: Lang; title?: string }) {
   );
 }
 
+/** "Family asked for hospital": Help called the case calm, the family chose a hospital anyway. */
+export function AskedTag({ lang }: { lang: Lang }) {
+  return (
+    <span title={tt(lang, "asked.title")} className="inline-flex h-6 shrink-0 items-center rounded-[4px] border border-t-line bg-white px-2 text-xs font-semibold text-t-ink-2">
+      {tt(lang, "asked.tag")}
+    </span>
+  );
+}
+
 /** Seconds left at which the time turns amber, then red. */
 export const AMBER_SECONDS = 90;
 export const RED_SECONDS = 30;
