@@ -400,6 +400,11 @@ const T = {
     en: "You cancelled this request. If someone is still in danger, call 999 or send a new request.",
     bn: "আপনি এই অনুরোধ বাতিল করেছেন। কেউ এখনো বিপদে থাকলে ৯৯৯-এ কল করুন বা নতুন অনুরোধ পাঠান।",
   },
+  // NEW: live location
+  "status.mapLegendLive": { en: "Wine dot: you, moving live · White circle: {hospital}", bn: "লাল বিন্দু: আপনি, সরাসরি চলমান · সাদা বৃত্ত: {hospital}" },
+  "live.sharing": { en: "Sharing your live location with {hospital}'s desk", bn: "{hospital}-এর ডেস্কের সাথে আপনার লাইভ লোকেশন শেয়ার হচ্ছে" },
+  "live.until": { en: "They see you on their map until you arrive.", bn: "আপনি পৌঁছানো পর্যন্ত তারা মানচিত্রে আপনাকে দেখবে।" },
+  "live.stop": { en: "Stop", bn: "বন্ধ করুন" },
   "status.bloodAsk": {
     en: "{hospital} asks for {n} bags of {group} blood. Ask relatives or friends with this group to come and donate.",
     bn: "{hospital} {group} গ্রুপের {n} ব্যাগ রক্ত চেয়েছে। এই গ্রুপের আত্মীয় বা বন্ধুদের এসে রক্ত দিতে বলুন।",

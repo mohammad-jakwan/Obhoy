@@ -292,6 +292,8 @@ export class CaseService {
       // Where the patient is, for the family's own map (the code is their key).
       lat: c.lat,
       lng: c.lng,
+      /** The phone's latest GPS point while the case is open (null: none sent, or the case closed). */
+      live: c.status === "asking" || c.status === "accepted" ? livePoint(c.timeline) : null,
       status: c.status,
       match: c.match,
       round: c.round,
@@ -330,7 +332,7 @@ export class CaseService {
       closedAt: c.closedAt,
       nearestEr: nearestEr && erHospital ? { ...nearestEr, hospital: erHospital } : null,
       // A desk's change shows as the new level and type; the staff member and their note stay on the desk.
-      timeline: c.timeline.map((e) => (e.kind === "desk_changed" ? { ...e, data: deskChangeForFamily(e.data) } : e)),
+      timeline: c.timeline.filter((e) => e.kind !== LIVE_EVENT).map((e) => (e.kind === "desk_changed" ? { ...e, data: deskChangeForFamily(e.data) } : e)),
     };
   }
 
@@ -494,6 +496,38 @@ export class CaseService {
     });
     await this.publish(out.caseId, out.touched);
     return { bloodGroup: BLOOD_LABEL[group] };
+  }
+
+  /**
+   * The phone's latest GPS point while the case is open (Help sends one about
+   * every 10 seconds once the family allowed location). Only the latest point
+   * is kept, in one timeline row that is overwritten; the place the family set
+   * (case lat/lng, used for matching) never changes. It goes live to the
+   * family's room and, once a hospital has taken the patient, to that
+   * hospital's desk only. A point sooner than 4 seconds after the last is
+   * dropped. Refused once the case is closed.
+   */
+  async updateLocation(code: string, point: { lat: number; lng: number; accuracy?: number }) {
+    if (!CASE_CODE_RE.test(code)) throw new HttpError(404, "No case with this code");
+    const now = this.now();
+    const out = await this.inTx(async (tx) => {
+      const found = await tx.case.findUnique({ where: { code }, select: { id: true } });
+      if (!found) throw new HttpError(404, "No case with this code");
+      const c = await this.lockCase(tx, found.id);
+      if (c.status !== "asking" && c.status !== "accepted") throw new HttpError(409, "This case is closed", { reason: "closed" });
+      const last = await tx.caseEvent.findFirst({ where: { caseId: c.id, kind: LIVE_EVENT }, orderBy: { at: "desc" }, select: { id: true, at: true } });
+      if (last && now.getTime() - last.at.getTime() < MIN_LIVE_GAP_MS) return { saved: false as const, code: c.code };
+      const data = { lat: point.lat, lng: point.lng, ...(point.accuracy !== undefined ? { accuracy: Math.round(point.accuracy) } : {}) };
+      if (last) await tx.caseEvent.update({ where: { id: last.id }, data: { at: now, data } });
+      else await this.event(tx, c.id, LIVE_EVENT, data, now);
+      return { saved: true as const, code: c.code, caseId: c.id, accepted: c.status === "accepted" ? c.acceptedHospitalId : null };
+    });
+    if (out.saved) {
+      const live = { lat: point.lat, lng: point.lng, at: now };
+      this.notifier.toCase(out.code, "case:location", live);
+      if (out.accepted) this.notifier.toHospital(out.accepted, "case:location", { caseId: out.caseId, ...live });
+    }
+    return { saved: out.saved };
   }
 
   /**
@@ -802,6 +836,18 @@ function aiForScreen(ai: Classification) {
 /** Danger answers that belong to this type's questions (and the right-now answer); the rest are dropped. */
 function onlyQuestionsOf(type: EmergencyType, danger: Record<string, boolean>) {
   return Object.fromEntries(Object.entries(danger).filter(([k]) => k === DANGER_NOW || DANGER_QUESTIONS[type].some((q) => q.id === k)));
+}
+
+/** The one timeline row holding the phone's latest GPS point (overwritten, never added to). */
+export const LIVE_EVENT = "live_location";
+const MIN_LIVE_GAP_MS = 4_000;
+
+/** The latest live point from a case's timeline, or null. */
+export function livePoint(events: { at: Date; kind: string; data: Prisma.JsonValue }[]): { lat: number; lng: number; at: Date } | null {
+  // Any order: the newest wins (there is normally just one row).
+  const e = events.filter((x) => x.kind === LIVE_EVENT).reduce<(typeof events)[number] | undefined>((a, x) => (!a || x.at > a.at ? x : a), undefined);
+  const d = e?.data as { lat?: unknown; lng?: unknown } | undefined;
+  return e && typeof d?.lat === "number" && typeof d?.lng === "number" ? { lat: d.lat, lng: d.lng, at: e.at } : null;
 }
 
 /** The timeline kinds of a hospital's blood-group ask and the family's answer. */

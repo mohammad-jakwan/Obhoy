@@ -534,7 +534,8 @@ export function CaseDetail({
         </div>
       ) : null}
 
-      <TriageMap patient={{ lat: c.lat, lng: c.lng }} hospital={hospital} label={tt(lang, "case.map")} />
+      <TriageMap key={r.id} patient={c.live ? { lat: c.live.lat, lng: c.live.lng } : { lat: c.lat, lng: c.lng }} live={!!c.live} hospital={hospital} label={tt(lang, "case.map")} />
+      {c.live ? <p className="-mt-2 text-xs text-t-ink-2">{tt(lang, "case.mapLive", { time: timeOfDay(lang, c.live.at) })}</p> : null}
 
       {waiting ? null : coming || (r.status === "accepted" && c.status === "arrived") ? (
         <Hold lang={lang} r={r} now={now} actions={actions} />

@@ -90,6 +90,8 @@ export interface FamilyStatus {
   /** Where the patient is; missing on servers older than the status map. */
   lat?: number;
   lng?: number;
+  /** The phone's latest GPS point while the case is open (missing on older servers). */
+  live?: { lat: number; lng: number; at: string } | null;
   status: "asking" | "accepted" | "arrived" | "no_answer" | "no_hospital" | "hold_expired" | "cancelled";
   match: "full" | "partial" | "none" | null;
   round: number;
@@ -178,6 +180,10 @@ export const sendCase = (body: NewCase) =>
   call<{ code: string; level: Level; status: string }>("/cases", { method: "POST", body: JSON.stringify(body) });
 
 export const getStatus = (code: string) => call<FamilyStatus>(`/cases/${encodeURIComponent(code)}`);
+
+/** The phone's live GPS point while the case is open (about every 10 seconds). */
+export const sendLocation = (code: string, p: { lat: number; lng: number; accuracy?: number }) =>
+  call<{ saved: boolean }>(`/cases/${encodeURIComponent(code)}/location`, { method: "POST", body: JSON.stringify(p) });
 
 /** The family cancels the request (after "Are you sure?"). */
 export const cancelCase = (code: string) => call<{ status: string }>(`/cases/${encodeURIComponent(code)}/cancel`, { method: "POST", body: "{}" });

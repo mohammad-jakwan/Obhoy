@@ -3,13 +3,15 @@
 // keyed by the case code); a slow poll covers a dropped connection.
 import { useEffect, useMemo, useState } from "react";
 import { io } from "socket.io-client";
-import { ApiError, SOCKET_URL, answerBloodGroup, cancelCase, getStatus, type BloodInfo, type FamilyStatus, type HospitalBrief, type Missing } from "./api";
+import { ApiError, SOCKET_URL, answerBloodGroup, cancelCase, getStatus, sendLocation, type BloodInfo, type FamilyStatus, type HospitalBrief, type Missing } from "./api";
 import { PhoneIcon } from "./icons";
 import { Note, type CaseTone } from "./Shell";
 import { StatusMap } from "./StatusMap";
 import { EQUIP, SPEC, TIPS, TYPE_NAME, UNIT, bnDigits, missingBloodLabel, pick, t, type Lang, type TextKey } from "./texts";
 
 const POLL_MS = 15_000;
+/** How often the phone's GPS point is sent while the case is open. */
+const LIVE_MS = 10_000;
 
 /** 01000000101 → 01000-000101, as the handover asks for phone numbers. */
 const groupPhone = (p: string) => (p.length === 11 ? `${p.slice(0, 5)}-${p.slice(5)}` : p);
@@ -254,10 +256,16 @@ export function StatusView({
   code,
   onClosed,
   onStatus,
+  shareLive = false,
+  onStopLive,
 }: {
   lang: Lang;
   code: string;
   onClosed?: () => void;
+  /** The family allowed location: send the phone's GPS point every 10 seconds while the case is open. */
+  shareLive?: boolean;
+  /** "Stop" on the sharing line. */
+  onStopLive?: () => void;
   /** The case's status and screen colour each time they change (the line after Back, the Shell's colour). */
   onStatus?: (status: FamilyStatus["status"], tone: CaseTone | null) => void;
 }) {
@@ -289,6 +297,8 @@ export function StatusView({
     void load();
     const socket = io(SOCKET_URL, { auth: { caseCode: code }, transports: ["websocket", "polling"] });
     socket.on("case:status", apply);
+    // The phone's own point coming back (this phone, or another with the same link).
+    socket.on("case:location", (p: { lat: number; lng: number; at: string }) => setS((cur) => (cur ? { ...cur, live: p } : cur)));
     socket.on("connect", () => {
       setOnline(true);
       void load();
@@ -305,6 +315,30 @@ export function StatusView({
   }, [code]);
 
   const closed = !!s?.closedAt;
+
+  // Live location: the phone's GPS point every 10 seconds while the case is open
+  // (asking or a bed held), never after it closes. GPS off or refused: nothing is
+  // sent and the maps keep the place the family set.
+  const open = s?.status === "asking" || s?.status === "accepted";
+  useEffect(() => {
+    if (!shareLive || !open || typeof navigator === "undefined" || !("geolocation" in navigator)) return;
+    let alive = true;
+    const once = () =>
+      navigator.geolocation.getCurrentPosition(
+        (p) => {
+          if (!alive) return;
+          sendLocation(code, { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }).catch(() => undefined);
+        },
+        () => undefined,
+        { enableHighAccuracy: true, timeout: 8_000, maximumAge: 5_000 },
+      );
+    once();
+    const timer = setInterval(once, LIVE_MS);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [shareLive, open, code]);
   const status = s?.status;
   const tone = s ? statusTone(s) : null;
   useEffect(() => {
@@ -402,12 +436,25 @@ export function StatusView({
           ) : null}
           {s.accepted.unit && UNIT[s.accepted.unit] ? <p className="text-sm text-ink-2">{pick(lang, UNIT[s.accepted.unit])}</p> : null}
           <StatusMap
-            patient={typeof s.lat === "number" && typeof s.lng === "number" ? { lat: s.lat, lng: s.lng } : null}
+            patient={s.live ? { lat: s.live.lat, lng: s.live.lng } : typeof s.lat === "number" && typeof s.lng === "number" ? { lat: s.lat, lng: s.lng } : null}
+            live={!!s.live}
             hospital={s.accepted.hospital}
             credit={t(lang, "common.mapCredit")}
-            label={t(lang, "status.mapLegend", { hospital: hName(s.accepted.hospital) })}
+            label={t(lang, s.live ? "status.mapLegendLive" : "status.mapLegend", { hospital: hName(s.accepted.hospital) })}
           />
-          <p className="text-xs text-ink-2">{t(lang, "status.mapLegend", { hospital: hName(s.accepted.hospital) })}</p>
+          <p className="text-xs text-ink-2">{t(lang, s.live ? "status.mapLegendLive" : "status.mapLegend", { hospital: hName(s.accepted.hospital) })}</p>
+          {shareLive && s.status === "accepted" ? (
+            <div className="tile flex items-start gap-2.5 p-3">
+              <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-ok" aria-hidden />
+              <span className="flex-1">
+                <span className="block font-semibold">{t(lang, "live.sharing", { hospital: hName(s.accepted.hospital) })}</span>
+                <span className="block text-sm text-ink-2">{t(lang, "live.until")}</span>
+              </span>
+              <button type="button" onClick={onStopLive} className="min-h-11 shrink-0 px-1 font-semibold text-wine">
+                {t(lang, "live.stop")}
+              </button>
+            </div>
+          ) : null}
           <HospitalCard lang={lang} h={s.accepted.hospital} km={acceptedAsk?.km} tMin={acceptedAsk?.tMin} blood={s.accepted.blood} now={serverNow} />
         </section>
       ) : null}

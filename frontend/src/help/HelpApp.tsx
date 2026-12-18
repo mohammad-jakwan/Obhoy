@@ -54,6 +54,24 @@ export function HelpApp() {
   return inBrowser ? <HelpFlow /> : <p className="py-20 text-center text-2xl font-bold text-wine">Obhoy</p>;
 }
 
+/** Whether this phone shares its live location for the kept case (it allowed GPS and didn't press Stop). */
+function keptLive(): boolean {
+  try {
+    const kept = JSON.parse(readStore(KEY.case) ?? "null") as { live?: unknown } | null;
+    return kept?.live === true;
+  } catch {
+    return false;
+  }
+}
+function setKeptLive(live: boolean) {
+  try {
+    const kept = JSON.parse(readStore(KEY.case) ?? "null") as Record<string, unknown> | null;
+    if (kept) writeStore(KEY.case, JSON.stringify({ ...kept, live }));
+  } catch {
+    /* nothing kept */
+  }
+}
+
 /** A case left open on this phone: from the link (#case=...), or from a send in the last 6 hours. */
 function openCase(): string | null {
   if (typeof window === "undefined") return null;
@@ -97,6 +115,8 @@ function HelpFlow() {
   const counted = useRef(new Set<string>());
   /** The sent case's status, so the start screen can say it is still running after Back. */
   const [caseStatus, setCaseStatus] = useState<FamilyStatus["status"] | null>(null);
+  /** Live location for the sent case: on when the family allowed GPS (the place came from it). */
+  const [shareLive, setShareLive] = useState(keptLive);
   const [statusColour, setStatusColour] = useState<CaseTone | null>(null);
   const onStatus = useCallback((s: FamilyStatus["status"], tone: CaseTone | null) => {
     setCaseStatus(s);
@@ -275,7 +295,10 @@ function HelpFlow() {
         askedForHospital: askedForHospital && a.calm ? true : undefined,
       });
       writeStore(KEY.phone, p);
-      writeStore(KEY.case, JSON.stringify({ code: out.code, at: Date.now() }));
+      // Live location only if the family allowed GPS and kept its point (not a pin they moved, or an area).
+      const live = place.source === "gps";
+      writeStore(KEY.case, JSON.stringify({ code: out.code, at: Date.now(), live }));
+      setShareLive(live);
       window.history.replaceState(null, "", `#case=${out.code}`);
       setCaseStatus(null);
       setStatusColour(null);
@@ -310,7 +333,17 @@ function HelpFlow() {
     return (
       // Back keeps the request running: the start screen says so and leads back here.
       <Shell {...shell} step={4} tone={statusColour} onBack={() => setStep(1)} action={{ label: t(lang, "status.newRequest"), onClick: startOver }}>
-        <StatusView lang={lang} code={code} onClosed={forgetCase} onStatus={onStatus} />
+        <StatusView
+          lang={lang}
+          code={code}
+          onClosed={forgetCase}
+          onStatus={onStatus}
+          shareLive={shareLive}
+          onStopLive={() => {
+            setShareLive(false);
+            setKeptLive(false);
+          }}
+        />
       </Shell>
     );
   }

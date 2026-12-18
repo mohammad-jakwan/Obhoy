@@ -97,6 +97,8 @@ export interface DeskRequest {
     /** "A+" ... "O-", "unknown", or null when not bleeding. */
     bloodGroup: string | null;
     /** A hospital's ask for the blood group (newest), and the family's answer once given. */
+    /** The family's phone, moving live: only for the hospital that took the patient, while on the way. */
+    live?: { lat: number; lng: number; at: string } | null;
     bloodGroupAsk?: { at: string; here: boolean; answered: boolean; answer: string | null; answeredAt: string | null } | null;
     freeText: string | null;
     lat: number;

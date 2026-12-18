@@ -58,6 +58,11 @@ const CalmBody = z.object({
 });
 
 const GroupAnswer = z.object({ group: z.enum(BLOOD_LABELS) });
+const LiveBody = z.object({
+  lat: z.number().min(20).max(27),
+  lng: z.number().min(87).max(93),
+  accuracy: z.number().min(0).max(100_000).optional(),
+});
 
 const BN_DIGITS ="০১২৩৪৫৬৭৮৯";
 const bnNumber = (n: number) => String(n).replace(/\d/g, (d) => BN_DIGITS[Number(d)]!);
@@ -170,6 +175,15 @@ export function caseRoutes(service: CaseService, limiter = new CaseLimiter(), re
   r.post("/:code/blood-group", answerLimit, async (req, res) => {
     const b = GroupAnswer.parse(req.body);
     res.json(await service.answerBloodGroup(param(req.params.code), BLOOD_FROM_LABEL[b.group]!));
+  });
+
+  /**
+   * The phone's live GPS point while the case is open, about every 10 seconds.
+   * Its own limit: 30 a minute per IP (a family sends 6).
+   */
+  const liveLimit = rateLimit({ ...common, limit: 30 });
+  r.post("/:code/location", liveLimit, async (req, res) => {
+    res.json(await service.updateLocation(param(req.params.code), LiveBody.parse(req.body)));
   });
 
   /** The family cancels the request (Help asks "Are you sure?" first). */

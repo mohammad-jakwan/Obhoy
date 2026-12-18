@@ -184,6 +184,7 @@ const T = {
   "state.withdrawn": { en: "Another hospital took this patient.", bn: "অন্য হাসপাতাল এই রোগী নিয়েছে।" },
   "state.timed_out": { en: "Time ran out, so the request went to the next hospitals.", bn: "সময় শেষ, তাই অনুরোধ পরের হাসপাতালে গেছে।" },
   "state.redirected": { en: "You forwarded it: {reason}", bn: "আপনি পাঠিয়ে দিয়েছেন: {reason}" },
+  "case.mapLive": { en: "Wine dot: the family's phone, moving live (last point {time}).", bn: "লাল বিন্দু: পরিবারের ফোন, সরাসরি চলমান (শেষ অবস্থান {time})।" },
   "state.cancelled": { en: "The family cancelled this request.", bn: "পরিবার এই অনুরোধ বাতিল করেছে।" },
   "state.closed": { en: "This case is closed.", bn: "এই কেস বন্ধ।" },
 

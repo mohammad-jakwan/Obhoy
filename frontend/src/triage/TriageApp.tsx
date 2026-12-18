@@ -218,6 +218,10 @@ function Desk() {
       void load();
       void loadDesk();
     });
+    // The family's phone moved: move the dot without reloading the lists.
+    socket.on("case:location", (p: { caseId: string; lat: number; lng: number; at: string }) =>
+      setRequests((cur) => cur.map((r) => (r.case.id === p.caseId && r.case.live !== undefined ? { ...r, case: { ...r.case, live: { lat: p.lat, lng: p.lng, at: p.at } } } : r))),
+    );
     // A planner on Radar raised (or ended) a mass casualty alert for this district.
     socket.on("mass-casualty", () => {
       if (soundRef.current) chime();

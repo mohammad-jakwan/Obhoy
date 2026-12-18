@@ -5,7 +5,7 @@ import { HttpError, param } from "../http.js";
 import { assertHospitalAccess, authOf, requireRole } from "../auth/middleware.js";
 import { BLOOD_LABEL, DONORS, EMERGENCY_TYPES, assessDanger, checkReasons, stockLabel, type AiReading } from "../lib/catalog.js";
 import { caseNeeds } from "../lib/plan.js";
-import { GROUP_EVENTS, pendingGroupAsk, type CaseService } from "../cases/service.js";
+import { GROUP_EVENTS, LIVE_EVENT, livePoint, pendingGroupAsk, type CaseService } from "../cases/service.js";
 
 const BLOOD_IN: Record<string, BloodGroup> = {
   "A+": "A_POS", "A-": "A_NEG", "B+": "B_POS", "B-": "B_NEG", "AB+": "AB_POS", "AB-": "AB_NEG", "O+": "O_POS", "O-": "O_NEG",
@@ -70,7 +70,7 @@ async function deskItems(prisma: PrismaClient, rows: DeskRow[]) {
       : [],
     allCases.length
       ? prisma.caseEvent.findMany({
-          where: { caseId: { in: allCases }, kind: { in: ["desk_changed", "family_asked_hospital", ...GROUP_EVENTS] } },
+          where: { caseId: { in: allCases }, kind: { in: ["desk_changed", "family_asked_hospital", ...GROUP_EVENTS, LIVE_EVENT] } },
           orderBy: { at: "desc" },
           select: { caseId: true, at: true, kind: true, data: true },
         })
@@ -132,6 +132,11 @@ async function deskItems(prisma: PrismaClient, rows: DeskRow[]) {
         deskChange,
         // Help said "This may not be an emergency" and the family chose a hospital anyway.
         bloodGroupAsk,
+        // The phone's moving point: only for the hospital that took the patient, while it is on the way.
+        live:
+          q.status === "accepted" && c.acceptedHospitalId === q.hospitalId && c.status === "accepted"
+            ? livePoint(changes.filter((e) => e.caseId === c.id && e.kind === LIVE_EVENT))
+            : null,
         askedForHospital: changes.some((e) => e.caseId === c.id && e.kind === "family_asked_hospital"),
         // The danger words in the family's message, and whether they said "No" to the right-now question.
         dangerWords: d.dangerWords.map((w) => w.words),
