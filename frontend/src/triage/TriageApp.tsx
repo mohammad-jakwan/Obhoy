@@ -11,7 +11,7 @@ import * as api from "./api";
 import { CaseDetail, CaseRow, isComing, isWaiting, type Actions } from "./CaseView";
 import { BedsPage, BloodPage, DoctorsPage, Empty, ForecastPage, LangSwitch, PricesPage, SettingsPage, StatCards, lowBlood } from "./pages";
 import { SignIn } from "./SignIn";
-import { ago, deskDateTime, initials, tt, type TriageKey } from "./texts";
+import { ago, deskDateTime, initials, num, tt, type TriageKey } from "./texts";
 import { LEVEL_RANK } from "./ui";
 
 const POLL_MS = 20_000;
@@ -394,7 +394,7 @@ function Desk() {
             {on ? <span className="absolute inset-y-0 left-0 w-1 rounded-l-[4px] bg-t-wine" aria-hidden /> : null}
             <span className="flex-1">{tt(lang, PAGE_TITLE[p])}</span>
             {p === "incoming" && waiting.length ? (
-              <span className="rounded-[4px] bg-t-red-soft px-2 py-0.5 text-[13px] font-semibold tabular-nums text-t-red">{waiting.length}</span>
+              <span className="rounded-[4px] bg-t-red-soft px-2 py-0.5 text-[13px] font-semibold tabular-nums text-t-red">{num(lang, waiting.length)}</span>
             ) : null}
             {p === "blood" && bloodLow ? (
               <span className="flex h-4 w-4 items-center justify-center rounded-full bg-t-amber text-[11px] font-bold text-white" role="img" aria-label={tt(lang, "nav.bloodLow")}>
@@ -476,7 +476,7 @@ function Desk() {
               rows.length ? (
                 <div key={key} className="flex flex-col gap-1">
                   <h3 className="px-2 pb-1 pt-3 text-sm font-semibold text-t-ink-2">
-                    {tt(lang, key)} · {rows.length}
+                    {tt(lang, key)} · {num(lang, rows.length)}
                   </h3>
                   {caseList(rows)}
                 </div>
@@ -559,7 +559,7 @@ function Desk() {
               <BellIcon />
               {unread > 0 ? (
                 <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-t-wine px-1 text-[11px] font-bold text-white ring-2 ring-white">
-                  {unread}
+                  {num(lang, unread)}
                 </span>
               ) : null}
             </button>

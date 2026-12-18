@@ -141,15 +141,15 @@ export interface AiReading {
  *
  * Green also becomes amber (Serious, never lower) when the AI was unsure:
  * the family wrote words but no AI could read them (every provider failed,
- * or the answer isn't in yet), or the type is "other". If every LLM fails,
- * the word model's reading is used like any other; with no reading at all
- * the case is amber, never a blanket red.
+ * or the answer isn't in yet), or it answered "not sure". A sure routine
+ * reading of type "other" stays green. If every LLM fails, the word model's
+ * reading is used like any other; with no reading at all the case is amber,
+ * never a blanket red.
  */
 export function raiseForAi(level: Level, ai: AiReading | null | undefined, ctx: { type: EmergencyType; hadText: boolean }): Level {
   if (level !== "green") return level;
   const u = ai?.modelUrgency;
   if (u === "emergency" || u === "urgent") return "amber";
-  if (ctx.type === "other" || ai?.type === "other") return "amber";
   if (ctx.hadText && (!ai || ai.source === "none" || u === "unsure")) return "amber";
   return level;
 }

@@ -66,14 +66,15 @@ after(async () => {
 });
 
 describe("the level around the AI", () => {
-  it("an unsure AI, or the type 'other', is Serious (amber) at least", () => {
+  it("an unsure or missing AI reading is Serious (amber) at least; a sure routine 'other' stays Stable", () => {
     const routine = { type: "dengue" as const, modelUrgency: "routine", source: "groq" };
     assert.equal(raiseForAi("green", routine, { type: "dengue", hadText: true }), "green", "a sure, routine reading stays green");
     assert.equal(raiseForAi("green", { ...routine, modelUrgency: "unsure", source: "none", type: null }, { type: "dengue", hadText: true }), "amber");
     assert.equal(raiseForAi("green", null, { type: "dengue", hadText: true }), "amber", "words no AI has read yet");
     assert.equal(raiseForAi("green", null, { type: "dengue", hadText: false }), "green", "a tile alone: the AI was never asked");
-    assert.equal(raiseForAi("green", routine, { type: "other", hadText: true }), "amber");
-    assert.equal(raiseForAi("green", { ...routine, type: "other" }, { type: "dengue", hadText: true }), "amber", "the AI chose other");
+    assert.equal(raiseForAi("green", { ...routine, type: "other" }, { type: "other", hadText: true }), "green", "a sure routine 'other' stays Stable");
+    assert.equal(raiseForAi("green", { ...routine, type: "other", modelUrgency: "general" }, { type: "other", hadText: true }), "green");
+    assert.equal(raiseForAi("green", null, { type: "other", hadText: true }), "amber", "'other' that no AI read");
     assert.equal(raiseForAi("green", { ...routine, modelUrgency: "urgent" }, { type: "dengue", hadText: true }), "amber");
   });
 

@@ -292,11 +292,15 @@ export const groupPhone = (p: string) => (p.length === 11 ? `${p.slice(0, 5)}-${
 
 /**
  * The Bangla word for a time of day, as people say it: সকাল (4 am to noon),
- * দুপুর (noon to 3 pm), বিকাল (3 to 6 pm), রাত (6 pm to 4 am). Bangla never
- * shows "AM" or "PM".
+ * দুপুর (noon to 3 pm), বিকাল (3 to 6 pm), সন্ধ্যা (6 to 8 pm), রাত (8 pm to
+ * 4 am). Bangla never shows "AM" or "PM".
  */
 export function bnDayPart(hour: number): string {
-  return hour >= 4 && hour < 12 ? "সকাল" : hour >= 12 && hour < 15 ? "দুপুর" : hour >= 15 && hour < 18 ? "বিকাল" : "রাত";
+  if (hour >= 4 && hour < 12) return "সকাল";
+  if (hour >= 12 && hour < 15) return "দুপুর";
+  if (hour >= 15 && hour < 18) return "বিকাল";
+  if (hour >= 18 && hour < 20) return "সন্ধ্যা";
+  return "রাত";
 }
 
 /** "3:30 PM" in English, "বিকাল ৩:৩০" in Bangla; Dhaka time. Shared by the desk and Radar. */

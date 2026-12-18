@@ -103,7 +103,9 @@ export const DANGER_GROUPS: DangerGroup[] = [
     bleeding: true,
     negatable: true,
     en: ["heavy bleeding", "bleeding heavily", "bleeding a lot", "bleeding badly", "bleeding profusely", "lots of blood", "a lot of blood", "so much blood", "too much blood", "blood everywhere", "losing blood", "losing a lot of blood", "spurting", "vomiting blood"],
-    bn: ["প্রচুর রক্ত", "অনেক রক্ত", "খুব রক্ত", "রক্তে ভেসে", "ফিনকি দিয়ে রক্ত", "রক্ত বমি"],
+    // "ফিনকি দিয়ে" (spurting) alone: "ফিনকি দিয়ে তাজা রক্ত পড়ছে" put a word before রক্ত.
+    // "ফিনকি দিয়া" is the spoken form.
+    bn: ["প্রচুর রক্ত", "অনেক রক্ত", "খুব রক্ত", "রক্তে ভেসে", "ফিনকি দিয়ে", "ফিনকি দিয়া", "রক্ত বমি"],
     banglish: ["onek rokto", "prochur rokto", "khub rokto", "onek rakto", "rokto onek", "onek blood", "fhinki diye", "finki diye", "rokto bomi"],
   },
   {

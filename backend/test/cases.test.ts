@@ -132,7 +132,7 @@ describe("assess before sending", () => {
     assert.equal(res.body.ai.raisedBySafetyNet, true);
   });
 
-  it("words alone default to 'other'; with every question no it is still amber (other, and no AI read it)", async () => {
+  it("words alone default to 'other'; with every question no it is still amber, because no AI read the words", async () => {
     const res = await request(app)
       .post("/cases/assess")
       .send({ text: "small cut on my hand", danger: { "other.unconscious": false, "other.bleeding": false, "other.severe": false } });

@@ -90,6 +90,9 @@ const SENTENCES: [string, "en" | "bn" | "banglish", string][] = [
   ["big burns", "en", "acid"],
   ["big burns", "en", "he was badly burned in the kitchen fire"],
   ["big burns", "banglish", "gas cylinder blast hoye pure gese"],
+  ["heavy bleeding", "bn", "ফিনকি দিয়ে"],
+  ["heavy bleeding", "bn", "পাইলস থেকে হুট করে ফিনকি দিয়ে তাজা রক্ত পড়ছে"],
+  ["heavy bleeding", "bn", "কাটা জায়গা থেকে ফিনকি দিয়া রক্ত বাইর হইতেছে"],
 ];
 
 // The December 2026 list of words that must never make a case red.
