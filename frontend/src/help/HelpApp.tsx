@@ -1,8 +1,8 @@
 "use client";
 // Obhoy Help, the mentor's flow (CLAUDE.md "Help flow"):
-//   1. tap a tile, or type / speak        (GPS starts quietly here)
+//   1. tap a tile, or type / speak
 //   2. what we think + danger questions (+ blood chips after a bleeding yes)
-//   3. phone and place together
+//   3. phone and place together            (location is asked for here)
 //   4. send, then live status
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ApiError, assess, countCalm, getAreas, sendCase, type Area, type Assessment, type FamilyStatus } from "./api";
@@ -12,7 +12,7 @@ import { StepCalm } from "./StepCalm";
 import { StepCheck, caseTone } from "./StepCheck";
 import { StepWhat } from "./StepWhat";
 import { StepWhere, type Place } from "./StepWhere";
-import { asciiDigits, t, type EmergencyType, type Lang } from "./texts";
+import { TYPE_NAME, asciiDigits, t, type EmergencyType, type Lang } from "./texts";
 
 /** The answer to the right-now question, kept with the danger answers (backend DANGER_NOW). */
 const NOW_KEY = "words.now";
@@ -87,19 +87,50 @@ function openCase(): string | null {
   return null;
 }
 const forgetCase = () => writeStore(KEY.case, null);
+
+/**
+ * The flow before Send, kept for this tab only (sessionStorage), so a reload on
+ * step 2 or 3 doesn't throw away the type, the words and the answers.
+ */
+type Draft = { step: 1 | 2 | 3; type: EmergencyType | null; text: string; answers: Record<string, boolean>; blood: string | null; askedForHospital: boolean };
+const DRAFT_KEY = "obhoy.draft";
+function readDraft(): Draft | null {
+  try {
+    const d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "null") as Partial<Draft> | null;
+    if (!d || ![1, 2, 3].includes(d.step as number)) return null;
+    const type = typeof d.type === "string" && d.type in TYPE_NAME ? (d.type as EmergencyType) : null;
+    const text = typeof d.text === "string" ? d.text.slice(0, 2000) : "";
+    // Step 2 and 3 need a type or words; without them start again.
+    const step = type || text.trim() ? (d.step as 1 | 2 | 3) : 1;
+    const answers = Object.fromEntries(Object.entries(d.answers ?? {}).filter(([, v]) => typeof v === "boolean")) as Record<string, boolean>;
+    return { step, type, text, answers, blood: typeof d.blood === "string" ? d.blood : null, askedForHospital: d.askedForHospital === true };
+  } catch {
+    return null;
+  }
+}
+function writeDraft(d: Draft | null) {
+  try {
+    if (d) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+    else sessionStorage.removeItem(DRAFT_KEY);
+  } catch {
+    /* private mode: nothing to remember */
+  }
+}
 const hasGps = () => typeof navigator !== "undefined" && "geolocation" in navigator;
 
 function HelpFlow() {
   const [lang, setLangState] = useState<Lang>(() => (readStore(KEY.lang) === "en" ? "en" : "bn"));
   const [code, setCode] = useState<string | null>(openCase);
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(() => (code ? 4 : 1));
-  const [type, setTypeState] = useState<EmergencyType | null>(null);
-  const [text, setText] = useState("");
+  /** Read once: the flow a reload interrupted (never with a sent case open). */
+  const [draft] = useState(() => (code ? null : readDraft()));
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(() => (code ? 4 : (draft?.step ?? 1)));
+  const [type, setTypeState] = useState<EmergencyType | null>(draft?.type ?? null);
+  const [text, setText] = useState(draft?.text ?? "");
   /** The assessment and the input it was made for, so a stale one is never used. */
   const [assessed, setAssessed] = useState<{ key: string; aiKey: string; a: Assessment } | null>(null);
   const [assessFailed, setAssessFailed] = useState<string | null>(null);
-  const [answers, setAnswers] = useState<Record<string, boolean>>({});
-  const [blood, setBlood] = useState<string | null>(null);
+  const [answers, setAnswers] = useState<Record<string, boolean>>(draft?.answers ?? {});
+  const [blood, setBlood] = useState<string | null>(draft?.blood ?? null);
   const [phone, setPhone] = useState(() => readStore(KEY.phone) ?? "");
   // Location is asked for on Phone and place (step 3), never on the start screen.
   const [place, setPlace] = useState<Place>(() => (hasGps() ? { state: "ask" } : { state: "failed" }));
@@ -110,7 +141,7 @@ function HelpFlow() {
   /** The "This may not be an emergency" screen is open (a calm case, after step 2). */
   const [calmView, setCalmView] = useState(false);
   /** The family saw that screen and chose a hospital anyway: the desk is told. */
-  const [askedForHospital, setAskedForHospital] = useState(false);
+  const [askedForHospital, setAskedForHospital] = useState(draft?.askedForHospital ?? false);
   /** Calm choices already counted for Radar, so a second tap isn't counted twice (a ref: two quick taps share one render). */
   const counted = useRef(new Set<string>());
   /** The sent case's status, so the start screen can say it is still running after Back. */
@@ -161,6 +192,13 @@ function HelpFlow() {
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
+
+  // Keep the flow before Send for a reload; a sent case has its own key (KEY.case).
+  useEffect(() => {
+    if (code || step === 4) return;
+    const empty = step === 1 && !type && !text && Object.keys(answers).length === 0;
+    writeDraft(empty ? null : { step, type, text, answers, blood, askedForHospital });
+  }, [code, step, type, text, answers, blood, askedForHospital]);
 
   // Each screen opens at its top, not where the last one was scrolled to.
   const screen = `${step}-${calmView}`;
@@ -295,6 +333,7 @@ function HelpFlow() {
         askedForHospital: askedForHospital && a.calm ? true : undefined,
       });
       writeStore(KEY.phone, p);
+      writeDraft(null);
       // Live location only if the family allowed GPS and kept its point (not a pin they moved, or an area).
       const live = place.source === "gps";
       writeStore(KEY.case, JSON.stringify({ code: out.code, at: Date.now(), live }));
