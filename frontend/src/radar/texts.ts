@@ -177,6 +177,18 @@ const T = {
   "map.popupHospitals": { en: "{n} hospitals", bn: "{n}টি হাসপাতাল" },
   "map.openDistrict": { en: "Open district", bn: "জেলা খুলুন" },
   "map.divisionShort": { en: "{name} division: {n} beds short", bn: "{name} বিভাগ: {n} বেড ঘাটতি" },
+  // NEW: the hospital and live-case layers; Bangla needs a native speaker's check.
+  "map.layerHospitals": { en: "Hospitals", bn: "হাসপাতাল" },
+  "map.layerLive": { en: "Live cases", bn: "চলমান কেস" },
+  "map.liveTitle": { en: "Open cases now", bn: "এখন চলমান কেস" },
+  "map.liveNote": { en: "{n} open now · districts with 5 or more shown", bn: "এখন {n}টি চলমান · ৫টি বা বেশি থাকা জেলা দেখানো হয়েছে" },
+  "map.liveOthers": { en: "{n} more in other districts", bn: "অন্য জেলায় আরও {n}টি" },
+  "map.livePopup": { en: "{n} open cases now", bn: "এখন {n}টি চলমান কেস" },
+  "map.hospFree": { en: "ICU free", bn: "আইসিইউ খালি" },
+  "map.hospNone": { en: "ICU full", bn: "আইসিইউ পূর্ণ" },
+  "map.hospNoIcu": { en: "No ICU", bn: "আইসিইউ নেই" },
+  "map.hospSilent": { en: "Not reporting", bn: "তথ্য দিচ্ছে না" },
+  "map.hospIcu": { en: "ICU: {free} free of {total}", bn: "আইসিইউ: {total}টির মধ্যে {free}টি খালি" },
   "map.boundaries": { en: "Districts: BBS / OCHA ROAP via geoBoundaries (CC BY 3.0 IGO)", bn: "জেলা: BBS / OCHA ROAP, geoBoundaries (CC BY 3.0 IGO)" },
 
   "hosp.search": { en: "Search hospitals", bn: "হাসপাতাল খুঁজুন" },

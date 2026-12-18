@@ -2,6 +2,9 @@
 // Radar's country map, as in radar-country-map-FINAL.png: all 64 districts
 // coloured in the same four steps as the tiles, hatched where nothing was
 // reported, a popup per district, and the districts most short beside it.
+// Two layers on top, each switched on and off: the hospitals (a dot per
+// hospital, by free ICU beds) and the cases open now, added up by district on
+// the server (only districts with 5 or more, as everywhere on Radar).
 // District boundaries: BBS / OCHA ROAP via geoBoundaries (CC BY 3.0 IGO),
 // simplified; map tiles © OpenStreetMap contributors.
 import { useEffect, useRef, useState } from "react";
@@ -24,11 +27,29 @@ function fillFor(short: number, noData: boolean) {
   return step === "none" ? "url(#r-hatch)" : STEP_FILL[step];
 }
 
-export function CountryMap({ lang, o, onOpenDistrict }: { lang: Lang; o: api.Overview; onOpenDistrict: (id: string) => void }) {
+const HOSP_FILL = { free: "#3f7a57", full: "#a4505a", none: "#8a96a3" } as const;
+const LIVE_FILL = "#8e3a49";
+
+export function CountryMap({
+  lang,
+  o,
+  onOpenDistrict,
+  hospitals = null,
+  live = null,
+}: {
+  lang: Lang;
+  o: api.Overview;
+  onOpenDistrict: (id: string) => void;
+  hospitals?: api.RadarHospital[] | null;
+  live?: api.LiveCases | null;
+}) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<LMap | null>(null);
   const shapes = useRef<LGeoJSON | null>(null);
   const marks = useRef<LayerGroup | null>(null);
+  const overlay = useRef<LayerGroup | null>(null);
+  const [showHospitals, setShowHospitals] = useState(true);
+  const [showLive, setShowLive] = useState(true);
   const [ready, setReady] = useState(false);
   const [mode, setMode] = useState<"districts" | "divisions">("districts");
   const [showAll, setShowAll] = useState(false);
@@ -58,6 +79,7 @@ export function CountryMap({ lang, o, onOpenDistrict }: { lang: Lang; o: api.Ove
       m.on("unload", () => fit.disconnect());
       shapes.current = L.geoJSON(geo, { style: { weight: 1, color: "#8a96a3", fillOpacity: 1, fillColor: "#e6e9ed" } }).addTo(m);
       marks.current = L.layerGroup().addTo(m);
+      overlay.current = L.layerGroup().addTo(m);
       // The hatching for "no data", as an SVG pattern the shapes can use as a fill.
       const svg = m.getPanes().overlayPane.querySelector("svg");
       if (svg && !svg.querySelector("#r-hatch")) {
@@ -80,8 +102,56 @@ export function CountryMap({ lang, o, onOpenDistrict }: { lang: Lang; o: api.Ove
       map.current = null;
       shapes.current = null;
       marks.current = null;
+      overlay.current = null;
     };
   }, []);
+
+  // The hospitals and the live cases: again whenever they, the switches or the language change.
+  useEffect(() => {
+    if (!ready || !overlay.current) return;
+    let cancelled = false;
+    void import("leaflet").then((L) => {
+      const g = overlay.current;
+      if (cancelled || !g) return;
+      g.clearLayers();
+      if (showHospitals && hospitals) {
+        for (const h of hospitals) {
+          if (typeof h.lat !== "number" || typeof h.lng !== "number") continue;
+          const kind = h.icuBeds === 0 ? "none" : h.icuFree > 0 ? "free" : "full";
+          const fill = HOSP_FILL[kind];
+          const body = [
+            `<strong style="font-size:13px;color:#1f2933">${esc(nameOf(lang, h))}</strong>`,
+            h.district ? `<div style="color:#52606d">${esc(nameOf(lang, h.district))}</div>` : "",
+            `<div style="color:#52606d">${esc(h.icuBeds ? rt(lang, "map.hospIcu", { free: h.icuFree, total: h.icuBeds }) : rt(lang, "map.hospNoIcu"))}</div>`,
+            h.reporting ? "" : `<div style="color:#9a7634">${esc(rt(lang, "map.hospSilent"))}</div>`,
+          ];
+          L.circleMarker([h.lat, h.lng], {
+            radius: 4,
+            color: h.reporting ? "#ffffff" : fill,
+            weight: h.reporting ? 1 : 1.5,
+            fillColor: h.reporting ? fill : "#ffffff",
+            fillOpacity: 1,
+          })
+            .bindPopup(`<div style="font-size:12px;line-height:1.5;min-width:170px">${body.join("")}</div>`, { maxWidth: 240 })
+            .addTo(g);
+        }
+      }
+      if (showLive && live) {
+        const byId = new Map(o.districts.map((d) => [d.id, d]));
+        for (const x of live.districts) {
+          const d = byId.get(x.districtId);
+          if (!d) continue;
+          L.circleMarker([d.lat, d.lng], { radius: 10 + Math.min(10, Math.sqrt(x.count) * 2), color: "#ffffff", weight: 2, fillColor: LIVE_FILL, fillOpacity: 0.92 })
+            .bindTooltip(num(lang, x.count), { permanent: true, direction: "center", className: "r-live", interactive: false })
+            .bindPopup(`<div style="font-size:12px;line-height:1.5"><strong style="color:#1f2933">${esc(nameOf(lang, d))}</strong><div style="color:#52606d">${esc(rt(lang, "map.livePopup", { n: x.count }))}</div></div>`)
+            .addTo(g);
+        }
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [ready, hospitals, live, showHospitals, showLive, lang, o]);
 
   // Colours, labels and popups: again whenever the figures, the mode or the language change.
   useEffect(() => {
@@ -177,12 +247,61 @@ export function CountryMap({ lang, o, onOpenDistrict }: { lang: Lang; o: api.Ove
               </button>
             ))}
           </div>
+          <div className="flex gap-2 text-[13px] font-medium" role="group">
+            {(
+              [
+                ["map.layerHospitals", showHospitals, setShowHospitals],
+                ["map.layerLive", showLive, setShowLive],
+              ] as const
+            ).map(([key, on, set]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={on}
+                onClick={() => set(!on)}
+                className={`flex h-9 items-center gap-2 rounded-[4px] border px-3 ${on ? "border-t-ink-2 bg-white font-semibold text-t-ink" : "border-t-line bg-white text-t-ink-3"}`}
+              >
+                <span aria-hidden className={`h-3 w-3 rounded-[2px] border ${on ? "border-t-ink bg-t-ink" : "border-t-line bg-white"}`} />
+                {rt(lang, key)}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="r-map relative min-h-0 flex-1 overflow-hidden rounded-[4px] border border-t-line">
           <div ref={el} role="img" aria-label={rt(lang, "map.label")} className="absolute inset-0 z-0" />
           <div className="absolute bottom-6 left-3 z-[500] rounded-[4px] border border-t-line bg-white/95 px-3 py-2.5">
             <p className="mb-2 text-xs font-semibold text-t-ink">{rt(lang, "legend.title")}</p>
             <Legend lang={lang} vertical />
+            {showHospitals && hospitals ? (
+              <ul className="mt-2 flex flex-col gap-1 border-t border-t-line pt-2 text-xs text-t-ink-2">
+                {(
+                  [
+                    ["free", "map.hospFree"],
+                    ["full", "map.hospNone"],
+                    ["none", "map.hospNoIcu"],
+                  ] as const
+                ).map(([k, key]) => (
+                  <li key={k} className="flex items-center gap-2">
+                    <span aria-hidden className="h-2.5 w-2.5 rounded-full border border-white" style={{ background: HOSP_FILL[k] }} />
+                    {rt(lang, key)}
+                  </li>
+                ))}
+                <li className="flex items-center gap-2">
+                  <span aria-hidden className="h-2.5 w-2.5 rounded-full border-[1.5px] border-t-ink-3 bg-white" />
+                  {rt(lang, "map.hospSilent")}
+                </li>
+              </ul>
+            ) : null}
+            {showLive && live ? (
+              <div className="mt-2 border-t border-t-line pt-2 text-xs text-t-ink-2">
+                <p className="flex items-center gap-2 font-semibold text-t-ink">
+                  <span aria-hidden className="h-3 w-3 rounded-full" style={{ background: LIVE_FILL }} />
+                  {rt(lang, "map.liveTitle")}
+                </p>
+                <p>{rt(lang, "map.liveNote", { n: live.total })}</p>
+                {live.others ? <p>{rt(lang, "map.liveOthers", { n: live.others })}</p> : null}
+              </div>
+            ) : null}
           </div>
         </div>
       </section>

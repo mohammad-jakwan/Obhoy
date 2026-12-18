@@ -82,6 +82,17 @@ export interface RadarHospital {
   icuFree: number;
   updatedAt: string | null;
   reporting: boolean;
+  /** Missing on servers older than the map's hospital layer. */
+  lat?: number;
+  lng?: number;
+}
+
+/** Cases open right now, added up by district on the server (5 or more; the rest as others). */
+export interface LiveCases {
+  total: number;
+  byLevel: { red: number | null; amber: number | null; green: number | null };
+  districts: { districtId: string; count: number }[];
+  others: number;
 }
 
 async function call<T>(path: string, token: string, init?: RequestInit): Promise<T> {
@@ -96,6 +107,7 @@ async function call<T>(path: string, token: string, init?: RequestInit): Promise
 
 export const getOverview = (token: string) => call<Overview>("/radar/overview", token);
 export const getHospitals = (token: string) => call<{ hospitals: RadarHospital[] }>("/radar/hospitals", token);
+export const getLive = (token: string) => call<LiveCases>("/radar/live", token);
 export const getDistrictHospitals = (token: string, id: string) =>
   call<{ district: { id: string; nameBn: string; nameEn: string }; hospitals: RadarHospital[] }>(`/radar/districts/${encodeURIComponent(id)}/hospitals`, token);
 export const raiseMassCasualty = (token: string, districtId: string, note: string) =>

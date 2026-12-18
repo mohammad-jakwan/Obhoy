@@ -48,6 +48,7 @@ export interface AppDeps {
  *   /radar/...                             ADMIN (health planners)
  *     GET  /radar/overview                ICU beds short, coverage, couldn't place, support, alerts
  *     GET  /radar/hospitals               every hospital's ICU beds and reporting
+ *     GET  /radar/live                    open cases by district (5 or more; the rest as "others")
  *     GET  /radar/districts/:id/hospitals one district's hospitals
  *     POST /radar/mass-casualty           raise an alert: rings the district's desks
  *     POST /radar/mass-casualty/:id/end   end it

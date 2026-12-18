@@ -4,7 +4,7 @@ import type { PrismaClient } from "../generated/prisma/client.js";
 import { HttpError } from "../http.js";
 import type { Notifier } from "../notify.js";
 import { authOf } from "../auth/middleware.js";
-import { REPORTING_MS, readUpdatedAt, type DemoClock } from "../lib/radar.js";
+import { REPORTING_MS, groupSmall, readUpdatedAt, shownCount, type DemoClock } from "../lib/radar.js";
 import { buildOverview, nearbyIcu, readDemoClock } from "../radar/overview.js";
 
 type UnitRow = { unit: string; totalBeds: number; freeBeds: number; updatedAt: Date };
@@ -46,13 +46,44 @@ export function radarRoutes(prisma: PrismaClient, notifier: Notifier, opts: { de
       where: scope,
       orderBy: [{ districtId: "asc" }, { nameEn: "asc" }],
       select: {
-        id: true, nameBn: true, nameEn: true, kind: true, districtId: true, demo: true,
+        id: true, nameBn: true, nameEn: true, kind: true, districtId: true, demo: true, lat: true, lng: true,
         district: { select: { nameBn: true, nameEn: true, divisionId: true } },
         units: { select: { unit: true, totalBeds: true, freeBeds: true, updatedAt: true } },
       },
     });
     res.json({
       hospitals: hospitals.map(({ units, ...h }) => ({ ...h, ...icuOf(units, h.demo, clock, now) })),
+    });
+  });
+
+  /**
+   * Cases open right now (hospitals being asked, or a bed held), added up by
+   * district on the server. Privacy as everywhere on Radar: a district is
+   * listed only with PRIVACY_MIN or more; smaller ones are summed as "others".
+   * Never a case's place, type, phone or code.
+   */
+  r.get("/live", async (_req, res) => {
+    const open = await prisma.case.groupBy({
+      by: ["districtId", "level"],
+      where: { status: { in: ["asking", "accepted"] }, ...(opts.demo ? {} : { requests: { some: { hospital: { demo: false } } } }) },
+      _count: { _all: true },
+    });
+    const perDistrict = new Map<string, number>();
+    const byLevel = { red: 0, amber: 0, green: 0 };
+    let total = 0;
+    for (const g of open) {
+      const n = g._count._all;
+      total += n;
+      byLevel[g.level] += n;
+      const key = g.districtId ?? "";
+      perDistrict.set(key, (perDistrict.get(key) ?? 0) + n);
+    }
+    const { shown, others } = groupSmall([...perDistrict].filter(([id]) => id).map(([districtId, count]) => ({ districtId, count })));
+    res.json({
+      total,
+      byLevel: { red: shownCount(byLevel.red), amber: shownCount(byLevel.amber), green: shownCount(byLevel.green) },
+      districts: shown,
+      others: others + (perDistrict.get("") ?? 0),
     });
   });
 

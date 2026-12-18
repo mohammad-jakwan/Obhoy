@@ -251,6 +251,19 @@ body {
 .leaflet-tooltip.r-label::before {
   display: none;
 }
+/* The count inside a live-cases circle on Radar's map. */
+.leaflet-tooltip.r-live {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: #fff;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 0;
+}
+.leaflet-tooltip.r-live::before {
+  display: none;
+}
 
 /* One clean page of the overview when printed or saved as PDF. */
 @media print {

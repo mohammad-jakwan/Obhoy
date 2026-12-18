@@ -102,6 +102,9 @@ function Radar() {
   const [selected, setSelected] = useState<string | null>(null);
   const [plan, setPlan] = useState<Record<string, number>>({});
   const [hospitals, setHospitals] = useState<api.RadarHospital[] | null>(null);
+  /** Cases open now by district, for the map; asked again on every case change. */
+  const [live, setLive] = useState<api.LiveCases | null>(null);
+  const [liveTick, setLiveTick] = useState(0);
   const [hospitalDistrict, setHospitalDistrict] = useState("");
   const [bell, setBell] = useState(0);
   const [massOpen, setMassOpen] = useState(false);
@@ -165,6 +168,7 @@ function Radar() {
     const socket = io(SOCKET_URL, { auth: { token }, transports: ["websocket", "polling"] });
     socket.on("beds:changed", soon);
     socket.on("case:changed", (p: { status?: string }) => {
+      setLiveTick((n) => n + 1);
       if (p.status === "no_answer" || p.status === "no_hospital") {
         setBell((n) => n + 1);
         soon();
@@ -193,7 +197,7 @@ function Radar() {
   }, [token, signOut]);
 
   // Hospitals: for the Hospitals page and the search, fetched when first needed and on each update.
-  const wantHospitals = page === "hospitals" || hospitals !== null;
+  const wantHospitals = page === "hospitals" || page === "map" || hospitals !== null;
   const overviewStamp = o ? `${o.coverage.updatedAt}|${o.coverage.reporting}|${o.national.short}` : "";
   useEffect(() => {
     if (!token || !wantHospitals) return;
@@ -206,6 +210,22 @@ function Radar() {
       alive = false;
     };
   }, [token, wantHospitals, overviewStamp]);
+
+  // Live cases: only while the map is open; several changes close together are fetched once.
+  useEffect(() => {
+    if (!token || page !== "map") return;
+    let alive = true;
+    const t = setTimeout(() => {
+      api.getLive(token).then(
+        (r) => alive && setLive(r),
+        () => undefined,
+      );
+    }, 300);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [token, page, liveTick, overviewStamp]);
 
   const districtsById = useMemo(() => new Map((o?.districts ?? []).map((d) => [d.id, d])), [o]);
   // The open district: the one chosen, else the division's own district, else its most short.
@@ -323,7 +343,7 @@ function Radar() {
       {o.demo ? <p className="hidden text-xs text-t-ink-3 print:block">{rt(lang, "foot.demo")}</p> : null}
     </div>
   ) : page === "map" ? (
-    <CountryMap lang={lang} o={o} onOpenDistrict={openDistrict} />
+    <CountryMap lang={lang} o={o} onOpenDistrict={openDistrict} hospitals={hospitals} live={live} />
   ) : page === "forecast" ? (
     <ForecastPage lang={lang} />
   ) : page === "hospitals" ? (
