@@ -3,7 +3,8 @@
 // keyed by the case code); a slow poll covers a dropped connection.
 import { useEffect, useMemo, useState } from "react";
 import { io } from "socket.io-client";
-import { ApiError, SOCKET_URL, answerBloodGroup, cancelCase, getStatus, sendLocation, type BloodInfo, type FamilyStatus, type HospitalBrief, type Missing } from "./api";
+import { DEMO_TRIP_MAX_MS, ambulanceAt, demoTripMs, type RoadRoute } from "./ambulance";
+import { ApiError, SOCKET_URL, answerBloodGroup, cancelCase, getRoute, getStatus, sendLocation, type BloodInfo, type FamilyStatus, type HospitalBrief, type Missing } from "./api";
 import { PhoneIcon } from "./icons";
 import { Note, type CaseTone } from "./Shell";
 import { StatusMap } from "./StatusMap";
@@ -349,6 +350,23 @@ export function StatusView({
   }, [closed, onClosed]);
 
   const serverNow = now + offset;
+
+  // After an accept: the road route (asked once per accept) and the demo ambulance on it.
+  const acceptedAt = s?.status === "accepted" ? (s.accepted?.acceptedAt ?? null) : null;
+  const [road, setRoad] = useState<{ at: string; route: RoadRoute | null } | null>(null);
+  useEffect(() => {
+    if (!acceptedAt) return;
+    let alive = true;
+    getRoute(code).then(
+      (r) => alive && setRoad({ at: acceptedAt, route: r.route }),
+      () => alive && setRoad({ at: acceptedAt, route: null }),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [code, acceptedAt]);
+  const route = road && road.at === acceptedAt ? road.route : null;
+  const roadKnown = !!road && road.at === acceptedAt;
   const rounds = useMemo(() => {
     const by = new Map<number, FamilyStatus["asked"]>();
     for (const q of s?.asked ?? []) by.set(q.round, [...(by.get(q.round) ?? []), q]);
@@ -435,14 +453,48 @@ export function StatusView({
             </p>
           ) : null}
           {s.accepted.unit && UNIT[s.accepted.unit] ? <p className="text-sm text-ink-2">{pick(lang, UNIT[s.accepted.unit])}</p> : null}
-          <StatusMap
-            patient={s.live ? { lat: s.live.lat, lng: s.live.lng } : typeof s.lat === "number" && typeof s.lng === "number" ? { lat: s.lat, lng: s.lng } : null}
-            live={!!s.live}
-            hospital={s.accepted.hospital}
-            credit={t(lang, "common.mapCredit")}
-            label={t(lang, s.live ? "status.mapLegendLive" : "status.mapLegend", { hospital: hName(s.accepted.hospital) })}
-          />
-          <p className="text-xs text-ink-2">{t(lang, s.live ? "status.mapLegendLive" : "status.mapLegend", { hospital: hName(s.accepted.hospital) })}</p>
+          {(() => {
+            const setPlace = typeof s.lat === "number" && typeof s.lng === "number" ? { lat: s.lat, lng: s.lng } : null;
+            const h = s.accepted.hospital;
+            // The demo ambulance: only while the bed is held, once the route is known (or known to be missing).
+            const way: [number, number][] | null = route?.points ?? (setPlace ? [[setPlace.lat, setPlace.lng], [h.lat, h.lng]] : null);
+            const amb =
+              s.status === "accepted" && roadKnown && way
+                ? ambulanceAt(way, new Date(s.accepted.acceptedAt).getTime(), serverNow, demoTripMs(route?.minutes ?? null))
+                : null;
+            return (
+              <>
+                <StatusMap
+                  patient={s.live ? { lat: s.live.lat, lng: s.live.lng } : setPlace}
+                  live={!!s.live}
+                  hospital={h}
+                  road={route?.points ?? null}
+                  ambulance={amb ? amb.point : null}
+                  credit={t(lang, "common.mapCredit")}
+                  label={t(lang, s.live ? "status.mapLegendLive" : "status.mapLegend", { hospital: hName(h) })}
+                />
+                <p className="text-xs text-ink-2">{t(lang, s.live ? "status.mapLegendLive" : "status.mapLegend", { hospital: hName(h) })}</p>
+                {roadKnown ? (
+                  <p className="text-xs text-ink-2">
+                    {route
+                      ? t(lang, "road.line", { km: t(lang, "common.km", { n: route.km }), time: t(lang, "common.min", { n: route.minutes }) })
+                      : t(lang, "road.none")}
+                  </p>
+                ) : null}
+                {amb ? (
+                  <div className="tile flex items-start gap-2.5 border border-dashed border-line p-3" role="status">
+                    <span className="mt-0.5 shrink-0 rounded-md border border-line bg-white px-1.5 text-[11px] font-bold tracking-wide text-ink-2">{t(lang, "amb.tag")}</span>
+                    <span className="flex-1 text-sm">
+                      <span className="block font-semibold">
+                        {amb.done ? t(lang, "amb.done") : t(lang, "amb.left", { time: clock(lang, amb.leftMs) })}
+                      </span>
+                      <span className="block text-ink-2">{t(lang, "amb.note", { max: DEMO_TRIP_MAX_MS / 60_000 })}</span>
+                    </span>
+                  </div>
+                ) : null}
+              </>
+            );
+          })()}
           {shareLive && s.status === "accepted" ? (
             <div className="tile flex items-start gap-2.5 p-3">
               <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-ok" aria-hidden />

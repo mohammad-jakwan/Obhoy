@@ -4,6 +4,7 @@
 // Needs, Distance, Contact, the map, and the actions: accept, forward, change
 // the level or type, bed hold, patient arrived, ask for blood).
 import { useEffect, useState } from "react";
+import { ambulanceAt, demoTripMs } from "@/help/ambulance";
 import { PhoneIcon } from "@/help/icons";
 import { DANGER, EQUIP, SPEC, TYPE_NAME, UNIT, missingBloodLabel, pick, type EmergencyType, type Lang } from "@/help/texts";
 import { BLOOD_GROUPS, type DeskRequest, type Level, type Needs, type RoadRoute } from "./api";
@@ -424,8 +425,15 @@ export function CaseDetail({
   const [changing, setChanging] = useState(false);
   const c = r.case;
   const road = useRoad(r.id, actions.route);
+  // The demo ambulance (simulated): only while the patient is coming here and the bed is held.
+  const ambWay: [number, number][] | null =
+    road !== "loading" && hospital ? (road?.points ?? [[c.lat, c.lng], [hospital.lat, hospital.lng]]) : null;
   const waiting = isWaiting(r, now);
   const coming = isComing(r);
+  const amb =
+    coming && c.status === "accepted" && c.acceptedAt && ambWay
+      ? ambulanceAt(ambWay, new Date(c.acceptedAt).getTime(), now, demoTripMs(road && road !== "loading" ? road.minutes : null))
+      : null;
   const left = Date.parse(r.deadline) - now;
   const area = areaName(lang, r);
   // The server takes a change while this hospital is asked or has the patient.
@@ -561,8 +569,17 @@ export function CaseDetail({
         live={!!c.live}
         hospital={hospital}
         road={road !== "loading" && road ? road.points : null}
+        ambulance={amb ? amb.point : null}
         label={tt(lang, "case.map")}
       />
+      {amb ? (
+        <p className="-mt-2 flex items-start gap-2 text-xs text-t-ink-2" role="status">
+          <span className="rounded-[3px] border border-t-line bg-white px-1 font-bold tracking-wide text-t-ink-2">{tt(lang, "amb.tag")}</span>
+          <span>
+            {amb.done ? tt(lang, "amb.done") : tt(lang, "amb.left", { time: clock(lang, amb.leftMs) })} {tt(lang, "amb.note")}
+          </span>
+        </p>
+      ) : null}
       {hospital && road !== "loading" ? (
         <p className="-mt-2 text-xs text-t-ink-2">
           {road

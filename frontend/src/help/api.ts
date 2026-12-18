@@ -1,5 +1,6 @@
 // Talking to the Obhoy backend (Express + Socket.io). Families never log in.
 import type { EmergencyType, Lang } from "./texts";
+import type { RoadRoute } from "./ambulance";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 export const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL ?? API_URL;
@@ -184,6 +185,9 @@ export const getStatus = (code: string) => call<FamilyStatus>(`/cases/${encodeUR
 /** The phone's live GPS point while the case is open (about every 10 seconds). */
 export const sendLocation = (code: string, p: { lat: number; lng: number; accuracy?: number }) =>
   call<{ saved: boolean }>(`/cases/${encodeURIComponent(code)}/location`, { method: "POST", body: JSON.stringify(p) });
+
+/** The road route to the hospital that accepted (null: draw a straight line). */
+export const getRoute = (code: string) => call<{ route: RoadRoute | null }>(`/cases/${encodeURIComponent(code)}/route`);
 
 /** The family cancels the request (after "Are you sure?"). */
 export const cancelCase = (code: string) => call<{ status: string }>(`/cases/${encodeURIComponent(code)}/cancel`, { method: "POST", body: "{}" });

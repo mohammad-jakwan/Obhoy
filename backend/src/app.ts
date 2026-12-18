@@ -37,6 +37,7 @@ export interface AppDeps {
  *   POST /cases                            family, no login: returns the case code
  *   POST /cases/assess                     family, before sending: level, questions, danger words
  *   GET  /cases/:code                      family, the code is the key
+ *   GET  /cases/:code/route                family, after an accept: the road route (shared with the desk)
  *   GET  /places/areas                     family: areas to pick by hand
  *   /triage/...                            HOSPITAL_STAFF (own hospital); ADMIN only /me and stock (read),
  *                                          never a request, case or family detail
@@ -73,7 +74,7 @@ export function createApp({
   });
 
   app.use("/auth", authRoutes(prisma, limiter));
-  app.use("/cases", caseRoutes(cases, caseLimiter, requestLimit));
+  app.use("/cases", caseRoutes(cases, caseLimiter, requestLimit, roads));
   app.use("/places", placeRoutes(prisma));
   app.use("/triage", requireAuth(prisma), requireRole("HOSPITAL_STAFF", "ADMIN"), triageRoutes(prisma, cases, roads));
   app.use("/radar", requireAuth(prisma), requireRole("ADMIN"), radarRoutes(prisma, cases.notifier, { demo: radarDemo }));

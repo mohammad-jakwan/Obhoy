@@ -138,4 +138,33 @@ describe("GET /triage/requests/:id/route", () => {
     assert.equal((await request(app).get(`/triage/requests/00000000-0000-4000-8000-000000000000/route`).set(mine)).status, 404);
     assert.equal((await request(app).get(`/triage/requests/${q!.id}/route`)).status, 401);
   });
+
+  it("the family gets the same route only after a hospital accepted (one OSRM call for both)", async () => {
+    calls.length = 0;
+    const res = await request(app)
+      .post("/cases")
+      .send({
+        type: "other", lang: "en", lat: A.lat, lng: A.lng, areaId: "aftabnagar", phone: "01009990005", consent: true,
+        danger: { "other.unconscious": false, "other.bleeding": false, "other.severe": false },
+      });
+    assert.equal(res.status, 201);
+    const code = res.body.code as string;
+    made.push(code);
+    assert.equal((await request(app).get("/cases/AAAAAAAAAAAAAAAA/route")).status, 404);
+    const early = await request(app).get(`/cases/${code}/route`);
+    assert.equal(early.status, 409, "nothing to drive to before an accept");
+    assert.equal(early.body.reason, "not_accepted");
+
+    const c = await prisma.case.findUniqueOrThrow({ where: { code } });
+    const [q] = await prisma.hospitalRequest.findMany({ where: { caseId: c.id }, orderBy: { rank: "asc" }, take: 1 });
+    const mine = { Authorization: `Bearer ${await login(app, `${q!.hospitalId}@obhoy.test`, STAFF_PASSWORD)}` };
+    assert.equal((await request(app).post(`/triage/requests/${q!.id}/accept`).set(mine).send({ doctorName: "Dr. Test" })).status, 200);
+
+    const fam = await request(app).get(`/cases/${code}/route`);
+    assert.equal(fam.status, 200);
+    assert.equal(fam.body.route.points.length, 3);
+    const desk = await request(app).get(`/triage/requests/${q!.id}/route`).set(mine);
+    assert.deepEqual(desk.body.route, fam.body.route);
+    assert.equal(calls.length, 1, "the desk and the family share one answer");
+  });
 });

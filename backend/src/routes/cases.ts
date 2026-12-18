@@ -1,4 +1,5 @@
 import { Router, type Request } from "express";
+import { RoadRouter } from "../lib/roadRoute.js";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { BLOOD_FROM_LABEL, DANGER_NOW, DANGER_QUESTIONS, EMERGENCY_TYPES, assessDanger } from "../lib/catalog.js";
@@ -92,7 +93,7 @@ const isRedCase = (req: Request) => {
   return b.success && assessDanger(b.data.type, b.data.danger, b.data.freeText).red;
 };
 
-export function caseRoutes(service: CaseService, limiter = new CaseLimiter(), requestLimit: RequestLimit = REQUEST_LIMIT): Router {
+export function caseRoutes(service: CaseService, limiter = new CaseLimiter(), requestLimit: RequestLimit = REQUEST_LIMIT, roads: RoadRouter = new RoadRouter()): Router {
   const r = Router();
   const common = { ...requestLimit, standardHeaders: "draft-8", legacyHeaders: false } as const;
 
@@ -189,6 +190,16 @@ export function caseRoutes(service: CaseService, limiter = new CaseLimiter(), re
   /** The family cancels the request (Help asks "Are you sure?" first). */
   r.post("/:code/cancel", answerLimit, async (req, res) => {
     res.json(await service.cancel(param(req.params.code)));
+  });
+
+  /**
+   * The road route to the hospital that accepted (OSRM, cached per case, shared
+   * with the desk), for Help's map and the demo ambulance. route null: no road
+   * route, draw a straight line.
+   */
+  r.get("/:code/route", answerLimit, async (req, res) => {
+    const ends = await service.routeEnds(param(req.params.code));
+    res.json({ route: await roads.route(ends.key, ends.from, ends.to) });
   });
 
   /** Live status for the family. A wrong and a malformed code get the same 404. */

@@ -401,6 +401,16 @@ const T = {
     bn: "আপনি এই অনুরোধ বাতিল করেছেন। কেউ এখনো বিপদে থাকলে ৯৯৯-এ কল করুন বা নতুন অনুরোধ পাঠান।",
   },
   // NEW: live location
+  // NEW: the road route and the demo ambulance; Bangla needs a native speaker's check.
+  "road.line": { en: "By road: {km} · about {time} (estimate, no traffic)", bn: "সড়কপথে: {km} · প্রায় {time} (আনুমানিক, যানজট ধরা হয়নি)" },
+  "road.none": { en: "No road route right now: the dashed line is a straight line.", bn: "এখন সড়কপথ পাওয়া যায়নি: ড্যাশ রেখাটি সোজা দূরত্ব।" },
+  "amb.tag": { en: "DEMO", bn: "ডেমো" },
+  "amb.left": { en: "Demo ambulance: {time} to the hospital", bn: "ডেমো অ্যাম্বুলেন্স: হাসপাতালে পৌঁছাতে {time}" },
+  "amb.done": { en: "Demo ambulance: reached the hospital", bn: "ডেমো অ্যাম্বুলেন্স: হাসপাতালে পৌঁছেছে" },
+  "amb.note": {
+    en: "Simulated to show how tracking would look, sped up to at most {max} minutes. No real ambulance has been called. For one, call 999.",
+    bn: "ট্র্যাকিং কেমন হবে তা দেখাতে এটি সাজানো, সর্বোচ্চ {max} মিনিটে দ্রুত চালানো। কোনো আসল অ্যাম্বুলেন্স ডাকা হয়নি। আসল অ্যাম্বুলেন্সের জন্য ৯৯৯-এ কল করুন।",
+  },
   "status.mapLegendLive": { en: "Wine dot: you, moving live · White circle: {hospital}", bn: "লাল বিন্দু: আপনি, সরাসরি চলমান · সাদা বৃত্ত: {hospital}" },
   "live.sharing": { en: "Sharing your live location with {hospital}'s desk", bn: "{hospital}-এর ডেস্কের সাথে আপনার লাইভ লোকেশন শেয়ার হচ্ছে" },
   "live.until": { en: "They see you on their map until you arrive.", bn: "আপনি পৌঁছানো পর্যন্ত তারা মানচিত্রে আপনাকে দেখবে।" },

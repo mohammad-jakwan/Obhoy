@@ -7,10 +7,11 @@
 import { useEffect, useRef } from "react";
 import "leaflet/dist/leaflet.css";
 import type { Map as LMap, Marker, Polyline } from "leaflet";
+import { AMBULANCE_HTML } from "@/help/ambulance";
 
 type Point = { lat: number; lng: number };
-type Layers = { marker: Marker | null; line: Polyline | null; road: Polyline | null };
-type State = { patient: Point; live: boolean; road: [number, number][] | null };
+type Layers = { marker: Marker | null; line: Polyline | null; road: Polyline | null; amb: Marker | null };
+type State = { patient: Point; live: boolean; road: [number, number][] | null; ambulance: [number, number] | null };
 
 export function TriageMap({
   patient,
@@ -18,6 +19,7 @@ export function TriageMap({
   label,
   live = false,
   road = null,
+  ambulance = null,
 }: {
   patient: Point;
   hospital: Point | null;
@@ -25,12 +27,14 @@ export function TriageMap({
   live?: boolean;
   /** [lat, lng] points of the road route, or null for a straight line. */
   road?: [number, number][] | null;
+  /** Where the demo ambulance is now; null hides it. */
+  ambulance?: [number, number] | null;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<LMap | null>(null);
   const L = useRef<typeof import("leaflet") | null>(null);
-  const layers = useRef<Layers>({ marker: null, line: null, road: null });
-  const latest = useRef<State>({ patient, live, road });
+  const layers = useRef<Layers>({ marker: null, line: null, road: null, amb: null });
+  const latest = useRef<State>({ patient, live, road, ambulance });
 
   // The map and this hospital: made once per case place, not on every point.
   useEffect(() => {
@@ -51,17 +55,17 @@ export function TriageMap({
       cancelled = true;
       map.current?.remove();
       map.current = null;
-      layers.current = { marker: null, line: null, road: null };
+      layers.current = { marker: null, line: null, road: null, amb: null };
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hospital?.lat, hospital?.lng]);
 
   // The patient moves in place as new points come in; the road arrives once.
   const roadKey = road ? `${road.length}:${road[0]?.join(",")}:${road[road.length - 1]?.join(",")}` : "none";
-  const key = `${patient.lat},${patient.lng},${live},${roadKey}`;
+  const key = `${patient.lat},${patient.lng},${live},${roadKey},${ambulance?.join(",")}`;
   useEffect(() => {
     const roadChanged = latest.current.road !== road;
-    latest.current = { patient, live, road };
+    latest.current = { patient, live, road, ambulance };
     if (L.current && map.current) draw(L.current, map.current, layers.current, latest.current, hospital, roadChanged);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
@@ -99,6 +103,17 @@ function draw(lib: typeof import("leaflet"), m: LMap, layers: Layers, s: State, 
     layers.road = null;
     if (layers.line) layers.line.setLatLngs(ends);
     else layers.line = lib.polyline(ends, { color: "#8E3A49", weight: 2, dashArray: "6 6", opacity: 0.9 }).addTo(m);
+  }
+  // The demo ambulance, on top of everything.
+  if (s.ambulance) {
+    if (layers.amb) layers.amb.setLatLng(s.ambulance);
+    else {
+      const a = lib.divIcon({ className: "", html: AMBULANCE_HTML, iconSize: [52, 22], iconAnchor: [26, 11] });
+      layers.amb = lib.marker(s.ambulance, { icon: a, keyboard: false, zIndexOffset: 2000, interactive: false }).addTo(m);
+    }
+  } else {
+    layers.amb?.remove();
+    layers.amb = null;
   }
   // On the first draw, when the road arrives, and whenever the moving dot leaves the view, show it all again.
   if (refit || !m.getBounds().contains([p.lat, p.lng])) {

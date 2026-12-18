@@ -507,6 +507,24 @@ export class CaseService {
    * hospital's desk only. A point sooner than 4 seconds after the last is
    * dropped. Refused once the case is closed.
    */
+  /**
+   * The two ends of the family's road route, once a hospital has accepted:
+   * the place they set and that hospital. The key is shared with the desk's
+   * route, so OSRM is asked once per case. 404 for a bad code, 409 before an
+   * accept or after the case closed.
+   */
+  async routeEnds(code: string) {
+    if (!CASE_CODE_RE.test(code)) throw new HttpError(404, "No case with this code");
+    const c = await this.prisma.case.findUnique({
+      where: { code },
+      select: { id: true, status: true, lat: true, lng: true, acceptedHospital: { select: { id: true, lat: true, lng: true } } },
+    });
+    if (!c) throw new HttpError(404, "No case with this code");
+    if (c.status !== "accepted" || !c.acceptedHospital) throw new HttpError(409, "No hospital has taken this case", { reason: "not_accepted" });
+    const h = c.acceptedHospital;
+    return { key: `${c.id}|${h.id}`, from: { lat: c.lat, lng: c.lng }, to: { lat: h.lat, lng: h.lng } };
+  }
+
   async updateLocation(code: string, point: { lat: number; lng: number; accuracy?: number }) {
     if (!CASE_CODE_RE.test(code)) throw new HttpError(404, "No case with this code");
     const now = this.now();

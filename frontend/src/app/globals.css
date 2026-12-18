@@ -371,3 +371,22 @@ body {
   .obhoy-live,
   .t-pin-live { animation: none; box-shadow: 0 0 0 6px rgb(140 28 46 / 0.2); }
 }
+
+/* The demo ambulance on Help's and the desk's maps: simulated, never a real one. */
+.obhoy-amb {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 22px;
+  padding: 0 5px 0 3px;
+  border: 1.5px solid #c0141c;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  white-space: nowrap;
+}
+.obhoy-amb span {
+  font: 700 9px/1 system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  color: #c0141c;
+}
