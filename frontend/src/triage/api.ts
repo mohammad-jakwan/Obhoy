@@ -44,6 +44,8 @@ export interface Desk {
   prices: { emergencyType: EmergencyType; depositBdt: number; minBdt: number; maxBdt: number; updatedAt: string }[];
   acceptedToday: number;
   avgAnswerSeconds: number | null;
+  /** Mass casualty alerts for this hospital's district (missing on older servers). */
+  alerts?: { id: string; note: string; createdAt: string; nameBn: string; nameEn: string }[];
 }
 
 export type StockLabel = "None" | "Limited" | "Available";
@@ -145,6 +147,9 @@ export const getDesk = (token: string) => call<Desk>("/triage/desk", token);
 /** Save blood bags per group and antivenom vials (the existing stock route). */
 export const saveStock = (token: string, hospitalId: string, blood: { group: string; bags: number }[], antivenomVials: number) =>
   call(`/triage/hospitals/${hospitalId}/stock`, token, { method: "PUT", body: JSON.stringify({ blood, antivenomVials }) });
+/** Set free beds per unit; Radar is told at once. */
+export const saveBeds = (token: string, hospitalId: string, units: { unit: string; freeBeds: number }[]) =>
+  call(`/triage/hospitals/${hospitalId}/beds`, token, { method: "PUT", body: JSON.stringify({ units }) });
 export const getRequests = (token: string) =>
   // serverTime is missing on servers older than the Triage desk API.
   call<{ serverTime?: string; requests: DeskRequest[]; unread: number | null }>("/triage/requests", token);

@@ -86,39 +86,95 @@ export function StatCards({ lang, desk, waiting }: { lang: Lang; desk: Desk | nu
 
 // ---------------------------------------------------------------- Beds
 
-export function BedsPage({ lang, desk, now }: { lang: Lang; desk: Desk; now: number }) {
+export function BedsPage({
+  lang,
+  desk,
+  now,
+  onSave,
+}: {
+  lang: Lang;
+  desk: Desk;
+  now: number;
+  onSave: (units: { unit: string; freeBeds: number }[]) => Promise<boolean>;
+}) {
+  const start = Object.fromEntries(desk.units.map((u) => [u.unit, u.freeBeds]));
+  const [free, setFree] = useState<Record<string, number>>(start);
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
   if (!desk.units.length) return <Empty title={tt(lang, "beds.none")} />;
+  const changed = desk.units.filter((u) => free[u.unit] !== u.freeBeds);
+  const set = (unit: string, total: number, n: number) => {
+    setSaved(false);
+    setFree((f) => ({ ...f, [unit]: Math.max(0, Math.min(total, n)) }));
+  };
+  const save = async () => {
+    setBusy(true);
+    const ok = await onSave(changed.map((u) => ({ unit: u.unit, freeBeds: free[u.unit]! })));
+    setBusy(false);
+    setSaved(ok);
+  };
   return (
     <div className="flex flex-col gap-3">
+      <p className="text-[15px] text-t-ink-2">{tt(lang, "beds.note")}</p>
       <div className={`${PANEL} overflow-x-auto`}>
-        <table className="w-full min-w-[520px] text-left">
+        <table className="w-full min-w-[620px] text-left">
           <thead>
             <tr className="border-b border-t-line text-sm text-t-ink-2">
               <th className="px-5 py-3 font-semibold">{tt(lang, "beds.unit")}</th>
               <th className="px-5 py-3 font-semibold">{tt(lang, "beds.free")}</th>
               <th className="px-5 py-3 font-semibold">{tt(lang, "beds.total")}</th>
-              <th className="w-[34%] px-5 py-3" aria-hidden />
+              <th className="w-[28%] px-5 py-3" aria-hidden />
               <th className="px-5 py-3 font-semibold" />
             </tr>
           </thead>
           <tbody>
-            {desk.units.map((u) => (
-              <tr key={u.unit} className="border-b border-t-line last:border-0">
-                <td className="px-5 py-3.5 text-[15px] font-semibold text-t-ink">{unitName(lang, u.unit)}</td>
-                <td className="px-5 py-3.5 text-[20px] font-bold tabular-nums text-t-ink">{num(lang, u.freeBeds)}</td>
-                <td className="px-5 py-3.5 text-[15px] tabular-nums text-t-ink-2">{num(lang, u.totalBeds)}</td>
-                <td className="px-5 py-3.5">
-                  <div className="h-2 w-full overflow-hidden rounded-[2px] bg-t-line" role="img" aria-label={tt(lang, "beds.freeOf", { free: u.freeBeds, total: u.totalBeds })}>
-                    <div className="h-full bg-t-ink-3" style={{ width: `${u.totalBeds ? (u.freeBeds / u.totalBeds) * 100 : 0}%` }} />
-                  </div>
-                </td>
-                <td className="px-5 py-3.5 text-[13px] text-t-ink-3">{tt(lang, "common.updated", { ago: ago(lang, u.updatedAt, now) })}</td>
-              </tr>
-            ))}
+            {desk.units.map((u) => {
+              const n = free[u.unit] ?? u.freeBeds;
+              const name = unitName(lang, u.unit);
+              return (
+                <tr key={u.unit} className="border-b border-t-line last:border-0">
+                  <td className="px-5 py-3 text-[15px] font-semibold text-t-ink">{name}</td>
+                  <td className="px-5 py-3">
+                    <div className="flex items-center gap-1.5">
+                      <button type="button" aria-label={`${name}: ${tt(lang, "bloodp.less")}`} disabled={n <= 0} onClick={() => set(u.unit, u.totalBeds, n - 1)} className={`${SECONDARY} h-9 w-9 text-lg`}>
+                        −
+                      </button>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={u.totalBeds}
+                        value={n}
+                        aria-label={tt(lang, "beds.freeIn", { unit: name })}
+                        onChange={(e) => set(u.unit, u.totalBeds, Number(e.target.value) || 0)}
+                        className="h-9 w-14 rounded-[4px] border border-t-line bg-white text-center text-lg font-bold tabular-nums text-t-ink"
+                      />
+                      <button type="button" aria-label={`${name}: ${tt(lang, "bloodp.more")}`} disabled={n >= u.totalBeds} onClick={() => set(u.unit, u.totalBeds, n + 1)} className={`${SECONDARY} h-9 w-9 text-lg`}>
+                        +
+                      </button>
+                    </div>
+                  </td>
+                  <td className="px-5 py-3 text-[15px] tabular-nums text-t-ink-2">{num(lang, u.totalBeds)}</td>
+                  <td className="px-5 py-3">
+                    <div className="h-2 w-full overflow-hidden rounded-[2px] bg-t-line" role="img" aria-label={tt(lang, "beds.freeOf", { free: n, total: u.totalBeds })}>
+                      <div className="h-full bg-t-ink-3" style={{ width: `${u.totalBeds ? (n / u.totalBeds) * 100 : 0}%` }} />
+                    </div>
+                  </td>
+                  <td className="px-5 py-3 text-[13px] text-t-ink-3">{tt(lang, "common.updated", { ago: ago(lang, u.updatedAt, now) })}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
-      <p className="text-[13px] text-t-ink-3">{tt(lang, "common.readOnly")}</p>
+      <div className="flex items-center gap-3">
+        <button type="button" disabled={busy || !changed.length} aria-busy={busy} onClick={save} className={`${PRIMARY} h-11 px-5`}>
+          {tt(lang, "beds.save")}
+        </button>
+        <p role="status" className="text-sm text-t-ink-2">
+          {saved ? tt(lang, "beds.saved") : changed.length ? tt(lang, "bloodp.unsaved") : ""}
+        </p>
+      </div>
     </div>
   );
 }

@@ -162,6 +162,12 @@ const T = {
   "beds.free": { en: "Free", bn: "খালি" },
   "beds.total": { en: "Total", bn: "মোট" },
   "beds.freeOf": { en: "{free} of {total} free", bn: "{total}টির মধ্যে {free}টি খালি" },
+  "beds.note": { en: "Families, the matching and Obhoy Radar see these numbers. Change a count, then save.", bn: "পরিবার, হাসপাতাল খোঁজার হিসাব ও Obhoy Radar এই সংখ্যা দেখে। সংখ্যা বদলে সংরক্ষণ করুন।" },
+  "beds.freeIn": { en: "Free beds in {unit}", bn: "{unit}-এ খালি বেড" },
+  "beds.save": { en: "Save beds", bn: "বেড সংরক্ষণ করুন" },
+  "beds.saved": { en: "Beds saved. Radar shows them now.", bn: "বেড সংরক্ষণ হয়েছে। Radar এখন তা দেখাচ্ছে।" },
+  "mass.title": { en: "Mass casualty alert: {district}", bn: "গণ-হতাহতের সতর্কতা: {district}" },
+  "mass.from": { en: "Raised by the national planning desk {ago}. Get ready for more patients than usual.", bn: "জাতীয় পরিকল্পনা ডেস্ক {ago} জানিয়েছে। স্বাভাবিকের চেয়ে বেশি রোগীর জন্য প্রস্তুত থাকুন।" },
   "beds.none": { en: "No units on record for this hospital.", bn: "এই হাসপাতালের কোনো ইউনিটের তথ্য নেই।" },
 
   "bloodp.title": { en: "Blood stock", bn: "রক্তের মজুত" },

@@ -46,6 +46,13 @@
   --color-t-amber-soft: #fbf0e0;
   --color-t-green: #2f7d4f;
   --color-t-green-soft: #e7f3eb;
+  /* Obhoy Radar: the dimmer status colours of its design pictures. */
+  --color-r-rose: #a4505a;
+  --color-r-rose-soft: #f3e3e5;
+  --color-r-sand: #9a7634;
+  --color-r-sand-soft: #f1e6cf;
+  --color-r-sage: #4f7d63;
+  --color-r-bar: #a9b3bf;
   --font-sans: "Anek Latin", "Anek Bangla", "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif;
 }
 
@@ -203,4 +210,71 @@ body {
   justify-content: center;
   color: var(--color-wine);
   font: 700 18px/1 system-ui, sans-serif;
+}
+
+/* ---------------------------------------------------------------- Obhoy Radar */
+
+/* "No data" districts: grey hatching, on tiles, the map and the legend. */
+.r-hatch {
+  background-color: #f3f4f6;
+  background-image: repeating-linear-gradient(135deg, #dfe3e8 0 1.5px, transparent 1.5px 7px);
+}
+
+/* Muted map tiles, as in the picture: the districts carry the colour. */
+.r-map .leaflet-tile-pane {
+  filter: grayscale(1) sepia(0.12) brightness(1.06) contrast(0.82);
+  opacity: 0.55;
+}
+.r-map .leaflet-container {
+  background: #eef0f2;
+  font: inherit;
+}
+.r-map .leaflet-control-attribution {
+  font-size: 10px;
+  line-height: 1.5;
+}
+.r-map .leaflet-bar a {
+  width: 28px;
+  height: 28px;
+  line-height: 28px;
+  font-size: 16px;
+}
+.leaflet-tooltip.r-label {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--color-t-ink);
+  font-weight: 700;
+  font-size: 13px;
+  padding: 0;
+}
+.leaflet-tooltip.r-label::before {
+  display: none;
+}
+
+/* One clean page of the overview when printed or saved as PDF. */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  .triage-bg,
+  .r-noprint {
+    display: none !important;
+  }
+  .r-print-page {
+    zoom: 0.72;
+  }
+  .t-panel {
+    background: #fff !important;
+    break-inside: avoid;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }

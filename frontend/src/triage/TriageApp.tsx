@@ -11,7 +11,7 @@ import * as api from "./api";
 import { CaseDetail, CaseRow, isComing, isWaiting, type Actions } from "./CaseView";
 import { BedsPage, BloodPage, DoctorsPage, Empty, ForecastPage, LangSwitch, PricesPage, SettingsPage, StatCards, lowBlood } from "./pages";
 import { SignIn } from "./SignIn";
-import { deskDateTime, initials, tt, type TriageKey } from "./texts";
+import { ago, deskDateTime, initials, tt, type TriageKey } from "./texts";
 import { LEVEL_RANK } from "./ui";
 
 const POLL_MS = 20_000;
@@ -215,6 +215,13 @@ function Desk() {
       void load();
       void loadDesk();
     });
+    // A planner on Radar raised (or ended) a mass casualty alert for this district.
+    socket.on("mass-casualty", () => {
+      if (soundRef.current) chime();
+      setRings((n) => n + 1);
+      void loadDesk();
+    });
+    socket.on("mass-casualty:end", () => void loadDesk());
     socket.on("connect", () => {
       setOnline(true);
       void load();
@@ -310,6 +317,19 @@ function Desk() {
     if (!token || !desk) return false;
     try {
       await api.saveStock(token, desk.id, blood, vials);
+      setReloads((n) => n + 1);
+      return true;
+    } catch (e) {
+      if (e instanceof api.ApiError && e.status === 401) signOut();
+      else say(tt(lang, "err.generic"));
+      return false;
+    }
+  };
+
+  const saveBeds = async (units: { unit: string; freeBeds: number }[]) => {
+    if (!token || !desk) return false;
+    try {
+      await api.saveBeds(token, desk.id, units);
       setReloads((n) => n + 1);
       return true;
     } catch (e) {
@@ -461,7 +481,7 @@ function Desk() {
         {detail}
       </div>
     ) : page === "beds" ? (
-      deskPage((d) => <BedsPage lang={lang} desk={d} now={serverNow} />)
+      deskPage((d) => <BedsPage key={d.units.map((u) => `${u.unit}${u.freeBeds}${u.updatedAt}`).join()} lang={lang} desk={d} now={serverNow} onSave={saveBeds} />)
     ) : page === "blood" ? (
       deskPage((d) => <BloodPage key={`${d.antivenomUpdatedAt ?? ""}|${d.blood.map((b) => b.updatedAt).join()}`} lang={lang} desk={d} now={serverNow} onSave={saveStock} />)
     ) : page === "doctors" ? (
@@ -530,6 +550,13 @@ function Desk() {
           </div>
         </header>
 
+        {desk?.alerts?.map((a) => (
+          <section key={a.id} role="alert" className="t-panel border-t-red bg-t-red-soft/60 px-5 py-3">
+            <p className="text-base font-bold text-t-red">{tt(lang, "mass.title", { district: lang === "bn" ? a.nameBn : a.nameEn })}</p>
+            <p className="text-[15px] text-t-ink">{a.note}</p>
+            <p className="text-xs text-t-ink-2">{tt(lang, "mass.from", { ago: ago(lang, a.createdAt, serverNow) })}</p>
+          </section>
+        ))}
         <main className="min-w-0 flex-1 lg:min-h-0">{content}</main>
         <p className="text-center text-xs text-t-ink-3 lg:hidden">{tt(lang, "common.demo")}</p>
       </div>
