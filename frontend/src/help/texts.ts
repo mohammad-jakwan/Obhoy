@@ -196,6 +196,14 @@ const T = {
   "help.need.type": { en: "First, tap what happened or tell us in your own words.", bn: "প্রথমে কী হয়েছে, সেটায় চাপুন বা নিজের ভাষায় লিখুন।" },
   "help.need.other": { en: "Tell us in a few words what happened.", bn: "কয়েক কথায় জানান কী হয়েছে।" },
 
+  // NEW: the mic pill and the "Speaking:" line
+  "voice.pill": { en: "Tell us what happened", bn: "কী হয়েছে বলুন" },
+  "voice.pill.hint": { en: "Tap, then speak", bn: "চাপুন, তারপর বলুন" },
+  "voice.pill.on": { en: "Listening…", bn: "শুনছি…" },
+  "voice.pill.onHint": { en: "Tap to stop", bn: "থামাতে চাপুন" },
+  "voice.speaking": { en: "Speaking:", bn: "বলার ভাষা:" },
+  "voice.changeShort": { en: "Change", bn: "বদলান" },
+  "voice.change": { en: "Change the speaking language to {lang}", bn: "বলার ভাষা বদলে {lang} করুন" },
   "voice.start": { en: "Speak", bn: "বলুন" },
   "voice.stop": { en: "Stop", bn: "থামান" },
   "voice.lang": { en: "Language you speak", bn: "আপনি কোন ভাষায় বলবেন" },
@@ -285,6 +293,17 @@ const T = {
   "blood.unknownNote": { en: "The hospital will test the blood on arrival, so don't wait.", bn: "হাসপাতাল পৌঁছানোর পর রক্ত পরীক্ষা করবে, তাই অপেক্ষা করবেন না।" },
   "blood.need": { en: "Choose the blood group, or “Don't know”.", bn: "রক্তের গ্রুপ বেছে নিন, না জানলে “জানি না”।" },
 
+  // NEW: asking for location on Phone and place
+  "loc.title": { en: "Allow your location?", bn: "আপনার লোকেশন দেবেন?" },
+  "loc.why": {
+    en: "We use it to find the closest hospital that can help, and to show the hospital where the patient is.",
+    bn: "সাহায্য করতে পারে এমন সবচেয়ে কাছের হাসপাতাল খুঁজতে, আর রোগী কোথায় তা হাসপাতালকে দেখাতে আমরা এটি ব্যবহার করি।",
+  },
+  "loc.who": { en: "Only the hospitals we ask can see it, and only while the case is open.", bn: "শুধু যেসব হাসপাতালকে জিজ্ঞেস করা হবে তারাই দেখবে, আর শুধু কেস চলাকালীন।" },
+  "loc.allow": { en: "Allow location", bn: "লোকেশন দিন" },
+  "loc.manual": { en: "Choose the area myself", bn: "এলাকা নিজে বেছে নেব" },
+  "loc.next": { en: "Next, your phone asks too. Tap Allow there.", bn: "এরপর আপনার ফোনও জিজ্ঞেস করবে। সেখানে Allow চাপুন।" },
+  "where.notSet": { en: "Not set yet", bn: "এখনো দেওয়া হয়নি" },
   "where.title": { en: "Phone and place", bn: "ফোন ও জায়গা" },
   "where.phone": { en: "Phone number for the hospital to call", bn: "হাসপাতাল যে নম্বরে ফোন করবে" },
   "where.phone.invalid": { en: "Enter a Bangladeshi mobile number: 11 digits starting 013 to 019.", bn: "বাংলাদেশি মোবাইল নম্বর দিন: ০১৩ থেকে ০১৯ দিয়ে শুরু, ১১ সংখ্যা।" },

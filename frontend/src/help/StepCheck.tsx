@@ -15,9 +15,26 @@ const TIME_CRITICAL = new Set(["heart", "stroke", "snakebite", "poisoning"]);
 const LEVEL_STYLE: Record<Level, string> = {
   red: "bg-danger text-white",
   amber: "bg-amber-soft text-amber border border-amber/40",
-  // Help uses no green (CLAUDE.md): wine for a good state.
-  green: "bg-wine-soft text-wine border border-wine/30",
+  // Green for a calm case, matching the screen's colour once the answers and the AI agree.
+  green: "bg-ok-soft text-ok border border-ok/30",
 };
+
+const READERS = new Set(["openrouter", "gemini", "groq", "cerebras", "obhoy-ai"]);
+const AGREES: Record<Level, readonly string[]> = { red: ["emergency"], amber: ["urgent"], green: ["routine", "general"] };
+
+/**
+ * The colour the whole screen takes, or null for neutral: only once the
+ * answers are in (or it is already red) and they agree with the AI's reading.
+ * A tile with no words has no AI reading, so the answers alone decide. Words
+ * the AI couldn't read (failed, skipped or still reading) stay neutral.
+ */
+export function caseTone(a: Assessment): Level | null {
+  if (!a.red && a.unanswered.length) return null;
+  if (!a.ai) return a.aiPending || a.aiLimited ? null : a.level;
+  if (!READERS.has(a.ai.source) || a.aiPending) return null;
+  const u = a.wordsDenied ? a.ai.modelUrgency : a.ai.urgency;
+  return AGREES[a.level].includes(u) ? a.level : null;
+}
 
 /** The name on the card: the AI's short name for it ("Headache") when it read the words, else the type. */
 function label(lang: Lang, a: Assessment): string {

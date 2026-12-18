@@ -4,12 +4,12 @@
 //   2. what we think + danger questions (+ blood chips after a bleeding yes)
 //   3. phone and place together
 //   4. send, then live status
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ApiError, assess, countCalm, getAreas, sendCase, type Area, type Assessment, type FamilyStatus } from "./api";
-import { Note, Shell } from "./Shell";
+import { Note, Shell, type CaseTone } from "./Shell";
 import { StatusView } from "./StatusView";
 import { StepCalm } from "./StepCalm";
-import { StepCheck } from "./StepCheck";
+import { StepCheck, caseTone } from "./StepCheck";
 import { StepWhat } from "./StepWhat";
 import { StepWhere, type Place } from "./StepWhere";
 import { asciiDigits, t, type EmergencyType, type Lang } from "./texts";
@@ -83,7 +83,8 @@ function HelpFlow() {
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
   const [blood, setBlood] = useState<string | null>(null);
   const [phone, setPhone] = useState(() => readStore(KEY.phone) ?? "");
-  const [place, setPlace] = useState<Place>(() => (hasGps() ? { state: "waiting" } : { state: "failed" }));
+  // Location is asked for on Phone and place (step 3), never on the start screen.
+  const [place, setPlace] = useState<Place>(() => (hasGps() ? { state: "ask" } : { state: "failed" }));
   const [areas, setAreas] = useState<Area[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
   const [phoneProblem, setPhoneProblem] = useState(false);
@@ -96,11 +97,20 @@ function HelpFlow() {
   const counted = useRef(new Set<string>());
   /** The sent case's status, so the start screen can say it is still running after Back. */
   const [caseStatus, setCaseStatus] = useState<FamilyStatus["status"] | null>(null);
+  const [statusColour, setStatusColour] = useState<CaseTone | null>(null);
+  const onStatus = useCallback((s: FamilyStatus["status"], tone: CaseTone | null) => {
+    setCaseStatus(s);
+    setStatusColour(tone);
+  }, []);
 
-  // The area list, and GPS, asked quietly on screen 1 so the place is ready by screen 3.
   useEffect(() => {
     getAreas().then(setAreas, () => setAreas([]));
-    if (!hasGps()) return;
+  }, []);
+
+  // GPS, after the family taps "Allow location" (or the phone already allows it).
+  const askGps = useCallback(() => {
+    if (!hasGps()) return setPlace({ state: "failed" });
+    setPlace((cur) => (cur.state === "ok" ? cur : { state: "waiting" }));
     navigator.geolocation.getCurrentPosition(
       (p) => setPlace((cur) => (cur.state === "ok" && cur.source !== "gps" ? cur : { state: "ok", lat: p.coords.latitude, lng: p.coords.longitude, source: "gps" })),
       () => setPlace((cur) => (cur.state === "ok" ? cur : { state: "failed" })),
@@ -108,9 +118,35 @@ function HelpFlow() {
     );
   }, []);
 
+  // On Phone and place: if the phone already allows location, use it at once; if it
+  // already refused, say so; otherwise the "Allow your location?" sheet asks first.
+  const placeAsk = place.state === "ask";
+  useEffect(() => {
+    if (step !== 3 || !placeAsk) return;
+    let live = true;
+    const perms = typeof navigator !== "undefined" ? navigator.permissions : undefined;
+    perms
+      ?.query({ name: "geolocation" as PermissionName })
+      .then((p) => {
+        if (!live) return;
+        if (p.state === "granted") askGps();
+        else if (p.state === "denied") setPlace((cur) => (cur.state === "ask" ? { state: "failed" } : cur));
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [step, placeAsk, askGps]);
+
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
+
+  // Each screen opens at its top, not where the last one was scrolled to.
+  const screen = `${step}-${calmView}`;
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [screen]);
 
   const setLang = (l: Lang) => {
     setLangState(l);
@@ -242,6 +278,7 @@ function HelpFlow() {
       writeStore(KEY.case, JSON.stringify({ code: out.code, at: Date.now() }));
       window.history.replaceState(null, "", `#case=${out.code}`);
       setCaseStatus(null);
+      setStatusColour(null);
       setCode(out.code);
       setStep(4);
     } catch (e) {
@@ -256,6 +293,7 @@ function HelpFlow() {
     window.history.replaceState(null, "", window.location.pathname);
     setCode(null);
     setCaseStatus(null);
+      setStatusColour(null);
     setTypeState(null);
     setText("");
     setAnswers({});
@@ -271,15 +309,15 @@ function HelpFlow() {
   if (step === 4 && code) {
     return (
       // Back keeps the request running: the start screen says so and leads back here.
-      <Shell {...shell} step={4} onBack={() => setStep(1)} action={{ label: t(lang, "status.newRequest"), onClick: startOver }}>
-        <StatusView lang={lang} code={code} onClosed={forgetCase} onStatus={setCaseStatus} />
+      <Shell {...shell} step={4} tone={statusColour} onBack={() => setStep(1)} action={{ label: t(lang, "status.newRequest"), onClick: startOver }}>
+        <StatusView lang={lang} code={code} onClosed={forgetCase} onStatus={onStatus} />
       </Shell>
     );
   }
 
   if (step === 3) {
     return (
-      <Shell {...shell} step={3} onBack={() => setStep(2)} action={{ label: sending ? t(lang, "where.sending") : t(lang, "where.send"), onClick: send, busy: sending }}>
+      <Shell {...shell} step={3} tone={a ? caseTone(a) : null} onBack={() => setStep(2)} action={{ label: sending ? t(lang, "where.sending") : t(lang, "where.send"), onClick: send, busy: sending }}>
         <StepWhere
           lang={lang}
           phone={phone}
@@ -290,6 +328,7 @@ function HelpFlow() {
           phoneProblem={phoneProblem}
           place={place}
           setPlace={setPlace}
+          onAllow={askGps}
           areas={areas}
           nearArea={nearArea}
           problem={problem}
@@ -303,6 +342,7 @@ function HelpFlow() {
       <Shell
         {...shell}
         step={2}
+        tone="green"
         onBack={() => setCalmView(false)}
         action={{
           label: t(lang, "calm.hospital"),
@@ -320,7 +360,7 @@ function HelpFlow() {
 
   if (step === 2) {
     return (
-      <Shell {...shell} step={2} onBack={() => setStep(1)} action={{ label: t(lang, "common.next"), onClick: next2, disabled: !a || assessing }}>
+      <Shell {...shell} step={2} tone={a && !assessing ? caseTone(a) : null} onBack={() => setStep(1)} action={{ label: t(lang, "common.next"), onClick: next2, disabled: !a || assessing }}>
         {a && (assessed?.key === assessKey || !assessFailed) ? (
           <StepCheck
             lang={lang}
@@ -357,7 +397,7 @@ function HelpFlow() {
   }
 
   return (
-    <Shell {...shell} step={1} action={{ label: t(lang, "common.next"), onClick: next1 }}>
+    <Shell {...shell} step={1} page="start" action={{ label: t(lang, "common.next"), onClick: next1 }}>
       {code && (caseStatus === null || caseStatus === "asking" || caseStatus === "accepted") ? (
         <Note>
           <span className="block">{t(lang, caseStatus === "accepted" ? "back.accepted" : "back.asking")}</span>

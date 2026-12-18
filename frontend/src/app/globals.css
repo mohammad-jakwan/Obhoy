@@ -278,3 +278,60 @@ body {
     print-color-adjust: exact;
   }
 }
+
+/* ---------------------------------------------------------------- Help: case colour and the start page */
+
+/*
+ * The whole Help screen takes the case's colour once the answers and the AI
+ * agree (red, amber, or green for calm or a confirmed bed): a wash a little
+ * deeper than very light, over the glows. Panels go whiter so text stays easy
+ * to read. Neutral (no wash) when they disagree.
+ */
+.case-tone {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  transition: background 300ms ease;
+}
+.case-tone[data-tone="red"] {
+  background: linear-gradient(180deg, rgb(236 178 172 / 0.78) 0%, rgb(244 205 200 / 0.7) 55%, rgb(247 221 217 / 0.65) 100%);
+}
+.case-tone[data-tone="amber"] {
+  background: linear-gradient(180deg, rgb(240 210 160 / 0.8) 0%, rgb(245 224 186 / 0.72) 55%, rgb(248 233 206 / 0.66) 100%);
+}
+.case-tone[data-tone="green"] {
+  background: linear-gradient(180deg, rgb(180 214 192 / 0.8) 0%, rgb(203 226 210 / 0.72) 55%, rgb(220 236 225 / 0.66) 100%);
+}
+.help-shell[data-tone] .glass {
+  background: rgb(255 255 255 / 0.84);
+}
+.help-shell[data-tone] .bottom-bar {
+  background: rgb(255 255 255 / 0.82);
+}
+
+/* The start page only: wine and amber a little dimmer. */
+.help-shell[data-page="start"] {
+  --color-wine: #8f3f4c;
+  --color-wine-soft: #fbf0ea;
+  --color-amber: #a2732f;
+}
+
+/* The mic pill's sound-wave mark moves while listening. */
+@keyframes obhoy-wave {
+  0%, 100% { transform: scaleY(0.45); }
+  50% { transform: scaleY(1); }
+}
+.wave-bar {
+  transform-origin: center;
+}
+.wave-on .wave-bar {
+  animation: obhoy-wave 0.9s ease-in-out infinite;
+}
+.wave-on .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+.wave-on .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+.wave-on .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+.wave-on .wave-bar:nth-child(5) { animation-delay: 0.6s; }
+@media (prefers-reduced-motion: reduce) {
+  .wave-on .wave-bar { animation: none; }
+}

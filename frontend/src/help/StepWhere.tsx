@@ -1,7 +1,7 @@
 "use client";
-// Screen 3: the phone number and the place, together. GPS started quietly on
-// screen 1, so the place is usually ready; the family can move the pin or
-// choose the area by hand.
+// Screen 3: the phone number and the place, together. Location is asked for
+// here (a short sheet first, then the phone's own prompt); the family can also
+// move the pin or choose the area by hand.
 import type { Area } from "./api";
 import { PinIcon } from "./icons";
 import { MapPicker } from "./MapPicker";
@@ -9,6 +9,10 @@ import { Note } from "./Shell";
 import { t, type Lang } from "./texts";
 
 export type Place =
+  /** Not asked yet: the "Allow your location?" sheet shows. */
+  | { state: "ask" }
+  /** The family chose to set the place themselves. */
+  | { state: "manual" }
   | { state: "waiting" }
   | { state: "failed" }
   | { state: "ok"; lat: number; lng: number; source: "gps" | "map" | "area"; areaId?: string };
@@ -20,6 +24,7 @@ export function StepWhere({
   phoneProblem,
   place,
   setPlace,
+  onAllow,
   areas,
   nearArea,
   problem,
@@ -30,6 +35,8 @@ export function StepWhere({
   phoneProblem: boolean;
   place: Place;
   setPlace: (p: Place) => void;
+  /** "Allow location": the phone then asks too. */
+  onAllow: () => void;
   areas: Area[];
   /** The area nearest the point, if it is close. */
   nearArea: Area | null;
@@ -68,7 +75,9 @@ export function StepWhere({
             <PinIcon />
           </span>
           <span className="flex-1 font-semibold">
-            {place.state === "waiting"
+            {place.state === "ask" || place.state === "manual"
+              ? <span className="font-normal text-hint">{t(lang, "where.notSet")}</span>
+              : place.state === "waiting"
               ? t(lang, "where.gps.waiting")
               : place.state === "failed"
                 ? t(lang, "where.gps.fail")
@@ -102,6 +111,30 @@ export function StepWhere({
 
       <p className="px-1 text-sm text-ink-2">{t(lang, "where.consent")}</p>
       {problem ? <Note tone="amber">{problem}</Note> : null}
+
+      {place.state === "ask" ? (
+        // Asked here, before the phone's own prompt, never on the start screen.
+        <div className="fixed inset-0 z-[999] flex items-end bg-ink/35" role="dialog" aria-modal="true" aria-labelledby="loc-title">
+          <div className="mx-auto w-full max-w-[480px] rounded-t-[28px] bg-page px-5 pb-[96px] pt-3 shadow-[0_-8px_30px_rgb(42_18_25/0.18)]">
+            <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-line" aria-hidden />
+            <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-wine bg-wine-soft text-wine">
+              <PinIcon />
+            </span>
+            <h2 id="loc-title" className="mt-3 text-[26px] font-bold leading-tight">
+              {t(lang, "loc.title")}
+            </h2>
+            <p className="mt-1 text-[16px] text-ink-2">{t(lang, "loc.why")}</p>
+            <p className="mt-2 text-[15px] text-ink">{t(lang, "loc.who")}</p>
+            <button type="button" onClick={onAllow} className="mt-4 h-14 w-full rounded-full bg-wine text-lg font-semibold text-white">
+              {t(lang, "loc.allow")}
+            </button>
+            <button type="button" onClick={() => setPlace({ state: "manual" })} className="mt-2 h-14 w-full rounded-full border border-line bg-white text-lg font-semibold text-ink">
+              {t(lang, "loc.manual")}
+            </button>
+            <p className="mt-2 text-center text-xs text-ink-2">{t(lang, "loc.next")}</p>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

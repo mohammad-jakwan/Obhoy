@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { io } from "socket.io-client";
 import { ApiError, SOCKET_URL, answerBloodGroup, cancelCase, getStatus, type BloodInfo, type FamilyStatus, type HospitalBrief, type Missing } from "./api";
 import { PhoneIcon } from "./icons";
-import { Note } from "./Shell";
+import { Note, type CaseTone } from "./Shell";
 import { StatusMap } from "./StatusMap";
 import { EQUIP, SPEC, TIPS, TYPE_NAME, UNIT, bnDigits, missingBloodLabel, pick, t, type Lang, type TextKey } from "./texts";
 
@@ -235,6 +235,19 @@ function CancelBox({ lang, code, accepted, onDone }: { lang: Lang; code: string;
   );
 }
 
+/**
+ * The screen's colour on the status page: green once a bed is confirmed (or
+ * the patient arrived), red when 999 comes first (nobody could take it, the
+ * hold ran out, or no hospital nearby has everything), else the case's level.
+ * Neutral after the family cancelled.
+ */
+export function statusTone(s: FamilyStatus): CaseTone | null {
+  if (s.status === "accepted" || s.status === "arrived") return "green";
+  if (s.status === "cancelled") return null;
+  if (s.status !== "asking" || s.match === "partial") return "red";
+  return s.level;
+}
+
 /** `onClosed` runs once the case is over, so the phone can forget it. */
 export function StatusView({
   lang,
@@ -245,8 +258,8 @@ export function StatusView({
   lang: Lang;
   code: string;
   onClosed?: () => void;
-  /** The case's status each time it changes (for the line shown after Back). */
-  onStatus?: (status: FamilyStatus["status"]) => void;
+  /** The case's status and screen colour each time they change (the line after Back, the Shell's colour). */
+  onStatus?: (status: FamilyStatus["status"], tone: CaseTone | null) => void;
 }) {
   const [s, setS] = useState<FamilyStatus | null>(null);
   const [offset, setOffset] = useState(0);
@@ -293,9 +306,10 @@ export function StatusView({
 
   const closed = !!s?.closedAt;
   const status = s?.status;
+  const tone = s ? statusTone(s) : null;
   useEffect(() => {
-    if (status) onStatus?.(status);
-  }, [status, onStatus]);
+    if (status) onStatus?.(status, tone);
+  }, [status, tone, onStatus]);
   useEffect(() => {
     if (closed) onClosed?.();
   }, [closed, onClosed]);

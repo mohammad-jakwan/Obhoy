@@ -1,6 +1,6 @@
 "use client";
-// The small mic beside the text box, with the EN / বাং voice switch
-// (handover section 9). Uses the browser's Web Speech API; typing always works.
+// The mic: a wide wine pill under the text box, with a small "Speaking:
+// বাংলা · Change" line for the voice language (handover section 9). Uses the browser's Web Speech API; typing always works.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { MicIcon } from "./icons";
 import { Note } from "./Shell";
@@ -33,6 +33,8 @@ function inAppBrowser(): boolean {
 }
 
 const noSubscribe = () => () => {};
+/** Each voice language in its own script, as on the "Speaking:" line. */
+const NATIVE = { bn: "বাংলা", en: "English" } as const;
 
 type VoiceNote = null | "listening" | "nothing" | "blocked" | "failed" | "none";
 
@@ -110,29 +112,44 @@ export function Voice({ lang, onText }: { lang: Lang; onText: (text: string) => 
               : null;
 
   return (
-    <div className="flex flex-col items-center gap-1">
+    <div className="flex flex-col gap-1.5">
       <button
         type="button"
         onClick={listening ? stop : start}
         aria-label={listening ? t(lang, "voice.stop") : t(lang, "voice.start")}
         aria-pressed={listening}
-        className={`flex h-[46px] w-[46px] items-center justify-center rounded-full ${listening ? "animate-pulse bg-wine text-white" : "border border-line bg-white text-wine"}`}
+        className={`flex min-h-[64px] w-full items-center gap-3 rounded-full bg-wine py-2 pl-2.5 pr-5 text-left text-white shadow-[0_4px_14px_rgb(140_28_46/0.22)] ${listening ? "wave-on" : ""}`}
       >
-        <MicIcon />
+        <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-white/85 ${listening ? "bg-white/20" : ""}`}>
+          <MicIcon />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-lg font-bold leading-tight">{t(lang, listening ? "voice.pill.on" : "voice.pill")}</span>
+          <span className="text-sm leading-tight text-white/85">{t(lang, listening ? "voice.pill.onHint" : "voice.pill.hint")}</span>
+        </span>
+        {/* Sound-wave mark */}
+        <span className="flex h-6 items-center gap-[3px]" aria-hidden>
+          {[10, 18, 24, 16, 10].map((h, i) => (
+            <span key={i} className="wave-bar w-[3px] rounded-full bg-white/90" style={{ height: h }} />
+          ))}
+        </span>
       </button>
-      <div className="flex rounded-full border border-line bg-white/80 p-0.5 text-[11px] font-semibold" role="group" aria-label={t(lang, "voice.lang")}>
-        {(["en", "bn"] as const).map((l) => (
-          <button
-            key={l}
-            type="button"
-            aria-pressed={voiceLang === l}
-            onClick={() => setVoiceLang(l)}
-            className={`h-6 rounded-full px-2 ${voiceLang === l ? "bg-wine text-white" : "text-ink-2"}`}
-          >
-            {l === "en" ? "EN" : "বাং"}
-          </button>
-        ))}
-      </div>
+      <p className="flex flex-wrap items-center gap-x-1.5 px-1 text-sm text-ink-2">
+        <span>{t(lang, "voice.speaking")}</span>
+        <span lang={voiceLang} className="font-bold text-ink">
+          {NATIVE[voiceLang]}
+        </span>
+        <span aria-hidden>·</span>
+        <button
+          type="button"
+          disabled={listening}
+          onClick={() => setVoiceLang((v) => (v === "bn" ? "en" : "bn"))}
+          aria-label={t(lang, "voice.change", { lang: NATIVE[voiceLang === "bn" ? "en" : "bn"] })}
+          className="min-h-11 font-semibold text-wine disabled:opacity-50"
+        >
+          {t(lang, "voice.changeShort")}
+        </button>
+      </p>
       {noteText ? (
         <div className="fixed inset-x-4 bottom-24 z-[1001] mx-auto max-w-[448px]">
           <Note tone={note === "listening" ? "grey" : "amber"}>{noteText}</Note>

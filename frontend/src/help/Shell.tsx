@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 import { BackIcon, PhoneIcon } from "./icons";
 import { t, type Lang } from "./texts";
 
+export type CaseTone = "red" | "amber" | "green";
+
 export function Shell({
   lang,
   setLang,
@@ -12,6 +14,8 @@ export function Shell({
   onBack,
   children,
   action,
+  tone = null,
+  page,
 }: {
   lang: Lang;
   setLang: (l: Lang) => void;
@@ -21,9 +25,14 @@ export function Shell({
   children: ReactNode;
   /** The wine pill: label, what it does, and whether it can be pressed. */
   action?: { label: string; onClick: () => void; disabled?: boolean; busy?: boolean };
+  /** The case colour on the whole screen, once the answers and the AI agree; null: neutral. */
+  tone?: CaseTone | null;
+  /** "start": the first page, with wine and amber a little dimmer. */
+  page?: "start";
 }) {
   return (
-    <div lang={lang} className="mx-auto flex min-h-dvh max-w-[480px] flex-col">
+    <div lang={lang} className="help-shell mx-auto flex min-h-dvh max-w-[480px] flex-col" data-tone={tone ?? undefined} data-page={page}>
+      {tone ? <div className="case-tone" data-tone={tone} aria-hidden /> : null}
       <header className="flex items-center gap-2 px-4 pt-4">
         {onBack ? (
           <button type="button" onClick={onBack} aria-label={t(lang, "common.back")} className="-ml-2 flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-white/60">
