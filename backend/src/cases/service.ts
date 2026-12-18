@@ -6,7 +6,7 @@
 // After the transaction, the change is pushed to the family's room and to
 // every hospital it touched.
 import { randomBytes } from "node:crypto";
-import type { BloodAnswer, BloodGroup, EmergencyType, Lang, Prisma, PrismaClient, Unit } from "../generated/prisma/client.js";
+import type { BloodAnswer, BloodGroup, CaseLevel, EmergencyType, Lang, Prisma, PrismaClient, Unit } from "../generated/prisma/client.js";
 import {
   BLOOD_LABEL,
   stockLabel,
@@ -17,6 +17,7 @@ import {
   REQUIREMENTS,
   ROUND_SECONDS,
   ROUND_SIZE,
+  DANGER_NOW,
   DANGER_QUESTIONS,
   assessDanger,
   raiseForAi,
@@ -109,7 +110,10 @@ export class CaseService {
   /**
    * Help screen 2, before sending. The family's tile wins; with words alone the
    * AI's type is used, or "other" when no AI answered. The level comes from the
-   * danger answers and danger words; the AI can only raise green to amber.
+   * danger answers and danger words; the AI can only raise green to amber, and
+   * an unsure AI or the type "other" keeps it at amber or above. When the words
+   * hold a danger word, `nowQuestion` names the one right-now question to ask;
+   * a "No" (danger[DANGER_NOW] = false) stops the words forcing red.
    *
    * Red never waits: with `redFirst`, a case that is already red without the AI
    * is answered at once (`aiPending`), while the AI reads the words in the
@@ -145,10 +149,12 @@ export class CaseService {
       ai: ai ? aiForScreen(ai) : null,
       aiPending,
       aiLimited,
-      level: raiseForAi(a.level, ai?.urgency),
+      level: raiseForAi(a.level, ai, { type, hadText: !!text }),
       red: a.red,
       bleeding: a.bleeding,
       dangerWords: a.dangerWords,
+      nowQuestion: a.nowQuestion,
+      wordsDenied: a.wordsDenied,
       yes: a.yes,
       unanswered: a.unanswered,
       questions: DANGER_QUESTIONS[type].map((q) => ({ id: q.id, bleeding: !!q.bleeding })),
@@ -162,7 +168,7 @@ export class CaseService {
     // Screen 2 already read these words; only that cached answer is used, so
     // sending never waits on a provider, and there is one AI call per case.
     const ai = input.freeText?.trim() ? this.classifier.peek(input.freeText) : null;
-    const level = raiseForAi(danger.level, ai?.urgency);
+    const level = raiseForAi(danger.level, ai, { type: input.type, hadText: !!input.freeText?.trim() });
     const bloodGroup = danger.bleeding ? (input.bloodGroup ?? "unknown") : null;
 
     let districtId: string | null = null;
@@ -213,7 +219,13 @@ export class CaseService {
           closedReason: plan.match === "none" ? "no_hospital_40km" : null,
         },
       });
-      await this.event(tx, c.id, "created", { level, match: plan.match, dangerWords: danger.dangerWords.map((w) => w.group), ai: ai?.source ?? null }, now);
+      await this.event(
+        tx,
+        c.id,
+        "created",
+        { level, match: plan.match, dangerWords: danger.dangerWords.map((w) => w.group), wordsDenied: danger.wordsDenied, ai: ai?.source ?? null },
+        now,
+      );
       if (plan.match === "none") {
         await this.event(tx, c.id, "no_hospital", {}, now);
         return { id: c.id, code: c.code, touched: [] as string[] };
@@ -300,7 +312,8 @@ export class CaseService {
       arrivedAt: c.arrivedAt,
       closedAt: c.closedAt,
       nearestEr: nearestEr && erHospital ? { ...nearestEr, hospital: erHospital } : null,
-      timeline: c.timeline,
+      // A desk's change shows as the new level and type; the staff member and their note stay on the desk.
+      timeline: c.timeline.map((e) => (e.kind === "desk_changed" ? { ...e, data: deskChangeForFamily(e.data) } : e)),
     };
   }
 
@@ -414,6 +427,35 @@ export class CaseService {
     });
     await this.publish(out.caseId, out.touched);
     return { status: "blood_requested" as const, ...out.data, at: now };
+  }
+
+  /**
+   * A nurse sets the case's level and type, with a short reason: the hospital
+   * must still be asked (waiting) or have taken the patient. Every change is
+   * kept on the case's timeline (old and new level and type, reason, who,
+   * when), and the family's screen, every desk with the case open and Radar
+   * update at once. The plan of who to ask next is not worked out again.
+   */
+  async changeLevel(user: AuthUser, requestId: string, input: { level: CaseLevel; type: EmergencyType; reason: string }) {
+    const now = this.now();
+    const out = await this.inTx(async (tx) => {
+      const { q, c } = await this.lockRequest(tx, user, requestId);
+      if (q.status !== "waiting" && q.status !== "accepted") throw new HttpError(409, "This hospital no longer has this case", { reason: "not_open" });
+      if (c.level === input.level && c.type === input.type) throw new HttpError(400, "Choose a different level or type", { reason: "unchanged" });
+      await tx.case.update({ where: { id: c.id }, data: { level: input.level, type: input.type, red: input.level === "red" } });
+      const change = {
+        hospitalId: q.hospitalId,
+        by: user.userId,
+        from: { level: c.level, type: c.type },
+        to: { level: input.level, type: input.type },
+        reason: input.reason,
+      };
+      await this.event(tx, c.id, "desk_changed", change, now);
+      const open = await tx.hospitalRequest.findMany({ where: { caseId: c.id, status: { in: ["waiting", "accepted"] } }, select: { hospitalId: true } });
+      return { caseId: c.id, touched: [q.hospitalId, ...open.map((o) => o.hospitalId)], change };
+    });
+    await this.publish(out.caseId, out.touched);
+    return { status: "changed" as const, ...out.change.to, from: out.change.from, reason: out.change.reason, at: now };
   }
 
   /** The desk opened the request: it stops counting on the bell. */
@@ -628,9 +670,15 @@ function aiForScreen(ai: Classification) {
   };
 }
 
-/** Danger answers that belong to this type's questions; the rest are dropped. */
+/** Danger answers that belong to this type's questions (and the right-now answer); the rest are dropped. */
 function onlyQuestionsOf(type: EmergencyType, danger: Record<string, boolean>) {
-  return Object.fromEntries(Object.entries(danger).filter(([k]) => DANGER_QUESTIONS[type].some((q) => q.id === k)));
+  return Object.fromEntries(Object.entries(danger).filter(([k]) => k === DANGER_NOW || DANGER_QUESTIONS[type].some((q) => q.id === k)));
+}
+
+/** What the family's timeline keeps of a desk's change: the new level and type. */
+function deskChangeForFamily(data: Prisma.JsonValue): Prisma.JsonValue {
+  const d = (data ?? {}) as { from?: Prisma.JsonValue; to?: Prisma.JsonValue };
+  return { from: d.from ?? null, to: d.to ?? null };
 }
 
 /**

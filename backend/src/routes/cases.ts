@@ -1,7 +1,7 @@
 import { Router, type Request } from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
-import { BLOOD_FROM_LABEL, DANGER_QUESTIONS, EMERGENCY_TYPES, assessDanger } from "../lib/catalog.js";
+import { BLOOD_FROM_LABEL, DANGER_NOW, DANGER_QUESTIONS, EMERGENCY_TYPES, assessDanger } from "../lib/catalog.js";
 import type { CaseService } from "../cases/service.js";
 import { CaseLimiter, type CaseLimitHit } from "../cases/caseLimiter.js";
 import { HttpError, param } from "../http.js";
@@ -12,7 +12,10 @@ const CreateCase = z
   .object({
     type: z.enum(EMERGENCY_TYPES),
     lang: z.enum(["bn", "en"]),
-    /** Danger answers, e.g. {"maternal.bleeding": true}. A missing question is "not answered". */
+    /**
+     * Danger answers, e.g. {"maternal.bleeding": true}. A missing question is "not answered".
+     * "words.now" is the answer to the right-now question asked after a danger word.
+     */
     danger: z.record(z.string(), z.boolean()).default({}),
     /** "A+" ... "O-" or "unknown"; only used when a bleeding question was yes. */
     bloodGroup: z.enum(BLOOD_LABELS).optional(),
@@ -27,7 +30,7 @@ const CreateCase = z
     /** The tile the family tapped, if any: the server works out how the type was chosen. */
     tile: z.enum(EMERGENCY_TYPES).optional(),
   })
-  .refine((b) => Object.keys(b.danger).every((k) => DANGER_QUESTIONS[b.type].some((q) => q.id === k)), {
+  .refine((b) => Object.keys(b.danger).every((k) => k === DANGER_NOW || DANGER_QUESTIONS[b.type].some((q) => q.id === k)), {
     message: "Danger answers must be questions of the chosen type",
     path: ["danger"],
   });

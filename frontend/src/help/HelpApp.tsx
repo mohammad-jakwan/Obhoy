@@ -13,6 +13,9 @@ import { StepWhat } from "./StepWhat";
 import { StepWhere, type Place } from "./StepWhere";
 import { asciiDigits, t, type EmergencyType, type Lang } from "./texts";
 
+/** The answer to the right-now question, kept with the danger answers (backend DANGER_NOW). */
+const NOW_KEY = "words.now";
+
 const PHONE_RE = /^(01[3-9]\d{8}|0100\d{7})$/;
 const NEAR_AREA_KM = 8;
 const KEY = { lang: "obhoy.lang", phone: "obhoy.phone", case: "obhoy.case" };
@@ -105,6 +108,14 @@ function HelpFlow() {
     writeStore(KEY.lang, l);
   };
 
+  // New words may hold another danger: ask the right-now question again.
+  const forgetNow = () =>
+    setAnswers((cur) => {
+      if (!(NOW_KEY in cur)) return cur;
+      const rest = { ...cur };
+      delete rest[NOW_KEY];
+      return rest;
+    });
   const setType = (k: EmergencyType | null) => {
     setTypeState(k);
     setAnswers({});
@@ -266,8 +277,14 @@ function HelpFlow() {
               setAnswers((cur) => ({ ...cur, [id]: v }));
               setProblem(null);
             }}
+            now={answers[NOW_KEY]}
+            setNow={(v) => {
+              setAnswers((cur) => ({ ...cur, [NOW_KEY]: v }));
+              setProblem(null);
+            }}
             setAllNo={() => {
-              setAnswers(Object.fromEntries(a.questions.map((q) => [q.id, false])));
+              // Keeps the right-now answer: it isn't one of the type's questions.
+              setAnswers((cur) => ({ ...Object.fromEntries(a.questions.map((q) => [q.id, false])), ...(NOW_KEY in cur ? { [NOW_KEY]: cur[NOW_KEY]! } : {}) }));
               setBlood(null);
               setProblem(null);
             }}
@@ -295,10 +312,12 @@ function HelpFlow() {
         text={text}
         setText={(s) => {
           setText(s);
+          forgetNow();
           setProblem(null);
         }}
         addText={(s) => {
           setText((cur) => (cur.trim() ? `${cur.trim()} ${s}` : s));
+          forgetNow();
           setProblem(null);
         }}
         problem={problem}

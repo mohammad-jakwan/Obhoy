@@ -132,13 +132,13 @@ describe("assess before sending", () => {
     assert.equal(res.body.ai.raisedBySafetyNet, true);
   });
 
-  it("words alone default to 'other'; answering every question no is green", async () => {
+  it("words alone default to 'other'; with every question no it is still amber (other, and no AI read it)", async () => {
     const res = await request(app)
       .post("/cases/assess")
       .send({ text: "small cut on my hand", danger: { "other.unconscious": false, "other.bleeding": false, "other.severe": false } });
     assert.equal(res.body.type, "other");
     assert.equal(res.body.typeSource, "default");
-    assert.equal(res.body.level, "green");
+    assert.equal(res.body.level, "amber");
   });
 
   it("lists the areas a family can pick", async () => {
@@ -167,7 +167,8 @@ describe("the AI on screen 2 and on the case", () => {
     const { app: a } = fakeAi();
     const res = await request(a)
       .post("/cases/assess")
-      .send({ text: "buke chap, ghamche", lang: "bn", danger: { "heart.pain": false, "heart.spread": false, "heart.breath": false } });
+      // Chest pressure without sweating: no danger word, so the AI's "emergency" alone.
+      .send({ text: "buke onek chap", lang: "bn", danger: { "heart.pain": false, "heart.spread": false, "heart.breath": false } });
     assert.equal(res.body.type, "heart");
     assert.equal(res.body.typeSource, "ai");
     assert.equal(res.body.ai.source, "openrouter");
@@ -186,7 +187,7 @@ describe("the AI on screen 2 and on the case", () => {
 
   it("one AI call per case: screen 2 and sending share the answer, which is saved on the case", async () => {
     const { app: a, provider } = fakeAi();
-    const text = "abbur buke chap ar ghamche";
+    const text = "abbur buke onek chap";
     await request(a).post("/cases/assess").send({ text, lang: "bn" });
     await request(a).post("/cases/assess").send({ text, lang: "bn", danger: { "heart.pain": true } });
     const sent = await request(a)

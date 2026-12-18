@@ -17,8 +17,18 @@
 //   is not found in "অজ্ঞান নেই") and not before a joined letter ("অবশ",
 //   numb, is not found in "অবশ্যই").
 // - A plain negation turns a word off: "not unconscious", "no fits",
-//   "অজ্ঞান হয়নি", "oggan hoy nai". Phrases that carry their own "not"
+//   "অজ্ঞান হয়নি", "oggan hoy nai", "kamray ni". Phrases that carry their own "not"
 //   ("not breathing", "রক্ত থামছে না") are never turned off. When in doubt, it warns.
+// - Something that came and went is not a danger now: for a passing state
+//   (fainting, fits, numbness, a stroke sign, chest pain), a word in the past
+//   ("kal oggan hoyechilo", "fainted yesterday") followed by "now fine"
+//   ("ekhon thik", "এখন ভালো") turns it off. A bite, a poison, a burn or
+//   bleeding never turns off this way: their harm can come later.
+// - Chest pain counts only together with sweating ("buke betha, ghamche").
+// - Whole phrases only: "sap" or "betha" alone never match.
+//
+// A match here is red unless the family answers "No" to the one right-now
+// question Help asks next ("Is the patient unconscious right now?").
 
 export interface DangerGroup {
   /** Short English name, used in tests, logs and the case's timeline. */
@@ -33,11 +43,16 @@ export interface DangerGroup {
   unlessWith?: string[];
   /** Counts like a "yes" to a bleeding question: ask the blood group, need a blood bank. */
   bleeding?: boolean;
+  /** Counts only when one of these is also in the text, not negated (chest pain with sweating). */
+  alsoNeeds?: string[];
+  /** A passing state: "yesterday ... now fine" turns it off (see the header). */
+  passing?: boolean;
 }
 
 export const DANGER_GROUPS: DangerGroup[] = [
   {
     id: "unconscious",
+    passing: true,
     negatable: true,
     en: ["unconscious", "unconcious", "unconsious", "passed out", "blacked out", "knocked out", "fainted", "fainting", "collapsed", "unresponsive", "lost consciousness", "senseless"],
     bn: ["অজ্ঞান", "বেহুঁশ", "বেহুশ", "জ্ঞান হার", "জ্ঞান নেই", "জ্ঞান নাই", "জ্ঞান ফিরছে না", "মূর্ছা", "সেন্সলেস", "আনকনশাস", "আনকনসাস", "আনকনশিয়াস"],
@@ -45,6 +60,7 @@ export const DANGER_GROUPS: DangerGroup[] = [
   },
   {
     id: "not responding",
+    passing: true,
     negatable: false,
     en: ["not responding", "not waking", "hard to wake", "won't wake", "wont wake", "can't wake", "cant wake", "cannot wake", "no response", "doesn't respond", "does not respond"],
     bn: ["সাড়া দিচ্ছে না", "সাড়া দিচ্ছেন না", "সাড়া দেয় না", "সাড়া দেন না", "সাড়া নেই", "সাড়া নাই", "জাগছে না"],
@@ -52,6 +68,7 @@ export const DANGER_GROUPS: DangerGroup[] = [
   },
   {
     id: "not breathing",
+    passing: true,
     negatable: false,
     en: ["not breathing", "isn't breathing", "can't breathe", "cant breathe", "cannot breathe", "can not breathe", "unable to breathe", "struggling to breathe", "no breathing"],
     bn: ["শ্বাস নিচ্ছে না", "শ্বাস নিচ্ছেন না", "শ্বাস নিতে পারছে না", "শ্বাস নিতে পারছেন না", "নিঃশ্বাস নিচ্ছে না", "নিশ্বাস নিচ্ছে না", "নিঃশ্বাস নিতে পারছে না", "নিশ্বাস নিতে পারছে না", "দম নিতে পারছে না", "শ্বাস নেই", "নিঃশ্বাস নেই"],
@@ -59,6 +76,7 @@ export const DANGER_GROUPS: DangerGroup[] = [
   },
   {
     id: "breathing stopped",
+    passing: true,
     negatable: true,
     en: ["stopped breathing", "gasping", "turning blue", "lips are blue", "blue lips", "lips blue", "turned blue"],
     bn: ["শ্বাস বন্ধ", "নিঃশ্বাস বন্ধ", "নিশ্বাস বন্ধ", "দম বন্ধ", "নীল হয়ে", "ঠোঁট নীল", "হাঁসফাঁস"],
@@ -66,6 +84,7 @@ export const DANGER_GROUPS: DangerGroup[] = [
   },
   {
     id: "no pulse",
+    passing: true,
     negatable: false,
     en: ["no pulse", "no heartbeat", "heart stopped", "heart has stopped", "cardiac arrest", "weak pulse"],
     bn: ["পালস নেই", "পালস নাই", "পালস পাওয়া যাচ্ছে না", "নাড়ি নেই", "নাড়ি পাওয়া যাচ্ছে না", "হার্ট বন্ধ", "হৃদস্পন্দন নেই", "পালস দুর্বল", "নাড়ি দুর্বল"],
@@ -73,6 +92,7 @@ export const DANGER_GROUPS: DangerGroup[] = [
   },
   {
     id: "fits",
+    passing: true,
     negatable: true,
     en: ["seizure*", "fits", "fitting", "having a fit", "had a fit", "convuls*", "epilep*", "jerking"],
     bn: ["খিঁচুনি", "খিচুনি", "খিঁচুনী", "খিচুনী", "খিঁচ ধর", "খিচ ধর", "মৃগী", "ফিট হয়ে"],
@@ -96,6 +116,7 @@ export const DANGER_GROUPS: DangerGroup[] = [
   },
   {
     id: "numbness",
+    passing: true,
     negatable: true,
     en: ["numb", "numbness", "can't feel my", "can't feel his", "can't feel her", "cant feel", "cannot feel", "no feeling in", "one side weak", "weak on one side", "weakness on one side", "one side of the body"],
     bn: ["অবশ", "নাম্ব হয়ে", "নাম্ব হচ্ছে", "নাম্ব লাগ", "অনুভূতি পাচ্ছি না", "অনুভূতি পাচ্ছে না", "অনুভূতি নেই", "এক পাশ দুর্বল", "একপাশ দুর্বল", "এক পাশে দুর্বল"],
@@ -104,6 +125,7 @@ export const DANGER_GROUPS: DangerGroup[] = [
   },
   {
     id: "choking",
+    passing: true,
     negatable: true,
     en: ["choking", "choked", "stuck in throat", "stuck in his throat", "stuck in her throat", "stuck in the throat", "stuck in my throat"],
     bn: ["গলায় আটকে", "গলায় কিছু আটকে", "শ্বাসনালীতে আটকে"],
@@ -137,8 +159,62 @@ export const DANGER_GROUPS: DangerGroup[] = [
     id: "overdose",
     negatable: true,
     en: ["overdose*", "over dose", "sleeping pills", "sleeping pill", "sleeping tablets", "too many pills", "too many tablets"],
-    bn: ["ঘুমের ওষুধ খেয়েছে", "ঘুমের ওষুধ খেয়ে", "ঘুমের ঔষধ খেয়ে", "ওভারডোজ"],
-    banglish: ["ghumer oshud kheyeche", "ghumer oshud khey*", "ghumer oshudh khey*", "ghumer osud khey*", "ghumer oushod khey*", "ghumer oshud khaise", "ghumer oshud khaiche", "ghumer bori khey*"],
+    bn: ["ঘুমের ওষুধ", "ঘুমের ঔষধ", "অনেক ওষুধ খেয়ে", "অনেকগুলো ওষুধ খেয়ে", "ওভারডোজ"],
+    banglish: [
+      "ghumer oshud kheyeche", "ghumer oshud khey*", "ghumer oshudh khey*", "ghumer osud khey*", "ghumer oushod khey*", "ghumer oshud khaise",
+      "ghumer oshud khaiche", "ghumer bori khey*", "onek oshudh kheyeche", "onek oshudh khey*", "onek oshud khey*", "onek osudh khey*",
+      "onek oshudh khaise", "onek oshud khaise", "onekgula oshud khey*", "onekgula oshudh khey*",
+    ],
+  },
+  {
+    // Pesticide, poison or a swallowed chemical. Never "বিষ" alone: বিষণ্ণ (sad) and বিষয় (topic) start with it.
+    id: "poisoning",
+    negatable: true,
+    en: ["drank poison", "swallowed poison", "took poison", "ate poison", "drank pesticide", "swallowed pesticide", "drank insecticide", "swallowed insecticide"],
+    bn: ["বিষ খেয়ে", "বিষ খাইছে", "বিষ খেয়েছে", "বিষ পান", "কীটনাশক", "কিটনাশক"],
+    banglish: ["bish kheyeche", "bish khey*", "bish khaise", "bish khaiche", "bish kheyese", "kitnashok", "kitnasok", "keetnashok", "kitnashak", "kitnashok khey*"],
+  },
+  {
+    // BE-FAST signs in the family's words: the face, one side, speech.
+    id: "stroke",
+    passing: true,
+    negatable: true,
+    en: ["face drooping", "face is drooping", "face droop*", "slurred speech", "speech is slurred", "slurring", "one side paralysed", "one side paralyzed"],
+    bn: ["মুখ বেঁকে", "মুখ বেকে", "মুখ বাঁকা", "মুখ বাকা", "হাত পা অবশ", "হাত-পা অবশ", "এক পাশ অবশ", "একপাশ অবশ", "কথা জড়িয়ে", "কথা জড়ানো"],
+    banglish: [
+      "mukh beka", "mukh beke", "mukh beke gese", "mukh beke geche", "mukh bekay gese", "mukh baka", "ek pash obosh", "ekpash obosh", "ek pash obos",
+      "hat pa obosh", "haat pa obosh", "kotha joraye jacche", "kotha joraye jachche", "kotha jorie jacche", "kotha joraye jay", "kotha joraye", "kotha jorai",
+    ],
+  },
+  {
+    // Chest pain alone is often not an emergency; with sweating it may be a heart attack.
+    id: "chest pain with sweating",
+    passing: true,
+    negatable: true,
+    en: ["chest pain", "pain in the chest", "pain in his chest", "pain in her chest", "chest hurts", "chest is hurting"],
+    bn: ["বুকে ব্যথা", "বুকে ব্যাথা", "বুক ব্যথা", "বুক ব্যাথা", "বুকে চাপ", "বুকে প্রচণ্ড ব্যথা"],
+    banglish: ["buke betha", "buke batha", "buke bytha", "buke beta", "buk betha", "buk batha", "buke chap", "buke pain", "chest pain hocche"],
+    alsoNeeds: [
+      "sweating", "sweaty", "cold sweat", "ঘামছে", "ঘামছেন", "ঘাম হচ্ছে", "ঘেমে", "ঘামাচ্ছে", "ghamche", "ghamchen", "ghamtese", "ghamtesen",
+      "gham hocche", "gham hochche", "ghame bhije", "gheme", "ghamse",
+    ],
+  },
+  {
+    // A large burn. "acid" alone counts here too, but not with gastric or acidity words
+    // ("acid hoise" and "acid reflux" are everyday heartburn).
+    id: "big burns",
+    negatable: true,
+    en: ["badly burned", "badly burnt", "severe burn*", "burned all over", "burnt all over", "big burn*", "large burn*", "caught fire", "on fire", "acid"],
+    bn: ["শরীর পুড়ে", "শরীরের অনেক জায়গা পুড়ে", "অনেক জায়গায় পুড়ে", "অনেকখানি পুড়ে", "গায়ে আগুন"],
+    banglish: [
+      "pure gese", "pure geche", "pure gechhe", "puire gese", "puira gese", "puira geche", "onek jaygay pura", "onek jaygay pure", "onek jayga pure",
+      "onek jaygay puira", "shorir pure", "sorir pure", "gaye agun",
+    ],
+    // Only heartburn words: a gas-cylinder fire or a burned belly ("pete pure gese") must still count.
+    unlessWith: [
+      "acid reflux", "reflux", "acidity", "gastric", "stomach acid", "acid hoise", "acid hoyeche", "acid hocche", "acid hoy", "acid er somossa",
+      "acid problem", "pete acid", "buk jala", "bukjala", "গ্যাস্ট্রিক", "অম্বল", "বুক জ্বালা",
+    ],
   },
 ];
 
@@ -165,7 +241,7 @@ const NEG_AFTER = new Set(
   [
     "না", "নি", "নাই", "নেই", "নয়", "হয়নি", "হয়নাই", "হয়না", "হচ্ছেনা", "ছিলনা", "উঠছেনা", "পড়ছেনা", "na", "nai",
     "nei", "noy", "hoyni", "hoini", "hoynai", "hoyna", "hocchena", "hochchena", "hossena", "chilona", "uthchena",
-    "porchena",
+    "porchena", "ni", "khayni", "khaini", "kamrayni", "খায়নি", "খাইনি", "খায়নাই", "কামড়ায়নি", "কামড়ায়নাই",
   ].map(normDanger),
 );
 
@@ -197,8 +273,25 @@ function patternFor(word: string): RegExp {
 }
 
 const PATTERNS = DANGER_GROUPS.flatMap((group) =>
-  [...group.en, ...group.bn, ...group.banglish].map((w) => ({ group, re: patternFor(w), unless: (group.unlessWith ?? []).map(patternFor) })),
+  [...group.en, ...group.bn, ...group.banglish].map((w) => ({
+    group,
+    /** Letters of the listed word itself: a Bangla match may run on into an ending. */
+    baseLength: normDanger(w).trim().replace(/\*$/, "").length,
+    re: patternFor(w),
+    unless: (group.unlessWith ?? []).map(patternFor),
+    also: (group.alsoNeeds ?? []).map(patternFor),
+  })),
 );
+
+// "It happened before, and now it's over": a past word and then "now fine".
+const PAST_DAY = ["kal", "gotokal", "goto kal", "kal rate", "kal rat", "yesterday", "last night", "last week", "গতকাল", "কাল", "গত রাতে", "কাল রাতে"].map(patternFor);
+const PAST_VERB = new Set(
+  ["hoyechilo", "hoyechhilo", "hoyesilo", "hoisilo", "hoichilo", "hoechilo", "chilo", "silo", "was", "had", "হয়েছিল", "হয়েছিলো", "ছিল", "ছিলো"].map(normDanger),
+);
+const NOW_FINE = [
+  "ekhon thik", "ekhon thik ache", "ekhon thik ase", "ekhon valo", "ekhon bhalo", "akhon thik", "akhon valo", "এখন ঠিক", "এখন ভালো", "এখন ভাল",
+  "now fine", "fine now", "now ok", "ok now", "now okay", "okay now", "better now", "now better",
+].map(patternFor);
 
 /** The words of the same clause before a match. */
 const wordsBefore = (t: string, at: number) => (t.slice(0, at).split(CLAUSE_END).pop() ?? "").trim().split(" ").filter(Boolean);
@@ -221,23 +314,49 @@ export interface DangerHit {
   bleeding: boolean;
 }
 
+/** A Bangla ending that says "not": কামড়ায়নি, খায়নাই, হয়না. */
+const BN_NOT_ENDING = /(?:নি|নাই|না)$/u;
+
+/** Some match of `res` in the text that no plain negation turns off. */
+function hasPlain(t: string, res: RegExp[]): boolean {
+  return res.some((re) => {
+    re.lastIndex = 0;
+    for (let m = re.exec(t); m; m = re.exec(t)) if (!negated(t, m.index, m.index + m[0].length)) return true;
+    return false;
+  });
+}
+
+/** Said in the past ("kal oggan hoyechilo") and then "now fine" (not "not fine now") later on. */
+function overNow(t: string, at: number, end: number): boolean {
+  const past = PAST_DAY.some((re) => t.match(re)) || wordsAfter(t, end).slice(0, 2).some((w) => PAST_VERB.has(w));
+  if (!past) return false;
+  const later = t.slice(end);
+  return NOW_FINE.some((re) => {
+    re.lastIndex = 0;
+    for (let m = re.exec(later); m; m = re.exec(later)) if (!negated(later, m.index, m.index + m[0].length)) return true;
+    return false;
+  });
+}
+
 /** Danger words in the family's text, in the order they appear, one per danger. */
 export function findDangerWords(text: string): DangerHit[] {
   const t = normDanger(text);
   if (t.trim().length < 2) return [];
   const found: { at: number; hit: DangerHit }[] = [];
   const seen = new Set<string>();
-  for (const { group, re, unless } of PATTERNS) {
+  for (const { group, baseLength, re, unless, also } of PATTERNS) {
     if (seen.has(group.id)) continue;
+    if (also.length && !hasPlain(t, also)) continue;
     re.lastIndex = 0;
     for (let m = re.exec(t); m; m = re.exec(t)) {
       const at = m.index;
       const end = at + m[0].length;
-      if (group.negatable && negated(t, at, end)) continue;
+      if (group.negatable && (negated(t, at, end) || BN_NOT_ENDING.test(m[0].slice(baseLength)))) continue;
       if (unless.length) {
         const clause = `${wordsBefore(t, at).join(" ")} ${m[0]} ${wordsAfter(t, end).join(" ")}`;
         if (unless.some((u) => clause.match(u))) continue;
       }
+      if (group.passing && overNow(t, at, end)) continue;
       found.push({ at, hit: { group: group.id, words: m[0], bleeding: !!group.bleeding } });
       seen.add(group.id);
       break;

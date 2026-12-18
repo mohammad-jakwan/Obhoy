@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import type { EmergencyType, Lang } from "@/help/texts";
 import * as api from "./api";
 import { planDistrict, planNational } from "./plan";
-import { STEP_FILL, ago, num, rt, shortWord, stepOf, timeOfDay, type Step } from "./texts";
+import { STEP_FILL, ago, clock12, num, rt, shortWord, stepOf, timeOfDay, type Step } from "./texts";
 import { TILE_GRID } from "./tiles";
 
 export const PANEL = "t-panel";
@@ -116,9 +116,9 @@ export function TopCards({ lang, o }: { lang: Lang; o: api.Overview }) {
   );
 }
 
-/** 4:45 PM (Bangla digits in Bangla), Dhaka time. */
+/** 4:45 PM ("বিকাল ৪:৪৫" in Bangla), Dhaka time: the desk's shared clock12. */
 export function timeOfDay12(lang: Lang, iso: string): string {
-  return new Intl.DateTimeFormat(lang === "bn" ? "bn-BD" : "en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Dhaka" }).format(new Date(iso));
+  return clock12(lang, new Date(iso));
 }
 
 // ---------------------------------------------------------------- district tiles

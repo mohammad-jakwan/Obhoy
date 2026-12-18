@@ -1,9 +1,9 @@
 import { Router } from "express";
 import { z } from "zod";
-import { Unit, type BloodGroup, type Prisma, type PrismaClient } from "../generated/prisma/client.js";
+import { CaseLevel, Unit, type BloodGroup, type Prisma, type PrismaClient } from "../generated/prisma/client.js";
 import { HttpError, param } from "../http.js";
 import { assertHospitalAccess, authOf, requireRole } from "../auth/middleware.js";
-import { BLOOD_LABEL, DONORS, assessDanger, stockLabel } from "../lib/catalog.js";
+import { BLOOD_LABEL, DONORS, EMERGENCY_TYPES, assessDanger, checkReasons, stockLabel, type AiReading } from "../lib/catalog.js";
 import { caseNeeds } from "../lib/plan.js";
 import type { CaseService } from "../cases/service.js";
 
@@ -27,6 +27,11 @@ const StockBody = z.object({
 });
 const AcceptBody = z.object({ doctorName: z.string().trim().min(2).max(80) });
 const RedirectBody = z.object({ reason: z.string().trim().min(2).max(200) });
+const ChangeBody = z.object({
+  level: z.enum(Object.values(CaseLevel) as [CaseLevel, ...CaseLevel[]]),
+  type: z.enum(EMERGENCY_TYPES),
+  reason: z.string().trim().min(2).max(200),
+});
 const BloodBody = z.object({
   bags: z.number().int().min(1).max(10),
   group: z.enum(Object.keys(BLOOD_IN) as [string, ...string[]]).optional(),
@@ -45,19 +50,27 @@ type DeskRow = Prisma.HospitalRequestGetPayload<{ include: { case: { select: typ
 /**
  * Requests as the desk sees them. The family's phone shows only to a
  * hospital that was asked, while its request is open or accepted and the
- * case is still open. Blood stock and blood asks for every row come from two
- * queries, not one or two per row.
+ * case is still open. Blood stock, blood asks and desk changes for every row
+ * come from three queries, not one or more per row.
  */
 async function deskItems(prisma: PrismaClient, rows: DeskRow[]) {
   const bleedingHospitals = [...new Set(rows.filter((q) => q.case.bleeding).map((q) => q.hospitalId))];
   const acceptedCases = [...new Set(rows.filter((q) => q.status === "accepted").map((q) => q.case.id))];
-  const [stock, asks] = await Promise.all([
+  const allCases = [...new Set(rows.map((q) => q.case.id))];
+  const [stock, asks, changes] = await Promise.all([
     bleedingHospitals.length
       ? prisma.bloodStock.findMany({ where: { hospitalId: { in: bleedingHospitals } }, select: { hospitalId: true, bloodGroup: true, bags: true } })
       : [],
     acceptedCases.length
       ? prisma.caseEvent.findMany({
           where: { caseId: { in: acceptedCases }, kind: "blood_requested" },
+          orderBy: { at: "desc" },
+          select: { caseId: true, at: true, data: true },
+        })
+      : [],
+    allCases.length
+      ? prisma.caseEvent.findMany({
+          where: { caseId: { in: allCases }, kind: "desk_changed" },
           orderBy: { at: "desc" },
           select: { caseId: true, at: true, data: true },
         })
@@ -81,6 +94,16 @@ async function deskItems(prisma: PrismaClient, rows: DeskRow[]) {
             .filter((e) => e.hospitalId === q.hospitalId)
             .map(({ at, group, bags }) => ({ at, group: group ?? null, bags: bags ?? 0 }))
         : [];
+    // The latest change a desk made (any hospital's), without who made it.
+    const last = changes.find((e) => e.caseId === c.id);
+    const deskChange = last
+      ? (({ hospitalId, from, to, reason }) => ({ at: last.at, hospitalId, from, to, reason, here: hospitalId === q.hospitalId }))(
+          last.data as { hospitalId?: string; from?: { level: string; type: string }; to?: { level: string; type: string }; reason?: string },
+        )
+      : null;
+    // A nurse has looked at it and set the level: no more "Check".
+    const check = deskChange ? [] : checkReasons({ type: c.type, freeText: c.freeText, danger: c.danger as Record<string, unknown>, ai: c.ai as AiReading | null });
+    const d = assessDanger(c.type, c.danger as Record<string, boolean>, c.freeText ?? undefined);
     return {
       ...q,
       bloodRequests,
@@ -91,11 +114,13 @@ async function deskItems(prisma: PrismaClient, rows: DeskRow[]) {
         compatibleBags,
         compatibleLabel: compatibleBags === null ? null : stockLabel(compatibleBags),
         acceptedHere: c.acceptedHospitalId === q.hospitalId,
+        check,
+        deskChange,
+        // The danger words in the family's message, and whether they said "No" to the right-now question.
+        dangerWords: d.dangerWords.map((w) => w.words),
+        wordsDenied: d.wordsDenied,
         // What the patient needs from a hospital, for the desk's "Needs" line.
-        needs: (() => {
-          const d = assessDanger(c.type, c.danger as Record<string, boolean>, c.freeText ?? undefined);
-          return caseNeeds({ type: c.type, bleeding: c.bleeding, bloodGroup, needsVentilator: d.needsVentilator, needsAtropine: d.needsAtropine });
-        })(),
+        needs: caseNeeds({ type: c.type, bleeding: c.bleeding, bloodGroup, needsVentilator: d.needsVentilator, needsAtropine: d.needsAtropine }),
       },
     };
   });
@@ -213,6 +238,16 @@ export function triageRoutes(prisma: PrismaClient, service: CaseService): Router
   r.post("/requests/:id/redirect", requireRole("HOSPITAL_STAFF"), async (req, res) => {
     const { reason } = RedirectBody.parse(req.body);
     res.json(await service.redirect(authOf(res), parseUuid(param(req.params.id)), reason));
+  });
+
+  /**
+   * A nurse sets the level (red / amber / green: Critical / Serious / Stable)
+   * and type, with a short reason. Saved on the case's timeline; the family,
+   * the other desks and Radar update at once.
+   */
+  r.post("/requests/:id/change", requireRole("HOSPITAL_STAFF"), async (req, res) => {
+    const body = ChangeBody.parse(req.body);
+    res.json(await service.changeLevel(authOf(res), parseUuid(param(req.params.id)), body));
   });
 
   /** The patient is here: closes the case. */

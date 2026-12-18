@@ -43,6 +43,34 @@ export const TYPE_NAME: Record<EmergencyType, Pair> = {
 };
 
 /** Danger questions (drafts awaiting doctor review). Ids match backend/src/lib/catalog.ts. */
+/**
+ * The one right-now question Help asks when the family's words hold a danger
+ * word, by danger (backend/src/lib/dangerWords.ts group ids). "No" stops the
+ * words forcing red; the answers and the AI then decide. DRAFT: awaits the
+ * team's doctors and a native speaker, like the danger questions.
+ */
+export const NOW_QUESTION: Record<string, Pair> = {
+  unconscious: { en: "Is the patient unconscious right now?", bn: "রোগী কি এই মুহূর্তে অজ্ঞান?" },
+  "not responding": { en: "Is the patient not responding right now?", bn: "রোগী কি এই মুহূর্তে সাড়া দিচ্ছে না?" },
+  "not breathing": { en: "Is the patient struggling to breathe right now?", bn: "রোগীর কি এই মুহূর্তে শ্বাস নিতে কষ্ট হচ্ছে?" },
+  "breathing stopped": { en: "Has the breathing stopped, or are the lips blue, right now?", bn: "এই মুহূর্তে কি শ্বাস বন্ধ, বা ঠোঁট নীল?" },
+  "no pulse": { en: "Is the pulse missing or very weak right now?", bn: "এই মুহূর্তে কি নাড়ি পাওয়া যাচ্ছে না, বা খুব দুর্বল?" },
+  fits: { en: "Is the patient having fits right now, or in the last hour?", bn: "রোগীর কি এখন, বা গত এক ঘণ্টার মধ্যে, খিঁচুনি হয়েছে?" },
+  "heavy bleeding": { en: "Is the patient bleeding heavily right now?", bn: "রোগীর কি এই মুহূর্তে প্রচুর রক্ত পড়ছে?" },
+  "bleeding will not stop": { en: "Is the bleeding still not stopping?", bn: "রক্ত পড়া কি এখনও থামছে না?" },
+  numbness: { en: "Is one side of the body numb or weak right now?", bn: "এই মুহূর্তে কি শরীরের এক পাশ অবশ বা দুর্বল?" },
+  choking: { en: "Is the patient choking right now?", bn: "রোগীর গলায় কি এই মুহূর্তে কিছু আটকে আছে?" },
+  acid: { en: "Did acid touch the body, or was it swallowed, today?", bn: "আজ কি শরীরে এসিড লেগেছে, বা এসিড খেয়েছে?" },
+  drowning: { en: "Was the patient pulled from water today?", bn: "রোগীকে কি আজ পানি থেকে তোলা হয়েছে?" },
+  snakebite: { en: "Was the patient bitten by a snake in the last day?", bn: "রোগীকে কি গত এক দিনের মধ্যে সাপে কামড়েছে?" },
+  overdose: { en: "Has the patient swallowed too many pills today?", bn: "রোগী কি আজ অনেক ওষুধ খেয়ে ফেলেছে?" },
+  poisoning: { en: "Has the patient swallowed poison or pesticide today?", bn: "রোগী কি আজ বিষ বা কীটনাশক খেয়েছে?" },
+  stroke: { en: "Right now, is the face drooping, an arm or leg weak, or the speech slurred?", bn: "এই মুহূর্তে কি মুখ বেঁকে আছে, হাত-পা দুর্বল, বা কথা জড়িয়ে যাচ্ছে?" },
+  "chest pain with sweating": { en: "Does the patient have chest pain and sweating right now?", bn: "রোগীর কি এই মুহূর্তে বুকে ব্যথা আর ঘাম হচ্ছে?" },
+  "big burns": { en: "Is a big part of the body burned (more than the patient's palm), or the face?", bn: "শরীরের বড় অংশ (রোগীর হাতের তালুর চেয়ে বড়), বা মুখ, কি পুড়েছে?" },
+};
+export const NOW_QUESTION_ANY: Pair = { en: "Is this happening right now?", bn: "এটা কি এই মুহূর্তে হচ্ছে?" };
+
 export const DANGER: Record<string, Pair> = {
   "maternal.bleeding": { en: "Is the bleeding not stopping, or soaking through cloth?", bn: "রক্তপাত থামছে না, বা কাপড় ভিজে যাচ্ছে?" },
   "maternal.faint": { en: "Is she fainting, or very weak?", bn: "অজ্ঞান হয়ে যাচ্ছেন, বা খুব দুর্বল?" },
@@ -206,9 +234,13 @@ const T = {
   "check.why.unanswered": { en: "Answer the questions below so we know how urgent it is.", bn: "কতটা জরুরি বুঝতে নিচের প্রশ্নগুলোর উত্তর দিন।" },
   "check.why.timeCritical": { en: "With this type, minutes matter even without danger signs.", bn: "এই ধরনে বিপদের লক্ষণ না থাকলেও প্রতিটি মিনিট গুরুত্বপূর্ণ।" },
   "check.why.green": { en: "No danger signs. We'll still find a hospital that can help.", bn: "বিপদের লক্ষণ নেই। তবুও সাহায্য করতে পারে এমন হাসপাতাল খুঁজে দেব।" },
+  "status.deskChanged": { en: "A hospital desk checked your case: {level}.", bn: "একটি হাসপাতালের ডেস্ক আপনার কেস দেখেছে: {level}।" },
   "level.red": { en: "Red: life may be at risk", bn: "লাল: জীবন ঝুঁকিতে থাকতে পারে" },
   "level.amber": { en: "Amber: urgent", bn: "হলুদ: দ্রুত দরকার" },
   "level.green": { en: "No danger signs", bn: "বিপদের লক্ষণ নেই" },
+  "now.title": { en: "One quick question", bn: "একটি ছোট প্রশ্ন" },
+  "now.because": { en: "You wrote “{words}”.", bn: "আপনি লিখেছেন “{words}”।" },
+  "now.no": { en: "Thank you. Your answers below and the AI decide how urgent it is.", bn: "ধন্যবাদ। কতটা জরুরি, তা নিচের উত্তর আর AI ঠিক করবে।" },
   "red.note": { en: "Call 999 now if you can. You can still send this to find a hospital.", bn: "পারলে এখনই ৯৯৯-এ কল করুন। হাসপাতাল খুঁজতে এটা পাঠাতেও পারবেন।" },
   "danger.title": { en: "Is any of this happening now?", bn: "এখন কি এর কোনোটি হচ্ছে?" },
   "danger.draft": { en: "Draft questions, awaiting review by our doctors.", bn: "খসড়া প্রশ্ন, আমাদের চিকিৎসকদের পর্যালোচনার অপেক্ষায়।" },

@@ -94,6 +94,28 @@ const T = {
   "ai.note": { en: "The label comes from the family's answers, not the AI.", bn: "লেবেল পরিবারের উত্তর থেকে, AI থেকে নয়।" },
 
   "case.familySaid": { en: "Family said", bn: "পরিবার বলেছে" },
+  "case.familyExact": { en: "The family's own words", bn: "পরিবারের নিজের কথা" },
+  "check.tag": { en: "Check", bn: "যাচাই" },
+  "check.title": { en: "Check this case", bn: "এই কেসটি যাচাই করুন" },
+  "check.unsure": { en: "The AI was not sure, or could not read the words.", bn: "AI নিশ্চিত ছিল না, বা কথাগুলো পড়তে পারেনি।" },
+  "check.other": { en: "The AI chose “other”: no type fitted.", bn: "AI “অন্য কিছু” বেছে নিয়েছে: কোনো ধরন মেলেনি।" },
+  "check.clash": { en: "Danger words keep it critical, but the AI said {u}.", bn: "বিপদের শব্দের জন্য এটি সংকটাপন্ন, কিন্তু AI বলেছে: {u}।" },
+  "check.words": { en: "Danger words: {words}", bn: "বিপদের শব্দ: {words}" },
+  "check.aiWhy": { en: "AI's reason: {why}", bn: "AI-এর কারণ: {why}" },
+  "check.denied": { en: "The family said “No” when asked if it is happening right now.", bn: "এখনই হচ্ছে কিনা জিজ্ঞেস করলে পরিবার “না” বলেছে।" },
+  "change.go": { en: "Change", bn: "বদলান" },
+  "change.title": { en: "Change the level or type", bn: "মাত্রা বা ধরন বদলান" },
+  "change.level": { en: "Level", bn: "মাত্রা" },
+  "change.type": { en: "Type", bn: "ধরন" },
+  "change.reason": { en: "Reason (kept on the case)", bn: "কারণ (কেসে রাখা থাকবে)" },
+  "change.save": { en: "Save change", bn: "পরিবর্তন সংরক্ষণ করুন" },
+  "change.note": { en: "The family's screen and Radar update at once.", bn: "পরিবারের স্ক্রিন ও Radar সাথে সাথে বদলে যাবে।" },
+  "change.r.call": { en: "Spoke to the family", bn: "পরিবারের সাথে কথা বলেছি" },
+  "change.r.worse": { en: "Worse than the message says", bn: "বার্তার চেয়ে অবস্থা খারাপ" },
+  "change.r.better": { en: "Better than the message says", bn: "বার্তার চেয়ে অবস্থা ভালো" },
+  "change.r.type": { en: "Wrong type", bn: "ধরন ভুল ছিল" },
+  "change.here": { en: "Changed by your desk at {time}: {from} → {to}. “{reason}”", bn: "আপনার ডেস্ক {time}-এ বদলেছে: {from} → {to}। “{reason}”" },
+  "change.there": { en: "Changed by another hospital's desk at {time}: {from} → {to}. “{reason}”", bn: "অন্য হাসপাতালের ডেস্ক {time}-এ বদলেছে: {from} → {to}। “{reason}”" },
   "case.noWords": { en: "No words: they tapped “{type}”.", bn: "কোনো কথা লেখেননি: “{type}” বেছে নিয়েছেন।" },
   "case.why.red": { en: "Why critical", bn: "কেন সংকটাপন্ন" },
   "case.why.amber": { en: "Why serious", bn: "কেন গুরুতর" },
@@ -156,6 +178,8 @@ const T = {
   "err.timed_out": { en: "Time ran out for this request.", bn: "এই অনুরোধের সময় শেষ।" },
   "err.not_waiting": { en: "This request is no longer open.", bn: "এই অনুরোধ আর খোলা নেই।" },
   "err.generic": { en: "That didn't work. Try again.", bn: "হয়নি। আবার চেষ্টা করুন।" },
+  "err.unchanged": { en: "Choose a different level or type.", bn: "অন্য মাত্রা বা ধরন বেছে নিন।" },
+  "err.not_open": { en: "Your hospital no longer has this case.", bn: "এই কেস আর আপনার হাসপাতালের কাছে নেই।" },
   "err.load": { en: "Couldn't load this page. It will try again.", bn: "এই পাতা আনা যায়নি। আবার চেষ্টা করবে।" },
 
   "beds.unit": { en: "Unit", bn: "ইউনিট" },
@@ -266,19 +290,36 @@ export const taka = (lang: Lang, n: number) => num(lang, `Tk ${n.toLocaleString(
 /** 01000000101 → 01000-000101 (the handover's grouping). */
 export const groupPhone = (p: string) => (p.length === 11 ? `${p.slice(0, 5)}-${p.slice(5)}` : p);
 
-/** 14:05 in Dhaka time. */
-export function timeOfDay(lang: Lang, iso: string): string {
-  const s = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Dhaka" }).format(new Date(iso));
-  return num(lang, s);
+/**
+ * The Bangla word for a time of day, as people say it: সকাল (4 am to noon),
+ * দুপুর (noon to 3 pm), বিকাল (3 to 6 pm), রাত (6 pm to 4 am). Bangla never
+ * shows "AM" or "PM".
+ */
+export function bnDayPart(hour: number): string {
+  return hour >= 4 && hour < 12 ? "সকাল" : hour >= 12 && hour < 15 ? "দুপুর" : hour >= 15 && hour < 18 ? "বিকাল" : "রাত";
 }
 
-/** "Fri 18 Dec · 3:30 AM" (Bangla: "শুক্র ১৮ ডিসে · ৩:৩০ AM"), in Dhaka time. */
+/** "3:30 PM" in English, "বিকাল ৩:৩০" in Bangla; Dhaka time. Shared by the desk and Radar. */
+export function clock12(lang: Lang, d: Date): string {
+  if (lang === "en") return new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Dhaka" }).format(d);
+  const parts = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Dhaka" }).formatToParts(d);
+  const hour = Number(parts.find((p) => p.type === "hour")?.value ?? 0) % 24;
+  const minute = parts.find((p) => p.type === "minute")?.value ?? "00";
+  return `${bnDayPart(hour)} ${num(lang, `${hour % 12 || 12}:${minute}`)}`;
+}
+
+/** 14:05 in English; "দুপুর ২:০৫" in Bangla. Dhaka time. */
+export function timeOfDay(lang: Lang, iso: string): string {
+  if (lang === "bn") return clock12(lang, new Date(iso));
+  return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Dhaka" }).format(new Date(iso));
+}
+
+/** "Fri 18 Dec · 3:30 AM" (Bangla: "শুক্র ১৮ ডিসে · রাত ৩:৩০"), in Dhaka time. */
 export function deskDateTime(lang: Lang, ms: number): string {
   const d = new Date(ms);
   const locale = lang === "bn" ? "bn-BD" : "en-GB";
   const date = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Dhaka" }).format(d).replace(",", "");
-  const time = new Intl.DateTimeFormat(lang === "bn" ? "bn-BD" : "en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Dhaka" }).format(d);
-  return `${date} · ${time}`;
+  return `${date} · ${clock12(lang, d)}`;
 }
 
 /** Up to two initials from a name: "Merul emergency desk" → "ME". */

@@ -67,6 +67,13 @@ export type Level = "red" | "amber" | "green";
  */
 export const TIME_CRITICAL: ReadonlySet<EmergencyType> = new Set(["heart", "stroke", "snakebite", "poisoning"]);
 
+/**
+ * The family's answer to the one "right now" question Help asks when their
+ * words hold a danger word ("Is the patient unconscious right now?"). Kept
+ * with the danger answers; false means the words no longer force red.
+ */
+export const DANGER_NOW = "words.now";
+
 export interface DangerAssessment {
   level: Level;
   red: boolean;
@@ -79,11 +86,16 @@ export interface DangerAssessment {
   unanswered: string[];
   /** Danger words found in the family's own text (the safety net). */
   dangerWords: DangerHit[];
+  /** Danger words were found, but the family said "No" to the right-now question, so they don't count. */
+  wordsDenied: boolean;
+  /** The danger whose right-now question Help asks (the first danger word's group), or null. */
+  nowQuestion: string | null;
 }
 
 /**
  * red   = any danger answer is yes (the handover's rule; shows call 999), or the
- *         family's own text holds a danger word (src/lib/dangerWords.ts).
+ *         family's own text holds a danger word (src/lib/dangerWords.ts) and
+ *         they did not answer "No" to the right-now question (DANGER_NOW).
  * amber = no yes, but a question was left unanswered or the type is time-critical.
  * green = every question answered no, and the type is not time-critical.
  * DRAFT, needs doctor review: the amber/green rule above is ours, not a doctor's.
@@ -94,29 +106,71 @@ export function assessDanger(type: EmergencyType, answers: Record<string, boolea
   const yesQs = qs.filter((q) => answers[q.id] === true);
   const unanswered = qs.filter((q) => typeof answers[q.id] !== "boolean").map((q) => q.id);
   const dangerWords = freeText ? findDangerWords(freeText) : [];
-  const red = yesQs.length > 0 || dangerWords.length > 0;
+  const wordsDenied = dangerWords.length > 0 && answers[DANGER_NOW] === false;
+  const wordsCount = dangerWords.length > 0 && !wordsDenied;
+  const red = yesQs.length > 0 || wordsCount;
   const level: Level = red ? "red" : unanswered.length > 0 || TIME_CRITICAL.has(type) ? "amber" : "green";
   return {
     level,
     red,
     // A bleeding danger word counts like a "yes" to the bleeding question.
-    bleeding: yesQs.some((q) => q.bleeding) || dangerWords.some((w) => w.bleeding),
+    bleeding: yesQs.some((q) => q.bleeding) || (wordsCount && dangerWords.some((w) => w.bleeding)),
     needsVentilator: yesQs.some((q) => q.ventilator),
     needsAtropine: yesQs.some((q) => q.atropine),
     yes: yesQs.map((q) => q.id),
     unanswered,
     dangerWords,
+    wordsDenied,
+    nowQuestion: dangerWords[0]?.group ?? null,
   };
+}
+
+/** What the case keeps of the AI's reading (src/ai/classify.ts). */
+export interface AiReading {
+  type: EmergencyType | null;
+  /** What the model itself said, before the danger-word safety net. */
+  modelUrgency: string;
+  source: string;
+  raisedBySafetyNet?: boolean;
 }
 
 /**
  * The AI can raise the level, never lower it, and never to red: an AI reading
  * of "emergency" or "urgent" turns green into amber. Red still comes only from
  * the danger answers and the danger words.
+ *
+ * Green also becomes amber (Serious, never lower) when the AI was unsure:
+ * the family wrote words but no AI could read them (every provider failed,
+ * or the answer isn't in yet), or the type is "other". If every LLM fails,
+ * the word model's reading is used like any other; with no reading at all
+ * the case is amber, never a blanket red.
  */
-export function raiseForAi(level: Level, aiUrgency: string | null | undefined): Level {
-  if (level === "green" && (aiUrgency === "emergency" || aiUrgency === "urgent")) return "amber";
+export function raiseForAi(level: Level, ai: AiReading | null | undefined, ctx: { type: EmergencyType; hadText: boolean }): Level {
+  if (level !== "green") return level;
+  const u = ai?.modelUrgency;
+  if (u === "emergency" || u === "urgent") return "amber";
+  if (ctx.type === "other" || ai?.type === "other") return "amber";
+  if (ctx.hadText && (!ai || ai.source === "none" || u === "unsure")) return "amber";
   return level;
+}
+
+export type CheckReason = "unsure" | "other" | "clash";
+
+/**
+ * Why a desk should look twice ("Check" tag; these sort first within their
+ * level): the AI was unsure or never read the words, it chose "other", or a
+ * danger word made the case red while the AI read it as routine or a question.
+ */
+export function checkReasons(c: { type: EmergencyType; freeText: string | null; danger: Record<string, unknown>; ai: AiReading | null }): CheckReason[] {
+  const out: CheckReason[] = [];
+  const text = c.freeText?.trim() ?? "";
+  if (text && (!c.ai || c.ai.source === "none" || c.ai.modelUrgency === "unsure")) out.push("unsure");
+  if (c.type === "other" || c.ai?.type === "other") out.push("other");
+  if (text && c.ai && (c.ai.modelUrgency === "routine" || c.ai.modelUrgency === "general")) {
+    const words = findDangerWords(text);
+    if (words.length > 0 && c.danger[DANGER_NOW] !== false) out.push("clash");
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- what a hospital needs

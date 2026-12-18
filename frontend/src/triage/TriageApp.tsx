@@ -269,12 +269,14 @@ function Desk() {
   const serverNow = now + offset;
 
   const { waiting, coming, earlier } = useMemo(() => {
+    // Most urgent level first; within a level, cases to Check first; then time.
+    const checkFirst = (a: api.DeskRequest, b: api.DeskRequest) => (b.case.check?.length ? 1 : 0) - (a.case.check?.length ? 1 : 0);
     const waiting = requests
       .filter((r) => isWaiting(r, serverNow))
-      .sort((a, b) => LEVEL_RANK[a.case.level] - LEVEL_RANK[b.case.level] || a.deadline.localeCompare(b.deadline));
+      .sort((a, b) => LEVEL_RANK[a.case.level] - LEVEL_RANK[b.case.level] || checkFirst(a, b) || a.deadline.localeCompare(b.deadline));
     const coming = requests
       .filter((r) => isComing(r))
-      .sort((a, b) => LEVEL_RANK[a.case.level] - LEVEL_RANK[b.case.level] || (a.case.holdUntil ?? "").localeCompare(b.case.holdUntil ?? ""));
+      .sort((a, b) => LEVEL_RANK[a.case.level] - LEVEL_RANK[b.case.level] || checkFirst(a, b) || (a.case.holdUntil ?? "").localeCompare(b.case.holdUntil ?? ""));
     const shown = new Set([...waiting, ...coming].map((r) => r.id));
     const earlier = requests.filter((r) => !shown.has(r.id)).slice(0, 30);
     return { waiting, coming, earlier };
@@ -304,7 +306,8 @@ function Desk() {
     } catch (e) {
       if (e instanceof api.ApiError && e.status === 401) return signOut();
       const reason = e instanceof api.ApiError ? e.body.reason : undefined;
-      say(tt(lang, reason === "already_taken" || reason === "timed_out" || reason === "not_waiting" ? (`err.${reason}` as TriageKey) : "err.generic"));
+      const known = ["already_taken", "timed_out", "not_waiting", "unchanged", "not_open"];
+      say(tt(lang, reason && known.includes(reason) ? (`err.${reason}` as TriageKey) : "err.generic"));
     }
     setReloads((n) => n + 1);
   };
@@ -313,6 +316,7 @@ function Desk() {
         accept: (id, doctorName) => guard(() => api.accept(token, id, doctorName)),
         forward: (id, reason) => guard(() => api.redirect(token, id, reason)),
         arrived: (id) => guard(() => api.arrived(token, id)),
+        change: (id, level, type, reason) => guard(() => api.changeCase(token, id, level, type, reason)),
         askBlood: (id, bags, group) => guard(() => api.requestBlood(token, id, bags, group)),
       }
     : null;

@@ -85,7 +85,13 @@ export interface DeskRequest {
     red: boolean;
     /** The AI's own reading of the family's words; null when there were no words or no answer. */
     aiUrgency: Urgency | null;
-    ai: null | { why: { en: string; bn: string } | null; raisedBySafetyNet?: boolean; source?: string };
+    ai: null | {
+      why: { en: string; bn: string } | null;
+      raisedBySafetyNet?: boolean;
+      source?: string;
+      type?: EmergencyType | null;
+      modelUrgency?: Urgency | "unsure";
+    };
     danger: Record<string, boolean>;
     bleeding: boolean;
     /** "A+" ... "O-", "unknown", or null when not bleeding. */
@@ -106,7 +112,27 @@ export interface DeskRequest {
     compatibleBags: number | null;
     compatibleLabel: StockLabel | null;
     acceptedHere: boolean;
+    /** Why the desk should look twice; empty once a nurse has changed the case (missing on older servers). */
+    check?: CheckReason[];
+    /** The latest change a desk made to the level or type (missing on older servers). */
+    deskChange?: DeskChange | null;
+    /** Danger words in the family's message, as they wrote them. */
+    dangerWords?: string[];
+    /** The family said "No" to the right-now question asked after a danger word. */
+    wordsDenied?: boolean;
   };
+}
+
+export type CheckReason = "unsure" | "other" | "clash";
+
+export interface DeskChange {
+  at: string;
+  hospitalId: string;
+  from: { level: Level; type: EmergencyType };
+  to: { level: Level; type: EmergencyType };
+  reason: string;
+  /** Made by this hospital's desk. */
+  here: boolean;
 }
 
 export class ApiError extends Error {
@@ -158,6 +184,9 @@ export const accept = (token: string, id: string, doctorName: string) =>
   post<{ status: "accepted"; holdUntil: string }>(`/triage/requests/${id}/accept`, token, { doctorName });
 export const redirect = (token: string, id: string, reason: string) => post(`/triage/requests/${id}/redirect`, token, { reason });
 export const arrived = (token: string, id: string) => post(`/triage/requests/${id}/arrived`, token);
+/** A nurse sets the level and type, with a reason; the family and Radar update at once. */
+export const changeCase = (token: string, id: string, level: Level, type: EmergencyType, reason: string) =>
+  post(`/triage/requests/${id}/change`, token, { level, type, reason });
 export const requestBlood = (token: string, id: string, bags: number, group?: string) =>
   post(`/triage/requests/${id}/blood`, token, group ? { bags, group } : { bags });
 

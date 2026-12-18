@@ -1,7 +1,7 @@
 // The danger-word safety net. Pure: no database. Sentences from v2's tests.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assessDanger } from "../src/lib/catalog.js";
+import { DANGER_NOW, assessDanger } from "../src/lib/catalog.js";
 import { DANGER_GROUPS, findDangerWords, hasDangerWords } from "../src/lib/dangerWords.js";
 
 const groupsOf = (text: string) => findDangerWords(text).map((h) => h.group);
@@ -57,13 +57,51 @@ const SENTENCES: [string, "en" | "bn" | "banglish", string][] = [
   ["overdose", "bn", "আমার ভাই অনেকগুলো ঘুমের ওষুধ খেয়ে ফেলেছে"],
   ["overdose", "banglish", "ghumer oshud kheyeche"],
   ["overdose", "banglish", "bhai onekgula ghumer oshud kheye feleche"],
+  // The December 2026 list: every phrase as written, then a sentence around it.
+  ["snakebite", "banglish", "shap kamrise"],
+  ["snakebite", "bn", "সাপে কামড়"],
+  ["snakebite", "bn", "সাপ কামড়েছে"],
+  ["overdose", "banglish", "ghumer oshudh kheyeche"],
+  ["overdose", "banglish", "onek oshudh kheyeche"],
+  ["overdose", "bn", "ঘুমের ওষুধ"],
+  ["poisoning", "bn", "বিষ খেয়েছে"],
+  ["poisoning", "banglish", "kitnashok"],
+  ["poisoning", "banglish", "chacha kitnashok kheye feleche"],
+  ["poisoning", "en", "he drank pesticide in the field"],
+  ["unconscious", "banglish", "behush"],
+  ["unconscious", "bn", "অজ্ঞান"],
+  ["not responding", "bn", "সাড়া দিচ্ছে না"],
+  ["fits", "banglish", "khichuni"],
+  ["fits", "bn", "খিঁচুনি"],
+  ["stroke", "banglish", "mukh beka"],
+  ["stroke", "banglish", "ek pash obosh"],
+  ["stroke", "banglish", "nanur kotha joraye jacche"],
+  ["stroke", "bn", "মুখ বেঁকে গেছে"],
+  ["stroke", "bn", "হাত পা অবশ"],
+  ["stroke", "en", "her face is drooping and her speech is slurred"],
+  ["chest pain with sweating", "banglish", "buke betha ar ghamche"],
+  ["chest pain with sweating", "banglish", "abbur buke betha, ঘামছে"],
+  ["chest pain with sweating", "bn", "বুকে ব্যথা, খুব ঘামছে"],
+  ["chest pain with sweating", "en", "chest pain and sweating a lot"],
+  ["chest pain with sweating", "banglish", "chest pain hocche, ghamche"],
+  ["big burns", "banglish", "pure gese"],
+  ["big burns", "banglish", "onek jaygay pura"],
+  ["big burns", "bn", "শরীর পুড়ে গেছে"],
+  ["big burns", "en", "acid"],
+  ["big burns", "en", "he was badly burned in the kitchen fire"],
+  ["big burns", "banglish", "gas cylinder blast hoye pure gese"],
 ];
+
+// The December 2026 list of words that must never make a case red.
+const NEVER = ["matha betha", "jor 2 din", "pet betha", "kashi", "haat kete gese ektu", "sap dekhechi kamray ni", "kal oggan hoyechilo ekhon thik"];
 
 // Everyday complaints: these must stay quiet.
 const EVERYDAY = [
   "i have a headache", "im having a headache", "toothache since morning", "small cut on my finger", "acid reflux after dinner",
-  "আমার মাথা ব্যথা করছে", "পেট ব্যথা করছে", "এসিডিটি হয়েছে", "matha betha korche", "khichuri kheye pet betha", "chest pain hocche, ghamche",
+  "আমার মাথা ব্যথা করছে", "পেট ব্যথা করছে", "এসিডিটি হয়েছে", "matha betha korche", "khichuri kheye pet betha",
   "we saw a snake near the pond", "উঠানে একটা সাপ দেখেছি", "ghum hocche na", "ঘুম আসছে না",
+  // Chest pain alone, sweating alone, heartburn, and "বিষ" inside other words.
+  "buke betha", "chest pain since yesterday", "gorome ghamche", "amar acid hoise", "acid reflux again", "বিষণ্ণ লাগছে", "এই বিষয়ে জানতে চাই",
 ];
 
 describe("danger words", () => {
@@ -81,8 +119,11 @@ describe("danger words", () => {
   });
 
   it("catches every listed word on its own", () => {
+    // Chest pain counts only with sweating, so its words are tried with "ghamche".
     const missed = DANGER_GROUPS.flatMap((g) =>
-      [...g.en, ...g.bn, ...g.banglish].map((w) => w.replace(/\*$/, "")).filter((w) => !groupsOf(`patient ${w}`).includes(g.id)),
+      [...g.en, ...g.bn, ...g.banglish]
+        .map((w) => w.replace(/\*$/, ""))
+        .filter((w) => !groupsOf(`patient ${w}${g.alsoNeeds ? " ghamche" : ""}`).includes(g.id)),
     );
     assert.deepEqual(missed, []);
   });
@@ -91,11 +132,41 @@ describe("danger words", () => {
     it(`stays quiet for an everyday complaint: ${text}`, () => assert.deepEqual(findDangerWords(text), []));
   }
 
+  for (const text of NEVER) {
+    it(`never fires for: ${text}`, () => assert.deepEqual(findDangerWords(text), []));
+  }
+
+  it("chest pain needs sweating too, and neither may be negated", () => {
+    assert.deepEqual(groupsOf("buke betha"), []);
+    assert.deepEqual(groupsOf("ghamche"), []);
+    assert.deepEqual(groupsOf("buke betha ache kintu ghamche na"), []);
+    assert.deepEqual(groupsOf("buke betha nai, ghamche"), []);
+  });
+
+  it("a passing state in the past, now fine, is not a danger; still bad now, it is", () => {
+    for (const text of ["kal oggan hoyechilo ekhon thik", "fainted yesterday, fine now", "গতকাল খিঁচুনি হয়েছিল, এখন ভালো আছে", "mukh beka hoyechilo, ekhon thik ache"]) {
+      assert.deepEqual([text, findDangerWords(text)], [text, []]);
+    }
+    assert.deepEqual(groupsOf("kal oggan hoyechilo ekhon thik nai"), ["unconscious"]);
+    assert.deepEqual(groupsOf("kal oggan hoyechilo, ekhon abar oggan"), ["unconscious"], "no 'now fine'");
+    // A bite, a poison or a burn can do harm later: never turned off this way.
+    assert.deepEqual(groupsOf("kal sap kamorese, ekhon thik"), ["snakebite"]);
+    assert.deepEqual(groupsOf("kal bish kheyeche, ekhon thik"), ["poisoning"]);
+  });
+
+  it("'acid' alone is a burn, but heartburn words turn it off", () => {
+    assert.deepEqual(groupsOf("acid"), ["big burns"]);
+    assert.deepEqual(groupsOf("acid reflux after dinner"), []);
+    assert.deepEqual(groupsOf("amar acid hoise"), []);
+    assert.ok(groupsOf("mukhe acid chure mereche").includes("acid"));
+  });
+
   it("ignores a plain negation, in English, Bangla and Banglish", () => {
     for (const text of [
       "he is not unconscious", "no fits so far", "did not faint, just dizzy", "অজ্ঞান হয়নি", "অজ্ঞান না, শুধু মাথা ঘুরছে",
       "oggan hoy nai", "abbu oggan na", "khichuni hocche na", "খিঁচুনি হচ্ছে না", "no heavy bleeding",
-      "not a snake bite, just a thorn", "no overdose",
+      "not a snake bite, just a thorn", "no overdose", "sap kamray ni", "সাপে কামড়ায়নি", "bish khay ni", "didn't drink poison",
+      "mukh beka na", "pure gese na", "ঘুমের ওষুধ খায়নি",
     ]) {
       assert.deepEqual([text, findDangerWords(text)], [text, []]);
     }
@@ -152,6 +223,31 @@ describe("danger words make the case red", () => {
       const a = assessDanger("other", allNo, text);
       assert.deepEqual([text, a.red, a.level], [text, true, "red"]);
     }
+  });
+
+  it("the December 2026 groups are red too: poisoning, stroke, chest pain with sweating, big burns", () => {
+    for (const text of ["বিষ খেয়েছে", "kitnashok", "mukh beka", "হাত পা অবশ", "buke betha + ghamche", "pure gese", "শরীর পুড়ে গেছে", "acid"]) {
+      const a = assessDanger("other", allNo, text);
+      assert.deepEqual([text, a.red, a.level], [text, true, "red"]);
+    }
+  });
+
+  it("asks one right-now question, about the first danger in the words", () => {
+    assert.equal(assessDanger("other", allNo, "abbu oggan, mukh beka").nowQuestion, "unconscious");
+    assert.equal(assessDanger("other", allNo, "matha betha").nowQuestion, null);
+  });
+
+  it("a 'No' to the right-now question stops the words forcing red; the answers still count", () => {
+    const no = assessDanger("other", { ...allNo, [DANGER_NOW]: false }, "abbu oggan");
+    assert.deepEqual([no.red, no.level, no.wordsDenied], [false, "green", true]);
+    const yes = assessDanger("other", { ...allNo, [DANGER_NOW]: true }, "abbu oggan");
+    assert.deepEqual([yes.red, yes.wordsDenied], [true, false]);
+    const unanswered = assessDanger("other", allNo, "abbu oggan");
+    assert.equal(unanswered.red, true, "no answer yet: still red");
+    const answeredYes = assessDanger("other", { "other.unconscious": true, [DANGER_NOW]: false }, "abbu oggan");
+    assert.equal(answeredYes.red, true, "a yes to a danger question is red whatever");
+    const bleeding = assessDanger("injury", { "injury.bleeding": false, [DANGER_NOW]: false }, "onek rokto");
+    assert.equal(bleeding.bleeding, false, "a denied bleeding word doesn't ask for blood");
   });
 
   it("a negated phrase is not red", () => {

@@ -8,11 +8,19 @@ import { parseLlmJson, providersFromEnv, type AiEnv } from "../src/ai/providers.
 type Reply = { status?: number; body?: unknown } | "hang" | "throw";
 
 /** A fetch that answers by host, and records which hosts were called. */
-function fakeFetch(replies: Partial<Record<"openrouter" | "gemini" | "groq" | "obhoy-ai", Reply>>) {
+function fakeFetch(replies: Partial<Record<"openrouter" | "gemini" | "groq" | "cerebras" | "obhoy-ai", Reply>>) {
   const calls: string[] = [];
   const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input);
-    const who = url.includes("openrouter") ? "openrouter" : url.includes("googleapis") ? "gemini" : url.includes("groq") ? "groq" : "obhoy-ai";
+    const who = url.includes("openrouter")
+      ? "openrouter"
+      : url.includes("googleapis")
+        ? "gemini"
+        : url.includes("groq")
+          ? "groq"
+          : url.includes("cerebras")
+            ? "cerebras"
+            : "obhoy-ai";
     calls.push(who);
     const r = replies[who] ?? { status: 500, body: {} };
     if (r === "throw") throw new TypeError("fetch failed");
@@ -137,6 +145,76 @@ describe("the whole chain has one deadline", () => {
   });
 });
 
+describe("Cerebras, after Groq and before the word model", () => {
+  const GC: AiEnv = { GROQ_API_KEY: "test-groq", CEREBRAS_API_KEY: "test-cerebras", OBHOY_AI_URL: "https://obhoy-ai.test" };
+
+  it("comes second: Groq, then Cerebras, then the word model", () => {
+    const names = providersFromEnv({ ...GC, OPENROUTER_API_KEY: "", GEMINI_API_KEY: "" }).map((p) => p.name);
+    assert.deepEqual(names, ["groq", "cerebras", "obhoy-ai"]);
+  });
+
+  it("answers when Groq is busy (429) or out of credit (402)", async () => {
+    for (const status of [429, 402]) {
+      const { c, calls, logs } = classifier({ groq: { status }, cerebras: groqSays(llmJson({ type: "snakebite", urgency: "emergency" })) }, GC);
+      const a = await c.classify("paye kisu kamrise", "bn");
+      assert.deepEqual([status, a.source, a.type], [status, "cerebras", "snakebite"]);
+      assert.deepEqual(calls.filter((x) => x !== "obhoy-ai"), ["groq", ...(status === 429 ? ["groq", "groq"] : []), "cerebras"], "a 429 tries Groq's other models first");
+      assert.ok(logs.some((l) => l.includes("answered by cerebras")), logs.join("\n"));
+    }
+  });
+
+  it("a 402 or 429 from Cerebras falls through to the word model", async () => {
+    for (const status of [402, 429]) {
+      const { c } = classifier({ groq: { status: 500 }, cerebras: { status }, "obhoy-ai": wordAiSays }, GC);
+      assert.equal((await c.classify("buke betha", "bn")).source, "obhoy-ai");
+    }
+  });
+
+  it("uses CEREBRAS_MODEL, or gpt-oss-120b then qwen-3.8-27b", async () => {
+    const models: string[] = [];
+    const fetchImpl = (async (_input: string | URL | Request, init?: RequestInit) => {
+      models.push(String(JSON.parse(String(init?.body)).model));
+      return new Response("{}", { status: 429 });
+    }) as typeof fetch;
+    await new Classifier(providersFromEnv({ CEREBRAS_API_KEY: "k", OBHOY_AI_URL: "" }, fetchImpl), { log: () => {} }).classify("jor", "bn");
+    assert.deepEqual(models, ["gpt-oss-120b", "qwen-3.8-27b"]);
+    models.length = 0;
+    await new Classifier(providersFromEnv({ CEREBRAS_API_KEY: "k", CEREBRAS_MODEL: "my-model", OBHOY_AI_URL: "" }, fetchImpl), { log: () => {} }).classify("jor", "bn");
+    assert.deepEqual(models, ["my-model"]);
+  });
+
+  it("with no CEREBRAS_API_KEY it is left out cleanly: never called, never logged as failing", async () => {
+    const env = { GROQ_API_KEY: "test-groq", CEREBRAS_API_KEY: "  ", CEREBRAS_MODEL: "gpt-oss-120b", OBHOY_AI_URL: "https://obhoy-ai.test" };
+    assert.ok(!providersFromEnv(env).some((p) => p.name === "cerebras"));
+    const { c, calls, logs } = classifier({ groq: { status: 500 }, "obhoy-ai": wordAiSays }, env);
+    assert.equal((await c.classify("buke betha", "bn")).source, "obhoy-ai");
+    assert.ok(!calls.includes("cerebras"));
+    assert.ok(!logs.some((l) => l.includes("cerebras")), logs.join("\n"));
+  });
+
+  it("gets its turn when Groq hangs: each provider has 5 seconds, the chain 8", async () => {
+    const { c, calls } = classifier({ groq: "hang", cerebras: groqSays(llmJson({ type: "stroke" })) }, GC, { timeoutMs: 60, totalMs: 100 });
+    const started = Date.now();
+    const a = await c.classify("mukh beke gese", "bn");
+    assert.deepEqual([a.source, a.type], ["cerebras", "stroke"]);
+    assert.equal(calls.filter((x) => x === "groq").length, 1, "a hanging Groq hands over to Cerebras, not to Groq's next model");
+    assert.ok(Date.now() - started < 500);
+  });
+
+  it("sends the key as a Bearer header to api.cerebras.ai, and asks for JSON", async () => {
+    const seen: { url: string; auth: string | null; body: Record<string, unknown> }[] = [];
+    const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
+      seen.push({ url: String(input), auth: new Headers(init?.headers).get("authorization"), body: JSON.parse(String(init?.body)) });
+      return new Response(JSON.stringify({ choices: [{ message: { content: llmJson({}) } }] }), { status: 200 });
+    }) as typeof fetch;
+    await new Classifier(providersFromEnv({ CEREBRAS_API_KEY: "test-cerebras", OBHOY_AI_URL: "" }, fetchImpl), { log: () => {} }).classify("buke betha", "bn");
+    assert.equal(seen[0]!.url, "https://api.cerebras.ai/v1/chat/completions");
+    assert.equal(seen[0]!.auth, "Bearer test-cerebras");
+    assert.deepEqual(seen[0]!.body.response_format, { type: "json_object" });
+    assert.ok(!seen[0]!.url.includes("test-cerebras"));
+  });
+});
+
 describe("a list of models per provider", () => {
   /** A fetch that answers by model name, and records which models were asked. */
   function byModel(replies: Record<string, number | string | "hang">) {
@@ -188,27 +266,27 @@ describe("a list of models per provider", () => {
     assert.deepEqual(asked, ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"]);
   });
 
-  it("each model has its own time: a slow one hands over to the next model", async () => {
-    const { fetchImpl, asked } = byModel({ slow: "hang", quick: llmJson({ type: "dengue" }) });
-    const env = { GROQ_API_KEY: "k", GROQ_MODEL: "slow,quick", OBHOY_AI_URL: "" };
+  it("a provider's 5 seconds cover all its models: a slow model hands over to the next provider", async () => {
+    const { fetchImpl, asked } = byModel({ slow: "hang", quick: llmJson({ type: "heart" }), "cb-model": llmJson({ type: "dengue" }) });
+    const env = { GROQ_API_KEY: "k", GROQ_MODEL: "slow,quick", CEREBRAS_API_KEY: "k", CEREBRAS_MODEL: "cb-model", OBHOY_AI_URL: "" };
     const logs: string[] = [];
     const started = Date.now();
     const a = await new Classifier(providersFromEnv(env, fetchImpl), { timeoutMs: 60, totalMs: 2_000, log: (l) => logs.push(l) }).classify("jor", "bn");
-    assert.deepEqual([a.source, a.model, a.type], ["groq", "quick", "dengue"]);
-    assert.deepEqual(asked, ["slow", "quick"]);
-    assert.ok(Date.now() - started < 1_000, "about one model's time, not the whole chain's");
-    assert.ok(!logs.some((l) => l.includes("failed")), logs.join("\n"));
+    assert.deepEqual([a.source, a.model, a.type], ["cerebras", "cb-model", "dengue"]);
+    assert.deepEqual(asked, ["slow", "cb-model"]);
+    assert.ok(Date.now() - started < 1_000, "about one provider's time, not the whole chain's");
+    assert.ok(logs.some((l) => l.includes("groq failed: timeout")), logs.join("\n"));
   });
 
-  it("the whole chain's deadline still holds with many models", async () => {
+  it("the whole chain's deadline still holds with many providers", async () => {
     const { fetchImpl, asked } = byModel({ a: "hang", b: "hang", c: "hang" });
-    const env = { GROQ_API_KEY: "k", GROQ_MODEL: "a,b,c", OBHOY_AI_URL: "" };
+    const env = { OPENROUTER_API_KEY: "k", OPENROUTER_MODEL: "a", GROQ_API_KEY: "k", GROQ_MODEL: "b", CEREBRAS_API_KEY: "k", CEREBRAS_MODEL: "c", OBHOY_AI_URL: "" };
     const started = Date.now();
     const r = await new Classifier(providersFromEnv(env, fetchImpl), { timeoutMs: 60, totalMs: 100, log: () => {} }).classify("jor", "bn");
     assert.equal(r.source, "none");
     assert.ok(Date.now() - started < 500);
-    assert.equal(asked[0], "a");
-    assert.ok(!asked.includes("c"), "the third model never started: time was up");
+    assert.deepEqual(asked.slice(0, 2), ["a", "b"]);
+    assert.ok(!asked.includes("c"), "the third provider never started: time was up");
   });
 });
 

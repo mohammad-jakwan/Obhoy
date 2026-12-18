@@ -67,7 +67,7 @@ after(async () => {
 describe("sending a case", () => {
   it("works out the level from the danger answers and asks the best 3 at once", async () => {
     const { code, id, body } = await newCase();
-    assert.equal(body.level, "green");
+    assert.equal(body.level, "amber", "every answer no, but the type is 'other': Serious at least");
     assert.equal(body.status, "asking");
     const round1 = await requestsOf(id, 1);
     assert.equal(round1.length, 3);

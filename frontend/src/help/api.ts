@@ -18,7 +18,7 @@ export interface Assessment {
     /** What the model itself said. */
     modelUrgency: "emergency" | "urgent" | "routine" | "general" | "unsure";
     why: { en: string; bn: string } | null;
-    source: "openrouter" | "gemini" | "groq" | "obhoy-ai" | "none";
+    source: "openrouter" | "gemini" | "groq" | "cerebras" | "obhoy-ai" | "none";
     model: string | null;
     raisedBySafetyNet: boolean;
   };
@@ -30,6 +30,10 @@ export interface Assessment {
   red: boolean;
   bleeding: boolean;
   dangerWords: { group: string; words: string; bleeding: boolean }[];
+  /** The danger to ask the one right-now question about (missing on older servers). */
+  nowQuestion?: string | null;
+  /** The family said "No" to it: the words no longer force red. */
+  wordsDenied?: boolean;
   yes: string[];
   unanswered: string[];
   questions: { id: string; bleeding: boolean }[];

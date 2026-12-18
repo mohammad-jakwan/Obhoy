@@ -198,6 +198,8 @@ export function StatusView({ lang, code, onClosed }: { lang: Lang; code: string;
   const bloodAsk = s.accepted
     ? [...s.timeline].reverse().find((e) => e.kind === "blood_requested" && e.data.hospitalId === s.accepted!.hospital.id)
     : undefined;
+  // A hospital desk looked at the case and set its level or type (newest change).
+  const deskChange = [...s.timeline].reverse().find((e) => e.kind === "desk_changed");
   // A partial match: no hospital nearby has everything, so 999 comes first while we still ask.
   const partial = s.match === "partial" && s.status === "asking";
 
@@ -211,6 +213,8 @@ export function StatusView({ lang, code, onClosed }: { lang: Lang; code: string;
         </span>
       </div>
       <p className="text-sm text-ink-2">{pick(lang, TYPE_NAME[s.type])}{s.bloodGroup ? ` · ${s.bloodGroup === "unknown" ? t(lang, "blood.unknown") : s.bloodGroup}` : ""}</p>
+
+      {deskChange ? <p className="text-sm text-ink">{t(lang, "status.deskChanged", { level: t(lang, `level.${s.level}` as TextKey) })}</p> : null}
 
       {s.red && !s.notice ? <Note tone="red">{t(lang, "status.red")}</Note> : null}
 

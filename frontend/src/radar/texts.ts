@@ -2,7 +2,7 @@
 // awaiting a native speaker's check). Shared helpers come from the Triage desk.
 import { bnDigits, type Lang } from "@/help/texts";
 
-export { ago, deskDateTime, initials, num, timeOfDay } from "@/triage/texts";
+export { ago, clock12, deskDateTime, initials, num, timeOfDay } from "@/triage/texts";
 
 type Pair = { en: string; bn: string };
 

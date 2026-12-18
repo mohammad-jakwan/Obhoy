@@ -23,6 +23,19 @@ export function UrgencyPill({ lang, level }: { lang: Lang; level: Level }) {
   );
 }
 
+/** The small "Check" tag: the AI was unsure, chose "other", or clashed with a danger word. */
+export function CheckTag({ lang, title }: { lang: Lang; title?: string }) {
+  return (
+    <span
+      title={title}
+      className="inline-flex h-6 shrink-0 items-center gap-1 rounded-[4px] border border-t-amber/50 bg-white px-2 text-xs font-semibold text-t-amber"
+    >
+      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-t-amber" />
+      {tt(lang, "check.tag")}
+    </span>
+  );
+}
+
 /** Seconds left at which the time turns amber, then red. */
 export const AMBER_SECONDS = 90;
 export const RED_SECONDS = 30;

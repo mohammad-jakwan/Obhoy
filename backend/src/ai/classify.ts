@@ -1,10 +1,12 @@
 // classify(text, lang): what the family's own words say, for Help screen 2.
 //
 //  - The word-based AI starts at the same time as the first LLM. The LLMs are
-//    tried in order (see providers.ts); an error, a 429, bad JSON or no answer
-//    in 5 seconds moves on to the next. A provider with a list of models tries
-//    each in turn, 5 seconds each, before the next provider. The word-based AI runs alongside them,
-//    so it may use the whole 8 seconds (it can take ~7 s to wake up).
+//    tried in order (see providers.ts; with today's keys: Groq, then Cerebras);
+//    an error, a 402 or 429, bad JSON or no answer in 5 seconds moves on to the
+//    next. A provider with a list of models tries the next one at once after a
+//    404 or 429, all within its own 5 seconds, so a slow provider never stops
+//    the next from getting its turn. The word-based AI runs alongside them, so
+//    it may use the whole 8 seconds (it can take ~7 s to wake up).
 //  - The whole chain stops after 8 seconds and uses the best answer so far:
 //    an LLM's, else the word-based AI's. With none, the answer is "not sure"
 //    with no type, so the screen keeps the tile's type and never gets stuck.
@@ -37,7 +39,7 @@ export interface Classification {
 }
 
 export interface ClassifierOptions {
-  /** Per LLM model (the word-based AI, running alongside, has the whole chain's time). */
+  /** Per LLM provider, all its models included (the word-based AI, running alongside, has the whole chain's time). */
   timeoutMs?: number;
   /** The whole chain; then the best answer so far is used. */
   totalMs?: number;
@@ -113,7 +115,7 @@ export class Classifier {
     try {
       // The first LLM and the word-based AI start together.
       const first = llms[0] ? this.try(llms[0], text, lang, chain.signal, state) : null;
-      const wordAnswer = words ? this.try(words, text, lang, chain.signal, state, this.totalMs, false) : Promise.resolve(null);
+      const wordAnswer = words ? this.try(words, text, lang, chain.signal, state, this.totalMs) : Promise.resolve(null);
       let best: Answer | null = null;
       let late = false;
       for (let i = 0; i < llms.length && !best && !late; i++) {
@@ -148,11 +150,10 @@ export class Classifier {
     lang: "bn" | "en",
     chain: AbortSignal,
     state: { done: boolean },
-    timeoutMs = this.timeoutMs * (p.models?.length ?? 1),
-    perModel = true,
+    timeoutMs = this.timeoutMs,
   ): Promise<Answer | null> {
     try {
-      const a = await withTimeout(timeoutMs, chain, (signal) => p.ask(text, lang, signal, perModel ? this.timeoutMs : undefined));
+      const a = await withTimeout(timeoutMs, chain, (signal) => p.ask(text, lang, signal));
       return { type: a.type, urgency: a.urgency, modelUrgency: a.urgency, why: a.why, source: p.name, model: a.model };
     } catch (err) {
       if (!state.done) this.log(`[ai] ${p.name} failed: ${reason(err)}`);
