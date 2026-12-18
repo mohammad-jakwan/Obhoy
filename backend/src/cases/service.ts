@@ -271,6 +271,9 @@ export class CaseService {
     const nearestEr = c.nearestEr as { hospitalId: string; km: number; tMin: number } | null;
     const erHospital = nearestEr ? await this.prisma.hospital.findUnique({ where: { id: nearestEr.hospitalId }, select: HOSPITAL_BRIEF }) : null;
     const closedBadly = c.status === "no_answer" || c.status === "no_hospital" || c.status === "hold_expired";
+    // A hospital asking for the blood group, until the family answers (or the case closes).
+    const groupAsk = ["asking", "accepted", "hold_expired"].includes(c.status) ? pendingGroupAsk(c.timeline) : null;
+    const groupAsker = groupAsk ? (c.requests.find((q) => q.hospitalId === groupAsk.hospitalId)?.hospital ?? null) : null;
 
     return {
       code: c.code,
@@ -282,6 +285,9 @@ export class CaseService {
       red: c.red,
       bleeding: c.bleeding,
       bloodGroup: c.bloodGroup ? BLOOD_LABEL[c.bloodGroup] : null,
+      /** A hospital is asking for the patient's blood group and the family hasn't answered yet. */
+      bloodGroupAsk:
+        groupAsk && groupAsker ? { at: groupAsk.at, hospital: { id: groupAsker.id, nameEn: groupAsker.nameEn, nameBn: groupAsker.nameBn } } : null,
       // Where the patient is, for the family's own map (the code is their key).
       lat: c.lat,
       lng: c.lng,
@@ -435,6 +441,56 @@ export class CaseService {
     });
     await this.publish(out.caseId, out.touched);
     return { status: "blood_requested" as const, ...out.data, at: now };
+  }
+
+  /**
+   * A hospital asks the family for the patient's blood group: while it is
+   * asked (and still answering) or once it has taken the patient, and only
+   * when the group isn't known yet. The ask is saved on the case's timeline, so
+   * the family's screen shows it at once and after a reload; asking again
+   * while an ask is still unanswered adds nothing.
+   */
+  async askBloodGroup(user: AuthUser, requestId: string) {
+    const now = this.now();
+    const out = await this.inTx(async (tx) => {
+      const { q, c } = await this.lockRequest(tx, user, requestId);
+      const asked = q.status === "waiting" && c.status === "asking";
+      const took = q.status === "accepted" && c.acceptedHospitalId === q.hospitalId && (c.status === "accepted" || c.status === "hold_expired");
+      if (!asked && !took) throw new HttpError(409, "This hospital no longer has this case", { reason: "not_open" });
+      if (c.bloodGroup && c.bloodGroup !== "unknown") throw new HttpError(409, "The blood group is already known", { reason: "group_known" });
+      const events = await tx.caseEvent.findMany({ where: { caseId: c.id, kind: { in: GROUP_EVENTS } }, orderBy: { at: "asc" }, select: { at: true, kind: true, data: true } });
+      const open = pendingGroupAsk(events);
+      if (open) return { caseId: c.id, touched: [] as string[], at: open.at, again: true };
+      await this.event(tx, c.id, "blood_group_asked", { hospitalId: q.hospitalId }, now);
+      return { caseId: c.id, touched: [q.hospitalId], at: now, again: false };
+    });
+    if (!out.again) await this.publish(out.caseId, out.touched);
+    return { status: "blood_group_asked" as const, at: out.at };
+  }
+
+  /**
+   * The family answers a hospital's blood-group ask on the waiting screen
+   * (a group or "unknown"). Saved on the case; every hospital still asked or
+   * holding the patient sees it at once.
+   */
+  async answerBloodGroup(code: string, group: BloodAnswer) {
+    if (!CASE_CODE_RE.test(code)) throw new HttpError(404, "No case with this code");
+    const now = this.now();
+    const out = await this.inTx(async (tx) => {
+      const found = await tx.case.findUnique({ where: { code }, select: { id: true } });
+      if (!found) throw new HttpError(404, "No case with this code");
+      const c = await this.lockCase(tx, found.id);
+      if (!["asking", "accepted", "hold_expired"].includes(c.status)) throw new HttpError(409, "This case is closed", { reason: "closed" });
+      const events = await tx.caseEvent.findMany({ where: { caseId: c.id, kind: { in: GROUP_EVENTS } }, orderBy: { at: "asc" }, select: { at: true, kind: true, data: true } });
+      const open = pendingGroupAsk(events);
+      if (!open) throw new HttpError(409, "No hospital is asking for the blood group", { reason: "no_ask" });
+      await tx.case.update({ where: { id: c.id }, data: { bloodGroup: group } });
+      await this.event(tx, c.id, "blood_group_given", { group: BLOOD_LABEL[group], askedBy: open.hospitalId }, now);
+      const holding = await tx.hospitalRequest.findMany({ where: { caseId: c.id, status: { in: ["waiting", "accepted"] } }, select: { hospitalId: true } });
+      return { caseId: c.id, touched: [open.hospitalId, ...holding.map((h) => h.hospitalId)] };
+    });
+    await this.publish(out.caseId, out.touched);
+    return { bloodGroup: BLOOD_LABEL[group] };
   }
 
   /**
@@ -704,6 +760,22 @@ function aiForScreen(ai: Classification) {
 /** Danger answers that belong to this type's questions (and the right-now answer); the rest are dropped. */
 function onlyQuestionsOf(type: EmergencyType, danger: Record<string, boolean>) {
   return Object.fromEntries(Object.entries(danger).filter(([k]) => k === DANGER_NOW || DANGER_QUESTIONS[type].some((q) => q.id === k)));
+}
+
+/** The timeline kinds of a hospital's blood-group ask and the family's answer. */
+export const GROUP_EVENTS = ["blood_group_asked", "blood_group_given"];
+
+/**
+ * The hospital's blood-group ask still waiting for the family's answer, from
+ * the case's timeline in time order: the newest ask with no answer after it.
+ */
+export function pendingGroupAsk(events: { at: Date; kind: string; data: Prisma.JsonValue }[]): { at: Date; hospitalId: string } | null {
+  let open: { at: Date; hospitalId: string } | null = null;
+  for (const e of events) {
+    if (e.kind === "blood_group_asked") open = { at: e.at, hospitalId: String((e.data as { hospitalId?: string } | null)?.hospitalId ?? "") };
+    else if (e.kind === "blood_group_given") open = null;
+  }
+  return open;
 }
 
 /** Prisma's "table does not exist" (a migration that hasn't run yet). */

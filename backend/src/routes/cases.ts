@@ -57,7 +57,9 @@ const CalmBody = z.object({
   areaId: z.string().max(50).optional(),
 });
 
-const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+const GroupAnswer = z.object({ group: z.enum(BLOOD_LABELS) });
+
+const BN_DIGITS ="০১২৩৪৫৬৭৮৯";
 const bnNumber = (n: number) => String(n).replace(/\d/g, (d) => BN_DIGITS[Number(d)]!);
 
 /** The 429 a family sees when a case limit is hit, in both languages. */
@@ -161,6 +163,13 @@ export function caseRoutes(service: CaseService, limiter = new CaseLimiter(), re
   r.post("/calm", calmLimit, async (req, res) => {
     const b = CalmBody.parse(req.body);
     res.status(201).json(await service.recordCalm(b));
+  });
+
+  /** The family answers a hospital's ask for the blood group ("A+" ... "O-" or "unknown"). */
+  const answerLimit = rateLimit({ ...common });
+  r.post("/:code/blood-group", answerLimit, async (req, res) => {
+    const b = GroupAnswer.parse(req.body);
+    res.json(await service.answerBloodGroup(param(req.params.code), BLOOD_FROM_LABEL[b.group]!));
   });
 
   /** Live status for the family. A wrong and a malformed code get the same 404. */

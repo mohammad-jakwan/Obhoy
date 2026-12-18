@@ -306,7 +306,7 @@ function Desk() {
     } catch (e) {
       if (e instanceof api.ApiError && e.status === 401) return signOut();
       const reason = e instanceof api.ApiError ? e.body.reason : undefined;
-      const known = ["already_taken", "timed_out", "not_waiting", "unchanged", "not_open"];
+      const known = ["already_taken", "timed_out", "not_waiting", "unchanged", "not_open", "group_known"];
       say(tt(lang, reason && known.includes(reason) ? (`err.${reason}` as TriageKey) : "err.generic"));
     }
     setReloads((n) => n + 1);
@@ -318,6 +318,7 @@ function Desk() {
         arrived: (id) => guard(() => api.arrived(token, id)),
         change: (id, level, type, reason) => guard(() => api.changeCase(token, id, level, type, reason)),
         askBlood: (id, bags, group) => guard(() => api.requestBlood(token, id, bags, group)),
+        askGroup: (id) => guard(() => api.askBloodGroup(token, id)),
       }
     : null;
   const saveStock = async (blood: { group: string; bags: number }[], vials: number) => {

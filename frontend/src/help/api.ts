@@ -83,6 +83,8 @@ export interface FamilyStatus {
   red: boolean;
   bleeding: boolean;
   bloodGroup: string | null;
+  /** A hospital is asking for the patient's blood group and the family hasn't answered yet. */
+  bloodGroupAsk?: { at: string; hospital: { id: string; nameEn: string; nameBn: string } } | null;
   /** Where the patient is; missing on servers older than the status map. */
   lat?: number;
   lng?: number;
@@ -172,3 +174,7 @@ export const sendCase = (body: NewCase) =>
   call<{ code: string; level: Level; status: string }>("/cases", { method: "POST", body: JSON.stringify(body) });
 
 export const getStatus = (code: string) => call<FamilyStatus>(`/cases/${encodeURIComponent(code)}`);
+
+/** The family answers a hospital's ask for the blood group: "A+" ... "O-" or "unknown". */
+export const answerBloodGroup = (code: string, group: string) =>
+  call<{ bloodGroup: string }>(`/cases/${encodeURIComponent(code)}/blood-group`, { method: "POST", body: JSON.stringify({ group }) });

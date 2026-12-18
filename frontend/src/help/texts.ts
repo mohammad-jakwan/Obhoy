@@ -339,6 +339,17 @@ const T = {
   "status.notFound": { en: "We couldn't find this request.", bn: "এই অনুরোধটি খুঁজে পাওয়া যায়নি।" },
   "status.live": { en: "Live", bn: "লাইভ" },
   // NEW
+  // NEW: the hospital asking for the blood group
+  "groupAsk.new": { en: "New", bn: "নতুন" },
+  "groupAsk.title": { en: "The hospital is asking for the patient's blood group", bn: "হাসপাতাল রোগীর রক্তের গ্রুপ জানতে চাইছে" },
+  "groupAsk.who": { en: "Asked by {hospital}, {ago}", bn: "{hospital} জানতে চেয়েছে, {ago}" },
+  "groupAsk.tap": { en: "Tap it if you know it. They will get it at once.", bn: "জানলে ট্যাপ করুন। তারা সাথে সাথে পাবে।" },
+  "groupAsk.note": {
+    en: "If you don't know, tap Don't know. The hospital will test the blood when you arrive, so don't wait.",
+    bn: "না জানলে “জানি না” ট্যাপ করুন। পৌঁছানোর পর হাসপাতাল রক্ত পরীক্ষা করবে, তাই অপেক্ষা করবেন না।",
+  },
+  "groupAsk.sent": { en: "Sent to the hospital: {group}", bn: "হাসপাতালে পাঠানো হয়েছে: {group}" },
+  "groupAsk.failed": { en: "Couldn't send it. Check the internet and tap again.", bn: "পাঠানো যায়নি। ইন্টারনেট দেখে আবার ট্যাপ করুন।" },
   "status.bloodAsk": {
     en: "{hospital} asks for {n} bags of {group} blood. Ask relatives or friends with this group to come and donate.",
     bn: "{hospital} {group} গ্রুপের {n} ব্যাগ রক্ত চেয়েছে। এই গ্রুপের আত্মীয় বা বন্ধুদের এসে রক্ত দিতে বলুন।",

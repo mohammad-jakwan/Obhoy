@@ -3,7 +3,7 @@
 // keyed by the case code); a slow poll covers a dropped connection.
 import { useEffect, useMemo, useState } from "react";
 import { io } from "socket.io-client";
-import { ApiError, SOCKET_URL, getStatus, type BloodInfo, type FamilyStatus, type HospitalBrief, type Missing } from "./api";
+import { ApiError, SOCKET_URL, answerBloodGroup, getStatus, type BloodInfo, type FamilyStatus, type HospitalBrief, type Missing } from "./api";
 import { PhoneIcon } from "./icons";
 import { Note } from "./Shell";
 import { StatusMap } from "./StatusMap";
@@ -133,6 +133,60 @@ function Call999({ lang, title, body }: { lang: Lang; title: string; body: strin
   );
 }
 
+const BLOOD_CHIPS = ["A+", "B+", "O+", "AB+", "A-", "B-", "O-", "AB-"];
+
+/**
+ * A hospital asks for the patient's blood group: 8 groups and "Don't know".
+ * The answer goes straight to the hospitals; the live status then drops the card.
+ */
+function GroupAsk({ lang, code, ask, now, onSent }: { lang: Lang; code: string; ask: NonNullable<FamilyStatus["bloodGroupAsk"]>; now: number; onSent: (group: string) => void }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  async function pick(group: string) {
+    if (busy) return;
+    setBusy(group);
+    setFailed(false);
+    try {
+      await answerBloodGroup(code, group);
+      onSent(group);
+    } catch (e) {
+      // Already answered (on another phone, or a double tap): nothing more to do.
+      if (e instanceof ApiError && e.body.reason === "no_ask") onSent(group);
+      else setFailed(true);
+    } finally {
+      setBusy(null);
+    }
+  }
+  return (
+    <section className="glass flex flex-col gap-2.5 border-2 border-wine p-4" role="alert">
+      <p className="flex items-center gap-2 text-sm text-ink-2">
+        <span className="rounded-full bg-wine px-3 py-0.5 text-xs font-bold text-white">{t(lang, "groupAsk.new")}</span>
+        {t(lang, "groupAsk.who", { hospital: lang === "bn" ? ask.hospital.nameBn : ask.hospital.nameEn, ago: ago(lang, ask.at, now) ?? "" })}
+      </p>
+      <p className="text-xl font-bold leading-snug">{t(lang, "groupAsk.title")}</p>
+      <p className="text-[15px] text-ink-2">{t(lang, "groupAsk.tap")}</p>
+      <div className="grid grid-cols-4 gap-2">
+        {[...BLOOD_CHIPS, "unknown"].map((g) => (
+          <button
+            key={g}
+            type="button"
+            disabled={!!busy}
+            aria-busy={busy === g}
+            onClick={() => pick(g)}
+            className={`h-12 rounded-2xl font-semibold disabled:opacity-60 ${g === "unknown" ? "col-span-4 text-base" : "text-lg"} ${
+              busy === g ? "border-2 border-wine bg-wine-soft text-wine" : "border border-line bg-white text-ink"
+            }`}
+          >
+            {g === "unknown" ? t(lang, "blood.unknown") : g}
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-ink-2">{t(lang, "groupAsk.note")}</p>
+      {failed ? <Note tone="amber">{t(lang, "groupAsk.failed")}</Note> : null}
+    </section>
+  );
+}
+
 /** `onClosed` runs once the case is over, so the phone can forget it. */
 export function StatusView({ lang, code, onClosed }: { lang: Lang; code: string; onClosed?: () => void }) {
   const [s, setS] = useState<FamilyStatus | null>(null);
@@ -140,6 +194,8 @@ export function StatusView({ lang, code, onClosed }: { lang: Lang; code: string;
   const [now, setNow] = useState(() => Date.now());
   const [online, setOnline] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  // The group this phone sent, and which ask it answered (a later ask shows again).
+  const [groupSent, setGroupSent] = useState<{ group: string; ask: string } | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -213,6 +269,12 @@ export function StatusView({ lang, code, onClosed }: { lang: Lang; code: string;
         </span>
       </div>
       <p className="text-sm text-ink-2">{pick(lang, TYPE_NAME[s.type])}{s.bloodGroup ? ` · ${s.bloodGroup === "unknown" ? t(lang, "blood.unknown") : s.bloodGroup}` : ""}</p>
+
+      {s.bloodGroupAsk && s.bloodGroupAsk.at !== groupSent?.ask ? (
+        <GroupAsk lang={lang} code={code} ask={s.bloodGroupAsk} now={serverNow} onSent={(group) => setGroupSent({ group, ask: s.bloodGroupAsk!.at })} />
+      ) : groupSent && !closed ? (
+        <Note>{t(lang, "groupAsk.sent", { group: groupSent.group === "unknown" ? t(lang, "blood.unknown") : groupSent.group })}</Note>
+      ) : null}
 
       {deskChange ? <p className="text-sm text-ink">{t(lang, "status.deskChanged", { level: t(lang, `level.${s.level}` as TextKey) })}</p> : null}
 

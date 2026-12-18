@@ -110,6 +110,7 @@ export interface Actions {
   change: (id: string, level: Level, type: EmergencyType, reason: string) => Promise<void>;
   arrived: (id: string) => Promise<void>;
   askBlood: (id: string, bags: number, group?: string) => Promise<void>;
+  askGroup: (id: string) => Promise<void>;
 }
 
 /** The doctor's name, filled in with the last one used, then Confirm. */
@@ -513,14 +514,15 @@ export function CaseDetail({
             <span className="font-normal text-t-ink-2">{tt(lang, "case.contactClosed")}</span>
           )}
         </Field>
-        {c.bloodGroup ? (
+        {c.bloodGroup || c.bloodGroupAsk || waiting || coming ? (
           <Field label={tt(lang, "case.blood")}>
-            {c.bloodGroup === "unknown" ? tt(lang, "case.bloodUnknown") : c.bloodGroup}
+            {!c.bloodGroup ? tt(lang, "case.bloodNone") : c.bloodGroup === "unknown" ? tt(lang, "case.bloodUnknown") : c.bloodGroup}
             {c.compatibleBags != null && c.compatibleLabel ? (
               <span className="block text-sm font-normal text-t-ink-2">
                 {tt(lang, "case.bags", { n: c.compatibleBags, label: tt(lang, `stock.${c.compatibleLabel}`) })}
               </span>
             ) : null}
+            <GroupAskLine lang={lang} r={r} canAsk={waiting || coming} onAsk={() => actions.askGroup(r.id)} />
           </Field>
         ) : null}
       </dl>
@@ -569,6 +571,49 @@ export function CaseDetail({
         </div>
       ) : null}
     </article>
+  );
+}
+
+/**
+ * Asking the family for the patient's blood group, when it isn't known: the
+ * button, then "waiting for their answer", then the answer (it comes back live).
+ */
+function GroupAskLine({ lang, r, canAsk, onAsk }: { lang: Lang; r: DeskRequest; canAsk: boolean; onAsk: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const c = r.case;
+  const ask = c.bloodGroupAsk;
+  const known = !!c.bloodGroup && c.bloodGroup !== "unknown";
+  const line =
+    ask && !ask.answered
+      ? tt(lang, ask.here ? "group.asked" : "group.askedThere", { time: timeOfDay(lang, ask.at) })
+      : ask?.answered && ask.answeredAt
+        ? ask.answer === "unknown"
+          ? tt(lang, "group.dontKnow", { time: timeOfDay(lang, ask.answeredAt) })
+          : tt(lang, "group.answered", { group: ask.answer ?? "", time: timeOfDay(lang, ask.answeredAt) })
+        : null;
+  const showButton = canAsk && !known && !(ask && !ask.answered);
+  return (
+    <>
+      {line ? <span className={`mt-0.5 block text-sm ${ask?.answered ? "font-semibold text-t-ink" : "font-normal text-t-ink-2"}`}>{line}</span> : null}
+      {showButton ? (
+        <button
+          type="button"
+          disabled={busy}
+          aria-busy={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              await onAsk();
+            } finally {
+              setBusy(false);
+            }
+          }}
+          className={`${SECONDARY} mt-1.5 h-9 px-3 text-sm`}
+        >
+          {tt(lang, "group.ask")}
+        </button>
+      ) : null}
+    </>
   );
 }
 

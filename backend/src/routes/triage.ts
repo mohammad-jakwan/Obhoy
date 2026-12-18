@@ -5,7 +5,7 @@ import { HttpError, param } from "../http.js";
 import { assertHospitalAccess, authOf, requireRole } from "../auth/middleware.js";
 import { BLOOD_LABEL, DONORS, EMERGENCY_TYPES, assessDanger, checkReasons, stockLabel, type AiReading } from "../lib/catalog.js";
 import { caseNeeds } from "../lib/plan.js";
-import type { CaseService } from "../cases/service.js";
+import { GROUP_EVENTS, pendingGroupAsk, type CaseService } from "../cases/service.js";
 
 const BLOOD_IN: Record<string, BloodGroup> = {
   "A+": "A_POS", "A-": "A_NEG", "B+": "B_POS", "B-": "B_NEG", "AB+": "AB_POS", "AB-": "AB_NEG", "O+": "O_POS", "O-": "O_NEG",
@@ -70,7 +70,7 @@ async function deskItems(prisma: PrismaClient, rows: DeskRow[]) {
       : [],
     allCases.length
       ? prisma.caseEvent.findMany({
-          where: { caseId: { in: allCases }, kind: { in: ["desk_changed", "family_asked_hospital"] } },
+          where: { caseId: { in: allCases }, kind: { in: ["desk_changed", "family_asked_hospital", ...GROUP_EVENTS] } },
           orderBy: { at: "desc" },
           select: { caseId: true, at: true, kind: true, data: true },
         })
@@ -101,6 +101,20 @@ async function deskItems(prisma: PrismaClient, rows: DeskRow[]) {
           last.data as { hospitalId?: string; from?: { level: string; type: string }; to?: { level: string; type: string }; reason?: string },
         )
       : null;
+    // The family's answer to a hospital's blood-group ask, or the ask still waiting.
+    const groupEvents = changes.filter((e) => e.caseId === c.id && GROUP_EVENTS.includes(e.kind)).reverse();
+    const lastAsk = [...groupEvents].reverse().find((e) => e.kind === "blood_group_asked");
+    const pending = pendingGroupAsk(groupEvents);
+    const lastAnswer = [...groupEvents].reverse().find((e) => e.kind === "blood_group_given");
+    const bloodGroupAsk = lastAsk
+      ? {
+          at: lastAsk.at,
+          here: (lastAsk.data as { hospitalId?: string }).hospitalId === q.hospitalId,
+          answered: !pending,
+          answer: !pending && lastAnswer ? ((lastAnswer.data as { group?: string }).group ?? null) : null,
+          answeredAt: !pending && lastAnswer ? lastAnswer.at : null,
+        }
+      : null;
     // A nurse has looked at it and set the level: no more "Check".
     const check = deskChange ? [] : checkReasons({ type: c.type, freeText: c.freeText, danger: c.danger as Record<string, unknown>, ai: c.ai as AiReading | null });
     const d = assessDanger(c.type, c.danger as Record<string, boolean>, c.freeText ?? undefined);
@@ -117,6 +131,7 @@ async function deskItems(prisma: PrismaClient, rows: DeskRow[]) {
         check,
         deskChange,
         // Help said "This may not be an emergency" and the family chose a hospital anyway.
+        bloodGroupAsk,
         askedForHospital: changes.some((e) => e.caseId === c.id && e.kind === "family_asked_hospital"),
         // The danger words in the family's message, and whether they said "No" to the right-now question.
         dangerWords: d.dangerWords.map((w) => w.words),
@@ -255,6 +270,11 @@ export function triageRoutes(prisma: PrismaClient, service: CaseService): Router
   /** The patient is here: closes the case. */
   r.post("/requests/:id/arrived", requireRole("HOSPITAL_STAFF"), async (req, res) => {
     res.json(await service.arrived(authOf(res), parseUuid(param(req.params.id))));
+  });
+
+  /** Ask the family for the patient's blood group: a hospital asked, or the one that took the patient. */
+  r.post("/requests/:id/blood-group", requireRole("HOSPITAL_STAFF"), async (req, res) => {
+    res.json(await service.askBloodGroup(authOf(res), parseUuid(param(req.params.id))));
   });
 
   /** Ask the family for blood donors: only the hospital that took the patient. */

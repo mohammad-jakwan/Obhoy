@@ -96,6 +96,8 @@ export interface DeskRequest {
     bleeding: boolean;
     /** "A+" ... "O-", "unknown", or null when not bleeding. */
     bloodGroup: string | null;
+    /** A hospital's ask for the blood group (newest), and the family's answer once given. */
+    bloodGroupAsk?: { at: string; here: boolean; answered: boolean; answer: string | null; answeredAt: string | null } | null;
     freeText: string | null;
     lat: number;
     lng: number;
@@ -189,6 +191,9 @@ export const arrived = (token: string, id: string) => post(`/triage/requests/${i
 /** A nurse sets the level and type, with a reason; the family and Radar update at once. */
 export const changeCase = (token: string, id: string, level: Level, type: EmergencyType, reason: string) =>
   post(`/triage/requests/${id}/change`, token, { level, type, reason });
+/** Ask the family for the patient's blood group; their answer comes back live. */
+export const askBloodGroup = (token: string, id: string) => post(`/triage/requests/${id}/blood-group`, token, {});
+
 export const requestBlood = (token: string, id: string, bags: number, group?: string) =>
   post(`/triage/requests/${id}/blood`, token, group ? { bags, group } : { bags });
 
