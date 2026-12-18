@@ -4,8 +4,20 @@ import type { PrismaClient } from "../generated/prisma/client.js";
 import { HttpError } from "../http.js";
 import type { Notifier } from "../notify.js";
 import { authOf } from "../auth/middleware.js";
-import { REPORTING_MS } from "../lib/radar.js";
-import { buildOverview, nearbyIcu } from "../radar/overview.js";
+import { REPORTING_MS, readUpdatedAt, type DemoClock } from "../lib/radar.js";
+import { buildOverview, nearbyIcu, readDemoClock } from "../radar/overview.js";
+
+type UnitRow = { unit: string; totalBeds: number; freeBeds: number; updatedAt: Date };
+
+/** One hospital's ICU beds and whether it is reporting (demo times read as just seeded). */
+function icuOf(units: UnitRow[], demo: boolean, clock: DemoClock, now: number) {
+  const icu = units.find((u) => u.unit === "icu");
+  const last = units.reduce<Date | null>((m, u) => {
+    const t = readUpdatedAt(u.updatedAt, demo, clock);
+    return !m || t > m ? t : m;
+  }, null);
+  return { icuBeds: icu?.totalBeds ?? 0, icuFree: icu?.freeBeds ?? 0, updatedAt: last, reporting: !!last && now - last.getTime() <= REPORTING_MS };
+}
 
 const MassBody = z.object({
   districtId: z.string().min(1).max(40),
@@ -29,6 +41,7 @@ export function radarRoutes(prisma: PrismaClient, notifier: Notifier, opts: { de
   /** Every hospital in scope with its ICU beds and whether it is reporting. */
   r.get("/hospitals", async (_req, res) => {
     const now = Date.now();
+    const clock = await readDemoClock(prisma, opts.demo, new Date(now));
     const hospitals = await prisma.hospital.findMany({
       where: scope,
       orderBy: [{ districtId: "asc" }, { nameEn: "asc" }],
@@ -39,17 +52,7 @@ export function radarRoutes(prisma: PrismaClient, notifier: Notifier, opts: { de
       },
     });
     res.json({
-      hospitals: hospitals.map(({ units, ...h }) => {
-        const icu = units.find((u) => u.unit === "icu");
-        const last = units.reduce<Date | null>((m, u) => (!m || u.updatedAt > m ? u.updatedAt : m), null);
-        return {
-          ...h,
-          icuBeds: icu?.totalBeds ?? 0,
-          icuFree: icu?.freeBeds ?? 0,
-          updatedAt: last,
-          reporting: !!last && now - last.getTime() <= REPORTING_MS,
-        };
-      }),
+      hospitals: hospitals.map(({ units, ...h }) => ({ ...h, ...icuOf(units, h.demo, clock, now) })),
     });
   });
 
@@ -59,15 +62,12 @@ export function radarRoutes(prisma: PrismaClient, notifier: Notifier, opts: { de
     const d = await prisma.district.findUnique({ where: { id }, select: { id: true, nameBn: true, nameEn: true } });
     if (!d) throw new HttpError(404, "No such district");
     const now = Date.now();
+    const clock = await readDemoClock(prisma, opts.demo, new Date(now));
     const hospitals = await prisma.hospital.findMany({
       where: { ...scope, districtId: id },
       select: { id: true, nameBn: true, nameEn: true, demo: true, units: { select: { unit: true, totalBeds: true, freeBeds: true, updatedAt: true } } },
     });
-    const rows = hospitals.map(({ units, ...h }) => {
-      const icu = units.find((u) => u.unit === "icu");
-      const last = units.reduce<Date | null>((m, u) => (!m || u.updatedAt > m ? u.updatedAt : m), null);
-      return { ...h, icuBeds: icu?.totalBeds ?? 0, icuFree: icu?.freeBeds ?? 0, updatedAt: last, reporting: !!last && now - last.getTime() <= REPORTING_MS };
-    });
+    const rows = hospitals.map(({ units, ...h }) => ({ ...h, ...icuOf(units, h.demo, clock, now) }));
     // Real hospitals first, then those with an ICU, the fullest first.
     rows.sort((a, b) => Number(a.demo) - Number(b.demo) || Number(b.icuBeds > 0) - Number(a.icuBeds > 0) || a.icuFree - b.icuFree || b.icuBeds - a.icuBeds || a.nameEn.localeCompare(b.nameEn));
     res.json({ district: d, hospitals: rows });
@@ -89,7 +89,8 @@ export function radarRoutes(prisma: PrismaClient, notifier: Notifier, opts: { de
     const payload = { ...alert, nameBn: d.nameBn, nameEn: d.nameEn };
     for (const h of desks) notifier.toHospital(h.id, "mass-casualty", payload);
     notifier.toRadar("mass-casualty", payload);
-    res.status(201).json({ alert: payload, desksRung: desks.length, nearby: await nearbyIcu(prisma, opts.demo, districtId) });
+    const clock = await readDemoClock(prisma, opts.demo, new Date());
+    res.status(201).json({ alert: payload, desksRung: desks.length, nearby: await nearbyIcu(prisma, opts.demo, districtId, clock) });
   });
 
   r.post("/mass-casualty/:id/end", async (req, res) => {

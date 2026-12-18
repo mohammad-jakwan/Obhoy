@@ -35,7 +35,8 @@ export interface AppDeps {
  *   POST /cases/assess                     family, before sending: level, questions, danger words
  *   GET  /cases/:code                      family, the code is the key
  *   GET  /places/areas                     family: areas to pick by hand
- *   /triage/...                            HOSPITAL_STAFF (own hospital) or ADMIN (read)
+ *   /triage/...                            HOSPITAL_STAFF (own hospital); ADMIN only /me and stock (read),
+ *                                          never a request, case or family detail
  *     GET  /triage/me                     who is signed in, and their hospital
  *     GET  /triage/desk                   staff: their hospital's beds, doctors, equipment, blood, prices, today
  *     PUT  /triage/hospitals/:id/beds     staff: set free beds per unit (Radar is told)

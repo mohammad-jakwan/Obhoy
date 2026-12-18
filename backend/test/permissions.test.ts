@@ -76,9 +76,14 @@ describe("staff see only their own hospital", () => {
   });
 });
 
-describe("ADMIN reads everything, changes nothing", () => {
-  it("reads any hospital's request and stock, and Radar", async () => {
-    assert.equal((await request(app).get(`/triage/requests/${requestId}`).set(as(admin))).status, 200);
+describe("ADMIN (the Radar planner) sees counts, changes nothing", () => {
+  it("never reads a request, a case or a family's details", async () => {
+    assert.equal((await request(app).get("/triage/requests").set(as(admin))).status, 403);
+    assert.equal((await request(app).get("/triage/requests?hospitalId=merul").set(as(admin))).status, 403);
+    assert.equal((await request(app).get(`/triage/requests/${requestId}`).set(as(admin))).status, 403);
+  });
+
+  it("reads any hospital's stock, and Radar", async () => {
     assert.equal((await request(app).get("/triage/hospitals/merul/stock").set(as(admin))).status, 200);
     const radar = await request(app).get("/radar/hospitals").set(as(admin));
     assert.equal(radar.status, 200);

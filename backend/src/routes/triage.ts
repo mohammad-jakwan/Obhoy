@@ -168,11 +168,12 @@ export function triageRoutes(prisma: PrismaClient, service: CaseService): Router
     });
   });
 
-  /** Staff: their hospital's requests. Admin: everyone's, optionally one hospital. */
-  r.get("/requests", async (req, res) => {
-    const user = authOf(res);
-    const hospitalId =
-      user.role === "HOSPITAL_STAFF" ? user.hospitalId! : typeof req.query.hospitalId === "string" ? req.query.hospitalId : undefined;
+  /**
+   * Requests carry the case and the family's details, so only the hospital's own
+   * desk reads them. Planners (ADMIN) see counts on Radar, never single cases.
+   */
+  r.get("/requests", requireRole("HOSPITAL_STAFF"), async (_req, res) => {
+    const hospitalId = authOf(res).hospitalId!;
     const rows = await prisma.hospitalRequest.findMany({
       where: { hospitalId },
       orderBy: { sentAt: "desc" },
@@ -183,11 +184,11 @@ export function triageRoutes(prisma: PrismaClient, service: CaseService): Router
       // The desk's countdowns run on the server's clock, not the browser's.
       serverTime: new Date(),
       requests: await deskItems(prisma, rows),
-      unread: hospitalId ? await service.unreadCount(hospitalId) : null,
+      unread: await service.unreadCount(hospitalId),
     });
   });
 
-  r.get("/requests/:id", async (req, res) => {
+  r.get("/requests/:id", requireRole("HOSPITAL_STAFF"), async (req, res) => {
     const q = await prisma.hospitalRequest.findUnique({
       where: { id: parseUuid(param(req.params.id)) },
       include: { case: { select: CASE_FOR_DESK } },
@@ -226,8 +227,9 @@ export function triageRoutes(prisma: PrismaClient, service: CaseService): Router
   });
 
   /**
-   * The desk sets its free beds per unit (never more than the unit has).
-   * Radar is told at once, so its tiles and totals move without a reload.
+   * The desk sets its free beds per unit (never more than the unit has). Every
+   * unit sent counts as updated now, even with the same number: "Confirm beds"
+   * keeps a hospital reporting on Radar. Radar is told at once.
    */
   r.put("/hospitals/:hospitalId/beds", requireRole("HOSPITAL_STAFF"), async (req, res) => {
     const hospitalId = param(req.params.hospitalId);
@@ -240,7 +242,7 @@ export function triageRoutes(prisma: PrismaClient, service: CaseService): Router
       if (u.freeBeds > row.totalBeds) throw new HttpError(400, `More free beds than the ${u.unit} unit has (${row.totalBeds})`);
     }
     await prisma.$transaction(
-      units.map((u) => prisma.hospitalUnit.update({ where: { hospitalId_unit: { hospitalId, unit: u.unit } }, data: { freeBeds: u.freeBeds } })),
+      units.map((u) => prisma.hospitalUnit.update({ where: { hospitalId_unit: { hospitalId, unit: u.unit } }, data: { freeBeds: u.freeBeds, updatedAt: new Date() } })),
     );
     const h = await prisma.hospital.findUniqueOrThrow({
       where: { id: hospitalId },

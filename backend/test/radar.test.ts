@@ -12,8 +12,11 @@ import { hashPassword } from "../src/lib/password.js";
 import {
   ICU_TYPES,
   PRIVACY_MIN,
+  REPORTING_MS,
   coverageBand,
+  demoClock,
   groupSmall,
+  readUpdatedAt,
   rankSupport,
   shortfall,
   shownCount,
@@ -22,6 +25,7 @@ import {
   type DistrictFigures,
 } from "../src/lib/radar.js";
 import type { Notifier } from "../src/notify.js";
+import { buildOverview } from "../src/radar/overview.js";
 import { ADMIN_PASSWORD, STAFF_PASSWORD, keepBeds, login, prisma } from "./helpers.js";
 
 const sent: { to: string; event: string; payload: any }[] = [];
@@ -83,6 +87,18 @@ describe("Radar sums", () => {
     assert.equal(others, 5);
     assert.equal(shownCount(4), null);
     assert.equal(shownCount(5), 5);
+  });
+
+  it("reads the demo as just seeded: its times move with the clock, real ones never", () => {
+    const seededAt = new Date("2026-12-18T10:00:00Z");
+    const now = new Date("2026-12-20T13:00:00Z"); // 2 days and 3 hours later
+    const clock = demoClock(seededAt, now);
+    assert.equal(clock.shiftMs, 51 * 3600_000);
+    assert.equal(clock.shiftDays, 2);
+    const updated = new Date("2026-12-18T02:00:00Z"); // 8 h before seeding
+    assert.equal(readUpdatedAt(updated, true, clock).getTime(), now.getTime() - 8 * 3600_000);
+    assert.equal(readUpdatedAt(updated, false, clock), updated);
+    assert.deepEqual(demoClock(null, now), { shiftMs: 0, shiftDays: 0 });
   });
 });
 
@@ -151,6 +167,23 @@ describe("Radar API", () => {
     assert.equal(now.short, Math.max(0, now.need - now.icuFree));
   });
 
+  it("counts confirmed beds as an update, even with the same numbers", async () => {
+    // Two days without an update: not reporting.
+    const stale = new Date(Date.now() - 2 * 86_400_000);
+    await prisma.hospitalUnit.updateMany({ where: { hospitalId: desk.hospitalId }, data: { updatedAt: stale } });
+    const listed = async () =>
+      (await request(app).get(`/radar/districts/${desk.districtId}/hospitals`).set(as(admin))).body.hospitals.find((h: any) => h.id === desk.hospitalId);
+    assert.equal((await listed()).reporting, false);
+    const units = await prisma.hospitalUnit.findMany({ where: { hospitalId: desk.hospitalId }, select: { unit: true, freeBeds: true } });
+    const put = await request(app).put(`/triage/hospitals/${desk.hospitalId}/beds`).set(as(staff)).send({ units });
+    assert.equal(put.status, 200, JSON.stringify(put.body));
+    // The numbers stay as they were; only the update time moves.
+    for (const u of units) assert.equal(put.body.units.find((x: any) => x.unit === u.unit)?.freeBeds, u.freeBeds);
+    const again = await listed();
+    assert.equal(again.reporting, true);
+    assert.ok(Date.now() - new Date(again.updatedAt).getTime() < 60_000);
+  });
+
   it("keeps free beds within the unit and the desk to its own hospital", async () => {
     const tooMany = await request(app).put(`/triage/hospitals/${desk.hospitalId}/beds`).set(as(staff)).send({ units: [{ unit: "icu", freeBeds: desk.totalBeds + 1 }] });
     assert.equal(tooMany.status, 400);
@@ -189,6 +222,20 @@ describe("Radar API", () => {
     assert.equal(res.status, 200);
     assert.ok(res.body.hospitals.some((h: any) => h.id === desk.hospitalId && h.demo === false));
     assert.equal((await request(app).get("/radar/districts/nowhere/hospitals").set(as(admin))).status, 404);
+  });
+});
+
+describe("the demo never goes stale", () => {
+  it("reports the same demo hospitals two days later; only real ones age", async () => {
+    const now = new Date();
+    const later = new Date(now.getTime() + 48 * 3600_000);
+    // Real hospitals reporting at a given time, straight from their units.
+    const real = await prisma.hospital.findMany({ where: { demo: false }, select: { units: { select: { updatedAt: true } } } });
+    const realReporting = (t: Date) =>
+      real.filter((h) => h.units.some((u) => t.getTime() - u.updatedAt.getTime() <= REPORTING_MS)).length;
+    const [a, b] = await Promise.all([buildOverview(prisma, { demo: true, now }), buildOverview(prisma, { demo: true, now: later })]);
+    assert.equal(a.coverage.hospitals, b.coverage.hospitals);
+    assert.equal(a.coverage.reporting - realReporting(now), b.coverage.reporting - realReporting(later));
   });
 });
 

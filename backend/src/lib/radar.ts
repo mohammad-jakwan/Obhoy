@@ -112,3 +112,30 @@ export function dhakaDay(at: Date): Date {
 export function daysAgo(day: Date, today: Date): number {
   return Math.round((today.getTime() - dhakaDay(day).getTime()) / 86_400_000);
 }
+
+/**
+ * The fictional demo is read as if it had just been seeded, so it never goes
+ * stale: its hospitals' "beds updated" times move forward by the time since
+ * seeding, and its daily history by the whole Dhaka days since. Nothing is
+ * written; real hospitals and real history are never shifted.
+ */
+export interface DemoClock {
+  shiftMs: number;
+  shiftDays: number;
+}
+
+export const NO_SHIFT: DemoClock = { shiftMs: 0, shiftDays: 0 };
+
+/** `seededAt`: when the demo seed ran (its hospitals' creation time), or null without demo data. */
+export function demoClock(seededAt: Date | null, now: Date): DemoClock {
+  if (!seededAt) return NO_SHIFT;
+  return {
+    shiftMs: Math.max(0, now.getTime() - seededAt.getTime()),
+    shiftDays: Math.max(0, daysAgo(seededAt, dhakaDay(now))),
+  };
+}
+
+/** A unit's "beds updated" time as Radar reads it: demo times move with the clock. */
+export function readUpdatedAt(updatedAt: Date, demo: boolean, clock: DemoClock): Date {
+  return demo && clock.shiftMs ? new Date(updatedAt.getTime() + clock.shiftMs) : updatedAt;
+}

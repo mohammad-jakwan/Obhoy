@@ -111,9 +111,11 @@ export function BedsPage({
     setSaved(false);
     setFree((f) => ({ ...f, [unit]: Math.max(0, Math.min(total, n)) }));
   };
+  // Every unit is sent, changed or not: the desk has checked them all, and each
+  // counts as updated now (Confirm beds keeps the hospital reporting on Radar).
   const save = async () => {
     setBusy(true);
-    const ok = await onSave(changed.map((u) => ({ unit: u.unit, freeBeds: free[u.unit]! })));
+    const ok = await onSave(desk.units.map((u) => ({ unit: u.unit, freeBeds: free[u.unit] ?? u.freeBeds })));
     setBusy(false);
     setSaved(ok);
   };
@@ -169,8 +171,8 @@ export function BedsPage({
         </table>
       </div>
       <div className="flex items-center gap-3">
-        <button type="button" disabled={busy || !changed.length} aria-busy={busy} onClick={save} className={`${PRIMARY} h-11 px-5`}>
-          {tt(lang, "beds.save")}
+        <button type="button" disabled={busy} aria-busy={busy} onClick={save} className={`${PRIMARY} h-11 px-5`}>
+          {changed.length ? tt(lang, "beds.save") : tt(lang, "beds.confirm")}
         </button>
         <p role="status" className="text-sm text-t-ink-2">
           {saved ? tt(lang, "beds.saved") : changed.length ? tt(lang, "bloodp.unsaved") : ""}

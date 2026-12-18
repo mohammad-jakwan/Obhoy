@@ -4,20 +4,26 @@
 //  - need and "couldn't place" come from real Help cases, plus the fictional
 //    demo history in district_days while RADAR_DEMO=1;
 //  - past weeks' free beds come from the daily snapshots in district_days.
+// The demo is read as if it had just been seeded (demoClock), so it never goes
+// stale; nothing is written for that.
 import type { EmergencyType, PrismaClient } from "../generated/prisma/client.js";
 import { haversineKm } from "../lib/geo.js";
 import {
   ICU_TYPES,
   NEARBY_KM,
+  NO_SHIFT,
   REPORTING_MS,
   coverageBand,
   daysAgo,
+  demoClock,
   dhakaDay,
+  readUpdatedAt,
   groupSmall,
   rankSupport,
   shortfall,
   shownCount,
   weeklyNeed,
+  type DemoClock,
   type DistrictFigures,
 } from "../lib/radar.js";
 
@@ -49,8 +55,18 @@ function add(into: Counts, from: Counts) {
   for (const [t, n] of Object.entries(from) as [EmergencyType, number][]) into[t] = (into[t] ?? 0) + n;
 }
 
+/**
+ * How far to move the demo's times so it reads as just seeded (see demoClock).
+ * No shift when the demo is off or was never seeded.
+ */
+export async function readDemoClock(prisma: PrismaClient, demo: boolean, now: Date): Promise<DemoClock> {
+  if (!demo) return NO_SHIFT;
+  const { _max } = await prisma.hospital.aggregate({ where: { demo: true }, _max: { createdAt: true } });
+  return demoClock(_max.createdAt, now);
+}
+
 /** ICU beds, free ICU beds and reporting per district, from the hospitals in scope. */
-async function liveBeds(prisma: PrismaClient, demo: boolean, now: Date) {
+async function liveBeds(prisma: PrismaClient, demo: boolean, now: Date, clock: DemoClock = NO_SHIFT) {
   const hospitals = await prisma.hospital.findMany({
     where: demo ? {} : { demo: false },
     select: { districtId: true, demo: true, units: { select: { unit: true, totalBeds: true, freeBeds: true, updatedAt: true } } },
@@ -61,7 +77,10 @@ async function liveBeds(prisma: PrismaClient, demo: boolean, now: Date) {
     const row = by.get(h.districtId) ?? { real: blank(), demo: blank() };
     by.set(h.districtId, row);
     const l = h.demo ? row.demo : row.real;
-    const last = h.units.reduce<Date | null>((m, u) => (!m || u.updatedAt > m ? u.updatedAt : m), null);
+    const last = h.units.reduce<Date | null>((m, u) => {
+      const t = readUpdatedAt(u.updatedAt, h.demo, clock);
+      return !m || t > m ? t : m;
+    }, null);
     l.hospitals += 1;
     if (last && now.getTime() - last.getTime() <= REPORTING_MS) l.reporting += 1;
     if (last && (!l.lastUpdate || last > l.lastUpdate)) l.lastUpdate = last;
@@ -85,17 +104,20 @@ export async function buildOverview(prisma: PrismaClient, opts: { demo: boolean;
   const now = opts.now ?? new Date();
   const today = dhakaDay(now);
   const since = new Date(today.getTime() - (HISTORY_DAYS + 1) * 86_400_000);
+  const clock = await readDemoClock(prisma, opts.demo, now);
+  // Demo history is dated from its seed day; read it that many days later.
+  const demoSince = new Date(since.getTime() - clock.shiftDays * 86_400_000);
 
   const [divisions, districts, live, cases, days, alerts] = await Promise.all([
     prisma.division.findMany({ orderBy: { sort: "asc" } }),
     prisma.district.findMany({ select: { id: true, nameBn: true, nameEn: true, lat: true, lng: true, divisionId: true }, orderBy: { nameEn: "asc" } }),
-    liveBeds(prisma, opts.demo, now),
+    liveBeds(prisma, opts.demo, now, clock),
     prisma.case.findMany({
       where: { createdAt: { gte: since }, districtId: { not: null } },
       select: { districtId: true, type: true, status: true, createdAt: true },
     }),
     prisma.districtDay.findMany({
-      where: { day: { gte: since }, ...(opts.demo ? {} : { demo: false }) },
+      where: opts.demo ? { OR: [{ demo: false, day: { gte: since } }, { demo: true, day: { gte: demoSince } }] } : { demo: false, day: { gte: since } },
       select: { districtId: true, day: true, demo: true, icuFree: true, icuNeed: true, reporting: true, unplaced: true },
     }),
     prisma.massCasualty.findMany({ where: { endedAt: null }, orderBy: { createdAt: "desc" }, select: { id: true, districtId: true, note: true, createdAt: true } }),
@@ -116,7 +138,7 @@ export async function buildOverview(prisma: PrismaClient, opts: { demo: boolean;
   // Snapshot rows per district and day, real and demo kept apart.
   const dayRows = new Map<string, Map<number, { real?: DayRow; demo?: DayRow }>>();
   for (const r of days) {
-    const ago = daysAgo(r.day, today);
+    const ago = daysAgo(r.day, today) - (r.demo ? clock.shiftDays : 0);
     const m = dayRows.get(r.districtId) ?? new Map();
     dayRows.set(r.districtId, m);
     const slot = m.get(ago) ?? {};
@@ -248,15 +270,15 @@ export async function buildOverview(prisma: PrismaClient, opts: { demo: boolean;
       unplacedIcu7: shownCount(sum(r.unplaced7)) == null ? null : r.unplacedIcu7,
     })),
     support,
-    massCasualty: await Promise.all(alerts.map(async (a) => ({ ...a, nearby: await nearbyIcu(prisma, opts.demo, a.districtId) }))),
+    massCasualty: await Promise.all(alerts.map(async (a) => ({ ...a, nearby: await nearbyIcu(prisma, opts.demo, a.districtId, clock) }))),
   };
 }
 
 /** Free ICU beds in a district and in districts whose centre is within NEARBY_KM. */
-export async function nearbyIcu(prisma: PrismaClient, demo: boolean, districtId: string) {
+export async function nearbyIcu(prisma: PrismaClient, demo: boolean, districtId: string, clock: DemoClock = NO_SHIFT) {
   const [districts, live] = await Promise.all([
     prisma.district.findMany({ select: { id: true, nameBn: true, nameEn: true, lat: true, lng: true } }),
-    liveBeds(prisma, demo, new Date()),
+    liveBeds(prisma, demo, new Date(), clock),
   ]);
   const home = districts.find((d) => d.id === districtId);
   if (!home) return [];
