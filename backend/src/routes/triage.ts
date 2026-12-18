@@ -5,6 +5,7 @@ import { HttpError, param } from "../http.js";
 import { assertHospitalAccess, authOf, requireRole } from "../auth/middleware.js";
 import { BLOOD_LABEL, DONORS, EMERGENCY_TYPES, assessDanger, checkReasons, stockLabel, type AiReading } from "../lib/catalog.js";
 import { caseNeeds } from "../lib/plan.js";
+import { RoadRouter } from "../lib/roadRoute.js";
 import { GROUP_EVENTS, LIVE_EVENT, livePoint, pendingGroupAsk, type CaseService } from "../cases/service.js";
 
 const BLOOD_IN: Record<string, BloodGroup> = {
@@ -152,7 +153,7 @@ async function deskItems(prisma: PrismaClient, rows: DeskRow[]) {
  * Obhoy Triage (hospital desk) and the read side for Radar.
  * Every route sits behind requireAuth; the hospital check is assertHospitalAccess.
  */
-export function triageRoutes(prisma: PrismaClient, service: CaseService): Router {
+export function triageRoutes(prisma: PrismaClient, service: CaseService, roads: RoadRouter = new RoadRouter()): Router {
   const r = Router();
 
   /** Who is signed in, and the hospital whose desk this is (null for ADMIN). */
@@ -243,6 +244,21 @@ export function triageRoutes(prisma: PrismaClient, service: CaseService): Router
     if (!q) throw new HttpError(404, "No such request");
     assertHospitalAccess(authOf(res), q.hospitalId, "read");
     res.json((await deskItems(prisma, [q]))[0]);
+  });
+
+  /**
+   * The road route from the patient's set place to this hospital (OSRM, at most
+   * 4 s, cached per case). route is null when OSRM fails: draw a straight line.
+   */
+  r.get("/requests/:id/route", requireRole("HOSPITAL_STAFF"), async (req, res) => {
+    const q = await prisma.hospitalRequest.findUnique({
+      where: { id: parseUuid(param(req.params.id)) },
+      select: { hospitalId: true, caseId: true, case: { select: { lat: true, lng: true } }, hospital: { select: { lat: true, lng: true } } },
+    });
+    if (!q) throw new HttpError(404, "No such request");
+    assertHospitalAccess(authOf(res), q.hospitalId, "read");
+    const route = await roads.route(`${q.caseId}|${q.hospitalId}`, q.case, q.hospital);
+    res.json({ route });
   });
 
   /** The desk opened the request: it no longer counts on the bell. */

@@ -151,6 +151,9 @@ const T = {
   "case.lacksNote": { en: "No hospital nearby has everything, so you were asked anyway.", bn: "কাছের কোনো হাসপাতালে সব নেই, তাই তবুও আপনাকে জিজ্ঞেস করা হয়েছে।" },
   "case.round": { en: "Round {round} of 3 · rank {rank}", bn: "৩টির মধ্যে {round} নম্বর রাউন্ড · ক্রম {rank}" },
   "case.map": { en: "Map: the patient and your hospital", bn: "মানচিত্র: রোগী ও আপনার হাসপাতাল" },
+  // NEW: needs a native speaker's check.
+  "case.road": { en: "By road: {km} · about {time} (estimate, no traffic)", bn: "সড়কপথে: {km} · প্রায় {time} (আনুমানিক, যানজট ধরা হয়নি)" },
+  "case.roadNone": { en: "No road route right now: the dashed line is a straight line.", bn: "এখন সড়কপথ পাওয়া যায়নি: ড্যাশ রেখাটি সোজা দূরত্ব।" },
 
   "accept.short": { en: "Accept", bn: "গ্রহণ" },
   "accept.go": { en: "Accept and hold bed", bn: "গ্রহণ করুন ও বেড ধরে রাখুন" },

@@ -196,6 +196,10 @@ export const changeCase = (token: string, id: string, level: Level, type: Emerge
 /** Ask the family for the patient's blood group; their answer comes back live. */
 export const askBloodGroup = (token: string, id: string) => post(`/triage/requests/${id}/blood-group`, token, {});
 
+/** The road route from the patient to this hospital (OSRM, cached per case); null: draw a straight line. */
+export type RoadRoute = { points: [number, number][]; km: number; minutes: number; source: "osrm" };
+export const getRoute = (token: string, id: string) => call<{ route: RoadRoute | null }>(`/triage/requests/${id}/route`, token);
+
 export const requestBlood = (token: string, id: string, bags: number, group?: string) =>
   post(`/triage/requests/${id}/blood`, token, group ? { bags, group } : { bags });
 

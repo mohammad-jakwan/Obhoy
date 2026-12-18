@@ -1,21 +1,36 @@
 "use client";
 // The open case's map: the patient (wine dot), this hospital (the Obhoy pin)
-// and a dashed line between them, both in view. With the family's live
-// location on, the dot moves as the phone's GPS point comes in. Leaflet
-// touches `window`, so it is loaded only in the browser.
+// and the way between them, both in view. The way is the road route from
+// OSRM when the backend has one (solid), otherwise a dashed straight line.
+// With the family's live location on, the dot moves as the phone's GPS point
+// comes in. Leaflet touches `window`, so it is loaded only in the browser.
 import { useEffect, useRef } from "react";
 import "leaflet/dist/leaflet.css";
 import type { Map as LMap, Marker, Polyline } from "leaflet";
 
 type Point = { lat: number; lng: number };
-type Layers = { marker: Marker | null; line: Polyline | null };
+type Layers = { marker: Marker | null; line: Polyline | null; road: Polyline | null };
+type State = { patient: Point; live: boolean; road: [number, number][] | null };
 
-export function TriageMap({ patient, hospital, label, live = false }: { patient: Point; hospital: Point | null; label: string; live?: boolean }) {
+export function TriageMap({
+  patient,
+  hospital,
+  label,
+  live = false,
+  road = null,
+}: {
+  patient: Point;
+  hospital: Point | null;
+  label: string;
+  live?: boolean;
+  /** [lat, lng] points of the road route, or null for a straight line. */
+  road?: [number, number][] | null;
+}) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<LMap | null>(null);
   const L = useRef<typeof import("leaflet") | null>(null);
-  const layers = useRef<Layers>({ marker: null, line: null });
-  const latest = useRef({ patient, live });
+  const layers = useRef<Layers>({ marker: null, line: null, road: null });
+  const latest = useRef<State>({ patient, live, road });
 
   // The map and this hospital: made once per case place, not on every point.
   useEffect(() => {
@@ -30,30 +45,33 @@ export function TriageMap({ patient, hospital, label, live = false }: { patient:
         lib.marker([hospital.lat, hospital.lng], { icon: pin, keyboard: false }).addTo(m);
       }
       map.current = m;
-      placePatient(lib, m, layers.current, latest.current.patient, latest.current.live, hospital, true);
+      draw(lib, m, layers.current, latest.current, hospital, true);
     });
     return () => {
       cancelled = true;
       map.current?.remove();
       map.current = null;
-      layers.current = { marker: null, line: null };
+      layers.current = { marker: null, line: null, road: null };
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hospital?.lat, hospital?.lng]);
 
-  // The patient: moved in place as new points come in.
-  const key = `${patient.lat},${patient.lng},${live}`;
+  // The patient moves in place as new points come in; the road arrives once.
+  const roadKey = road ? `${road.length}:${road[0]?.join(",")}:${road[road.length - 1]?.join(",")}` : "none";
+  const key = `${patient.lat},${patient.lng},${live},${roadKey}`;
   useEffect(() => {
-    latest.current = { patient, live };
-    if (L.current && map.current) placePatient(L.current, map.current, layers.current, patient, live, hospital, false);
+    const roadChanged = latest.current.road !== road;
+    latest.current = { patient, live, road };
+    if (L.current && map.current) draw(L.current, map.current, layers.current, latest.current, hospital, roadChanged);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
   return <div ref={el} role="img" aria-label={label} className="relative z-0 h-[182px] w-full overflow-hidden rounded-[4px] border border-t-line" />;
 }
 
-function placePatient(lib: typeof import("leaflet"), m: LMap, layers: Layers, p: Point, live: boolean, hospital: Point | null, first: boolean) {
-  const icon = live
+function draw(lib: typeof import("leaflet"), m: LMap, layers: Layers, s: State, hospital: Point | null, refit: boolean) {
+  const p = s.patient;
+  const icon = s.live
     ? lib.divIcon({ className: "", html: '<div class="t-pin-live"></div>', iconSize: [22, 22], iconAnchor: [11, 11] })
     : lib.divIcon({ className: "", html: '<div class="t-pin-patient"></div>', iconSize: [16, 16], iconAnchor: [8, 8] });
   if (layers.marker) {
@@ -62,16 +80,30 @@ function placePatient(lib: typeof import("leaflet"), m: LMap, layers: Layers, p:
   } else {
     layers.marker = lib.marker([p.lat, p.lng], { icon, keyboard: false, zIndexOffset: 1000 }).addTo(m);
   }
-  if (hospital) {
-    const pts: [number, number][] = [
-      [p.lat, p.lng],
-      [hospital.lat, hospital.lng],
-    ];
-    if (layers.line) layers.line.setLatLngs(pts);
-    else layers.line = lib.polyline(pts, { color: "#8E3A49", weight: 2, dashArray: "6 6", opacity: 0.9 }).addTo(m);
-    // On the first draw, and whenever the moving dot leaves the view, show both again.
-    if (first || !m.getBounds().contains([p.lat, p.lng])) m.fitBounds(lib.latLngBounds(pts), { padding: [28, 28], maxZoom: 16 });
-  } else if (first) {
-    m.setView([p.lat, p.lng], 14);
+  if (!hospital) {
+    if (refit) m.setView([p.lat, p.lng], 14);
+    return;
+  }
+  const ends: [number, number][] = [
+    [p.lat, p.lng],
+    [hospital.lat, hospital.lng],
+  ];
+  // The road route (solid) replaces the straight line (dashed).
+  if (s.road && s.road.length > 1) {
+    if (layers.road) layers.road.setLatLngs(s.road);
+    else layers.road = lib.polyline(s.road, { color: "#8E3A49", weight: 4, opacity: 0.85, lineJoin: "round" }).addTo(m);
+    layers.line?.remove();
+    layers.line = null;
+  } else {
+    layers.road?.remove();
+    layers.road = null;
+    if (layers.line) layers.line.setLatLngs(ends);
+    else layers.line = lib.polyline(ends, { color: "#8E3A49", weight: 2, dashArray: "6 6", opacity: 0.9 }).addTo(m);
+  }
+  // On the first draw, when the road arrives, and whenever the moving dot leaves the view, show it all again.
+  if (refit || !m.getBounds().contains([p.lat, p.lng])) {
+    const all = lib.latLngBounds(ends);
+    if (s.road) for (const pt of s.road) all.extend(pt);
+    m.fitBounds(all, { padding: [28, 28], maxZoom: 16 });
   }
 }

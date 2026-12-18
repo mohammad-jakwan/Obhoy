@@ -323,6 +323,8 @@ function Desk() {
         change: (id, level, type, reason) => guard(() => api.changeCase(token, id, level, type, reason)),
         askBlood: (id, bags, group) => guard(() => api.requestBlood(token, id, bags, group)),
         askGroup: (id) => guard(() => api.askBloodGroup(token, id)),
+        // No toast: without a road route the map simply draws a straight line.
+        route: (id) => api.getRoute(token, id).then((r) => r.route, () => null),
       }
     : null;
   const saveStock = async (blood: { group: string; bags: number }[], vials: number) => {

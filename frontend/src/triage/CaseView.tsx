@@ -3,10 +3,10 @@
 // open case (the family's own words on top, then the label, Check, Why,
 // Needs, Distance, Contact, the map, and the actions: accept, forward, change
 // the level or type, bed hold, patient arrived, ask for blood).
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PhoneIcon } from "@/help/icons";
 import { DANGER, EQUIP, SPEC, TYPE_NAME, UNIT, missingBloodLabel, pick, type EmergencyType, type Lang } from "@/help/texts";
-import { BLOOD_GROUPS, type DeskRequest, type Level, type Needs } from "./api";
+import { BLOOD_GROUPS, type DeskRequest, type Level, type Needs, type RoadRoute } from "./api";
 import { TriageMap } from "./TriageMap";
 import { ago, clock, groupPhone, num, timeOfDay, tt, type TriageKey } from "./texts";
 import { AskedTag, CheckTag, TIME_TEXT, TimeBar, UrgencyPill, timeTone } from "./ui";
@@ -111,6 +111,26 @@ export interface Actions {
   arrived: (id: string) => Promise<void>;
   askBlood: (id: string, bags: number, group?: string) => Promise<void>;
   askGroup: (id: string) => Promise<void>;
+  /** The road route for the map; null when there is none (a straight line is drawn). */
+  route: (id: string) => Promise<RoadRoute | null>;
+}
+
+/** The road route for this request, asked once when the case opens. */
+function useRoad(id: string, load: Actions["route"]) {
+  const [road, setRoad] = useState<{ id: string; route: RoadRoute | null } | null>(null);
+  useEffect(() => {
+    let live = true;
+    void load(id).then((route) => {
+      if (live) setRoad({ id, route });
+    });
+    return () => {
+      live = false;
+    };
+    // `load` is a new function on every render of the app; the request id is what matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+  if (!road || road.id !== id) return "loading" as const;
+  return road.route;
 }
 
 /** The doctor's name, filled in with the last one used, then Confirm. */
@@ -403,6 +423,7 @@ export function CaseDetail({
   const [mode, setMode] = useState<"none" | "accept" | "forward">("none");
   const [changing, setChanging] = useState(false);
   const c = r.case;
+  const road = useRoad(r.id, actions.route);
   const waiting = isWaiting(r, now);
   const coming = isComing(r);
   const left = Date.parse(r.deadline) - now;
@@ -534,7 +555,21 @@ export function CaseDetail({
         </div>
       ) : null}
 
-      <TriageMap key={r.id} patient={c.live ? { lat: c.live.lat, lng: c.live.lng } : { lat: c.lat, lng: c.lng }} live={!!c.live} hospital={hospital} label={tt(lang, "case.map")} />
+      <TriageMap
+        key={r.id}
+        patient={c.live ? { lat: c.live.lat, lng: c.live.lng } : { lat: c.lat, lng: c.lng }}
+        live={!!c.live}
+        hospital={hospital}
+        road={road !== "loading" && road ? road.points : null}
+        label={tt(lang, "case.map")}
+      />
+      {hospital && road !== "loading" ? (
+        <p className="-mt-2 text-xs text-t-ink-2">
+          {road
+            ? tt(lang, "case.road", { km: tt(lang, "common.km", { n: road.km }), time: tt(lang, "common.min", { n: road.minutes }) })
+            : tt(lang, "case.roadNone")}
+        </p>
+      ) : null}
       {c.live ? <p className="-mt-2 text-xs text-t-ink-2">{tt(lang, "case.mapLive", { time: timeOfDay(lang, c.live.at) })}</p> : null}
 
       {waiting ? null : coming || (r.status === "accepted" && c.status === "arrived") ? (
