@@ -41,11 +41,13 @@ async function askingCase() {
 }
 const cancel = (code: string) => request(app).post(`/cases/${code}/cancel`).send({});
 
+// Read before the tests are declared: their skip options are fixed when declared.
+const enumRows = await prisma.$queryRaw<{ n: bigint }[]>`
+  select count(*) as n from pg_enum e join pg_type t on t.oid = e.enumtypid where t.typname = 'CaseStatus' and e.enumlabel = 'cancelled'`;
+ready = Number(enumRows[0]?.n ?? 0) > 0;
+
 before(async () => {
   restoreBeds = await keepBeds();
-  const rows = await prisma.$queryRaw<{ n: bigint }[]>`
-    select count(*) as n from pg_enum e join pg_type t on t.oid = e.enumtypid where t.typname = 'CaseStatus' and e.enumlabel = 'cancelled'`;
-  ready = Number(rows[0]?.n ?? 0) > 0;
 });
 beforeEach(() => {
   sent.length = 0;
