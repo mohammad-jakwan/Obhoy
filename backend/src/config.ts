@@ -21,6 +21,12 @@ export function parseOrigins(value: string | undefined): string[] {
   return list.length ? [...new Set(list)] : ["http://localhost:3000"];
 }
 
+/** A whole number from the environment, or the default when unset or not a positive number. */
+function positiveInt(value: string | undefined, fallback: number): number {
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 ? n : fallback;
+}
+
 export const config = {
   port: Number(process.env.PORT ?? 4000),
   frontendOrigins: parseOrigins(process.env.FRONTEND_ORIGIN),
@@ -35,4 +41,13 @@ export const config = {
   firstAidEnabled: process.env.FIRST_AID_ENABLED === "1",
   /** Proxy hops in front of the server (0 locally), so the case limit sees real IPs. */
   trustProxy: Number(process.env.TRUST_PROXY ?? 0),
+  /**
+   * How many cases may be sent, per hour, from one network (IP) and from one
+   * phone number. A venue's Wi-Fi is one IP for everyone, so the per-IP cap is
+   * high enough for a room of people trying the app. Red cases are never refused.
+   */
+  caseLimitPerIp: positiveInt(process.env.CASE_LIMIT_PER_IP, 40),
+  caseLimitPerPhone: positiveInt(process.env.CASE_LIMIT_PER_PHONE, 3),
+  /** Requests a minute from one network to each of POST /cases and /cases/assess. */
+  requestLimitPerMin: positiveInt(process.env.REQUEST_LIMIT_PER_MIN, 60),
 };

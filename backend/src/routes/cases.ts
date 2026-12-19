@@ -86,7 +86,10 @@ export interface RequestLimit {
   limit: number;
 }
 
-/** POST /cases/assess and POST /cases: 20 a minute per IP each (TRUST_PROXY makes req.ip the caller's). */
+/**
+ * POST /cases/assess and POST /cases: 20 a minute per IP each by default; the
+ * server sets it from REQUEST_LIMIT_PER_MIN (TRUST_PROXY makes req.ip the caller's).
+ */
 export const REQUEST_LIMIT: RequestLimit = { windowMs: 60_000, limit: 20 };
 
 const isRedCase = (req: Request) => {
@@ -130,8 +133,8 @@ export function caseRoutes(service: CaseService, limiter = new CaseLimiter(), re
   /**
    * A family sends a case. No login: the answer holds the random case code,
    * the only way to read the case afterwards. Round 1 is asked at once.
-   * At most 3 cases per phone and 10 per IP an hour, and 20 requests per IP a
-   * minute, except red cases.
+   * Cases per phone and per IP an hour, and requests per IP a minute, are
+   * capped (config.ts: CASE_LIMIT_PER_*, REQUEST_LIMIT_PER_MIN), except red cases.
    */
   r.post("/", sendLimit, async (req, res) => {
     const b = CreateCase.parse(req.body);
@@ -190,8 +193,12 @@ export function caseRoutes(service: CaseService, limiter = new CaseLimiter(), re
     res.json(await service.updateLocation(param(req.params.code), LiveBody.parse(req.body)));
   });
 
-  /** The family cancels the request (Help asks "Are you sure?" first). */
-  r.post("/:code/cancel", answerLimit, async (req, res) => {
+  /**
+   * The family cancels the request (Help asks "Are you sure?" first). Its own
+   * limit, so the map, first-aid and blood-group calls can never use it up.
+   */
+  const cancelLimit = rateLimit({ ...common });
+  r.post("/:code/cancel", cancelLimit, async (req, res) => {
     res.json(await service.cancel(param(req.params.code)));
   });
 
