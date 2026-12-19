@@ -82,3 +82,21 @@ export function TimeBar({ start, end, now, label }: { start: string; end: string
     </div>
   );
 }
+
+/** A tick, for Accept. */
+export function CheckIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
+/** An arrow to the right, for Forward. */
+export function ForwardIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M4 12h14M13 6l6 6-6 6" />
+    </svg>
+  );
+}

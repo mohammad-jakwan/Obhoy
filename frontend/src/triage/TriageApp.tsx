@@ -457,9 +457,9 @@ function Desk() {
     </div>
   );
 
-  const caseList = (rows: api.DeskRequest[]) =>
+  const caseList = (rows: api.DeskRequest[], withForward = false) =>
     rows.map((r) => (
-      <CaseRow key={r.id} lang={lang} r={r} now={serverNow} selected={selected?.id === r.id} onOpen={() => open(r)} actions={actions} />
+      <CaseRow key={r.id} lang={lang} r={r} now={serverNow} selected={selected?.id === r.id} onOpen={() => open(r)} actions={actions} withForward={withForward} />
     ));
 
   const detail = (
@@ -518,7 +518,7 @@ function Desk() {
                   <h3 className="px-2 pb-1 pt-3 text-sm font-semibold text-t-ink-2">
                     {tt(lang, key)} · {num(lang, rows.length)}
                   </h3>
-                  {caseList(rows)}
+                  {caseList(rows, true)}
                 </div>
               ) : null,
             )}

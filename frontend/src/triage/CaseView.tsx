@@ -10,7 +10,7 @@ import { DANGER, EQUIP, SPEC, TYPE_NAME, UNIT, missingBloodLabel, pick, type Eme
 import { BLOOD_GROUPS, type DeskRequest, type Level, type Needs, type RoadRoute } from "./api";
 import { TriageMap } from "./TriageMap";
 import { ago, clock, groupPhone, num, timeOfDay, tt, type TriageKey } from "./texts";
-import { AskedTag, CheckTag, TIME_TEXT, TimeBar, UrgencyPill, timeTone } from "./ui";
+import { AskedTag, CheckIcon, CheckTag, ForwardIcon, TIME_TEXT, TimeBar, UrgencyPill, timeTone } from "./ui";
 
 /** True while this hospital still has to answer. */
 export const isWaiting = (r: DeskRequest, now: number) => r.status === "waiting" && r.case.status === "asking" && Date.parse(r.deadline) > now;
@@ -176,7 +176,7 @@ function AcceptBox({ lang, onAccept, onCancel, compact = false }: { lang: Lang; 
 
 const REASONS: TriageKey[] = ["forward.r.bed", "forward.r.doctor", "forward.r.equipment", "forward.r.blood", "forward.r.full"];
 
-function ForwardBox({ lang, onForward, onCancel }: { lang: Lang; onForward: (reason: string) => Promise<void>; onCancel: () => void }) {
+function ForwardBox({ lang, onForward, onCancel, compact = false }: { lang: Lang; onForward: (reason: string) => Promise<void>; onCancel: () => void; compact?: boolean }) {
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const ok = reason.trim().length >= 2;
@@ -192,7 +192,7 @@ function ForwardBox({ lang, onForward, onCancel }: { lang: Lang; onForward: (rea
           setBusy(false);
         }
       }}
-      className="flex flex-col gap-2 rounded-[4px] border border-t-line bg-white p-3"
+      className={`flex flex-col gap-2 ${compact ? "" : "rounded-[4px] border border-t-line bg-white p-3"}`}
     >
       <div className="flex flex-wrap gap-1.5" role="group" aria-label={tt(lang, "forward.reason")}>
         {REASONS.map((k) => {
@@ -216,7 +216,8 @@ function ForwardBox({ lang, onForward, onCancel }: { lang: Lang; onForward: (rea
         <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} className={INPUT} />
       </label>
       <div className="flex gap-2">
-        <button type="submit" disabled={!ok || busy} aria-busy={busy} className={`${SECONDARY} h-11 flex-1 px-4 text-[15px]`}>
+        <button type="submit" disabled={!ok || busy} aria-busy={busy} className={`${SECONDARY} h-11 flex-1 gap-2 px-4 text-[15px]`}>
+          <ForwardIcon />
           {tt(lang, "forward.go")}
         </button>
         <button type="button" onClick={onCancel} className={`${SECONDARY} h-11 px-4 text-[15px]`}>
@@ -333,6 +334,7 @@ export function CaseRow({
   selected,
   onOpen,
   actions,
+  withForward = false,
 }: {
   lang: Lang;
   r: DeskRequest;
@@ -340,8 +342,11 @@ export function CaseRow({
   selected: boolean;
   onOpen: () => void;
   actions: Actions | null;
+  /** Incoming cases: Forward beside Accept on each waiting row. */
+  withForward?: boolean;
 }) {
-  const [accepting, setAccepting] = useState(false);
+  const [open, setOpen] = useState<"none" | "accept" | "forward">("none");
+  const accepting = open === "accept";
   const waiting = isWaiting(r, now);
   const coming = isComing(r);
   const left = Date.parse(r.deadline) - now;
@@ -375,9 +380,28 @@ export function CaseRow({
               <span className="mt-1 text-xs text-t-ink-2">{tt(lang, "row.left")}</span>
             </div>
             {actions ? (
-              <button type="button" onClick={() => setAccepting((a) => !a)} aria-expanded={accepting} className={`${PRIMARY} h-[46px] w-[102px] shrink-0 text-[15px]`}>
-                {tt(lang, "accept.short")}
-              </button>
+              <div className="flex shrink-0 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setOpen((o) => (o === "accept" ? "none" : "accept"))}
+                  aria-expanded={accepting}
+                  className={`${PRIMARY} h-[46px] ${withForward ? "gap-1.5 px-3.5" : "w-[102px]"} shrink-0 text-[15px]`}
+                >
+                  {withForward ? <CheckIcon /> : null}
+                  {tt(lang, "accept.short")}
+                </button>
+                {withForward ? (
+                  <button
+                    type="button"
+                    onClick={() => setOpen((o) => (o === "forward" ? "none" : "forward"))}
+                    aria-expanded={open === "forward"}
+                    className={`${SECONDARY} h-[46px] shrink-0 gap-1.5 px-3.5 text-[15px]`}
+                  >
+                    <ForwardIcon />
+                    {tt(lang, "forward.short")}
+                  </button>
+                ) : null}
+              </div>
             ) : null}
           </>
         ) : coming && r.case.status === "accepted" && r.case.holdUntil ? (
@@ -389,7 +413,12 @@ export function CaseRow({
       </div>
       {waiting && accepting && actions ? (
         <div className="px-4 pb-3">
-          <AcceptBox lang={lang} compact onAccept={(d) => actions.accept(r.id, d)} onCancel={() => setAccepting(false)} />
+          <AcceptBox lang={lang} compact onAccept={(d) => actions.accept(r.id, d)} onCancel={() => setOpen("none")} />
+        </div>
+      ) : null}
+      {waiting && open === "forward" && actions ? (
+        <div className="px-4 pb-3">
+          <ForwardBox lang={lang} compact onForward={(reason) => actions.forward(r.id, reason)} onCancel={() => setOpen("none")} />
         </div>
       ) : null}
       {waiting ? <TimeBar start={r.sentAt} end={r.deadline} now={now} label={tt(lang, "row.leftFull", { time: clock(lang, left) })} /> : <div className="h-px bg-t-line" />}
