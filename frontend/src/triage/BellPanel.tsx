@@ -8,7 +8,7 @@ import type { BellEvent } from "./bell";
 import type { Lang } from "@/help/texts";
 import { ago, tt } from "./texts";
 
-const KIND_TEXT = { new: "bellp.new", blood: "bellp.blood", arrived: "bellp.arrived" } as const;
+const KIND_TEXT = { new: "bellp.new", blood: "bellp.blood", arrived: "bellp.arrived", donorAsk: "bellp.donorAsk", donors: "bellp.donorsComing" } as const;
 const DOT = { red: "bg-t-red", amber: "bg-t-amber", green: "bg-t-green" } as Record<string, string>;
 
 export function BellPanel({
@@ -70,7 +70,7 @@ export function BellPanel({
                   <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${DOT[e.level] ?? "bg-t-ink-3"}`} aria-hidden />
                   <span className="min-w-0 flex-1">
                     <span className={`block text-[15px] text-t-ink ${fresh ? "font-bold" : "font-semibold"}`}>
-                      {tt(lang, KIND_TEXT[e.kind], { group: !e.group || e.group === "unknown" ? tt(lang, "bellp.dontKnow") : e.group })}
+                      {tt(lang, e.kind === "donors" && e.answer === "none" ? "bellp.donorsNone" : KIND_TEXT[e.kind], { group: !e.group || e.group === "unknown" ? tt(lang, "bellp.dontKnow") : e.group })}
                     </span>
                     <span className="block text-xs text-t-ink-2">
                       {level ? `${level} · ` : ""}

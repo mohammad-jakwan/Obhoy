@@ -93,7 +93,8 @@ export interface DeskRequest {
   missing: Missing[];
   km: number | null;
   tMin: number | null;
-  bloodRequests: { at: string; group: string | null; bags: number }[];
+  /** Blood asked of the family (newest first), with their answer once given. */
+  bloodRequests: { at: string; group: string | null; bags: number; reply?: { answer: "coming" | "none"; at: string } | null }[];
   case: {
     id: string;
     createdAt: string;

@@ -768,12 +768,18 @@ function GroupAskLine({ lang, r, canAsk, onAsk }: { lang: Lang; r: DeskRequest; 
   );
 }
 
+/** After this long with no answer the desk may ask the family for donors again (as the server). */
+const DONOR_ASK_WAIT_MS = 30 * 60_000;
+
 /** The 30-minute bed hold, "Patient arrived", and asking the family for blood. */
 function Hold({ lang, r, now, actions }: { lang: Lang; r: DeskRequest; now: number; actions: Actions }) {
   const c = r.case;
   const [busy, setBusy] = useState(false);
   const [group, setGroup] = useState(c.bloodGroup && c.bloodGroup !== "unknown" ? c.bloodGroup : "");
   const [bags, setBags] = useState(1);
+  // One ask at a time: the newest waits for the family's answer (or 30 min).
+  const lastAsk = r.bloodRequests[0];
+  const askWaiting = !!lastAsk && !lastAsk.reply && now - Date.parse(lastAsk.at) < DONOR_ASK_WAIT_MS;
 
   async function run(fn: () => Promise<void>) {
     setBusy(true);
@@ -841,12 +847,24 @@ function Hold({ lang, r, now, actions }: { lang: Lang; r: DeskRequest; now: numb
             </div>
           </div>
         </div>
-        <button type="button" disabled={busy || !group} aria-busy={busy} onClick={() => run(() => actions.askBlood(r.id, bags, group || undefined))} className={`${SECONDARY} h-11 w-full px-4`}>
+        <button type="button" disabled={busy || !group || askWaiting} aria-busy={busy} onClick={() => run(() => actions.askBlood(r.id, bags, group || undefined))} className={`${SECONDARY} h-11 w-full px-4`}>
           {group ? tt(lang, "blood.go", { n: bags, group }) : tt(lang, "blood.pickGroup")}
         </button>
+        {askWaiting ? <p className="text-sm font-semibold text-t-ink-2">{tt(lang, "blood.waiting")}</p> : null}
+        {lastAsk?.reply ? (
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[4px] bg-t-amber-soft px-3 py-2 text-sm font-semibold text-t-ink">
+            {tt(lang, lastAsk.reply.answer === "coming" ? "blood.updateStock" : "blood.updateStockNone")}
+            <a href="#blood" className="text-t-wine underline">
+              {tt(lang, "blood.openStock")}
+            </a>
+          </p>
+        ) : null}
         {r.bloodRequests.map((b) => (
           <p key={b.at} className="text-sm text-t-ink-2">
             {tt(lang, "blood.asked", { n: b.bags, group: b.group ?? "", time: timeOfDay(lang, b.at) })}
+            {b.reply ? (
+              <span className="block font-semibold text-t-ink">{tt(lang, b.reply.answer === "coming" ? "blood.replyComing" : "blood.replyNone", { time: timeOfDay(lang, b.reply.at) })}</span>
+            ) : null}
           </p>
         ))}
       </div>

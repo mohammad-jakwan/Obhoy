@@ -6,7 +6,7 @@ import { after, before, describe, it } from "node:test";
 import request from "supertest";
 import { createApp } from "../src/app.js";
 import { LoginLimiter } from "../src/auth/loginLimiter.js";
-import { CaseService } from "../src/cases/service.js";
+import { CaseService, pendingDonorAsk } from "../src/cases/service.js";
 import { CaseLimiter } from "../src/cases/caseLimiter.js";
 import type { Notifier } from "../src/notify.js";
 import { ADMIN_PASSWORD, STAFF_PASSWORD, keepBeds, login, prisma } from "./helpers.js";
@@ -129,6 +129,55 @@ describe("asking the family for blood", () => {
     for (const body of [{ bags: 0 }, { bags: 11 }, { bags: 1.5 }, { bags: 1, group: "C+" }]) {
       assert.equal((await request(app).post(`/triage/requests/${q.id}/blood`).set(a).send(body)).status, 400, JSON.stringify(body));
     }
+  });
+});
+
+describe("the family answers a donor ask", () => {
+  it("does not send the same ask twice while the family hasn't answered", async () => {
+    const { q } = await acceptedCase({ bloodGroup: "B+" });
+    const a = await auth(q.hospitalId);
+    assert.equal((await request(app).post(`/triage/requests/${q.id}/blood`).set(a).send({ bags: 1, group: "B+" })).status, 200);
+    const again = await request(app).post(`/triage/requests/${q.id}/blood`).set(a).send({ bags: 1, group: "B+" });
+    assert.equal(again.status, 409);
+    assert.equal(again.body.reason, "ask_waiting");
+  });
+
+  it("saves the answer, tells the desk live, shows it on the ask, and lets the desk ask again", async () => {
+    const { code, q } = await acceptedCase({ bloodGroup: "B+" });
+    const a = await auth(q.hospitalId);
+    assert.equal((await request(app).post(`/triage/requests/${q.id}/blood`).set(a).send({ bags: 2, group: "B+" })).status, 200);
+    sent.length = 0;
+    const res = await request(app).post(`/cases/${code}/donors`).send({ answer: "coming" });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(res.body.answer, "coming");
+    assert.ok(sent.some((s) => s.to === `hospital:${q.hospitalId}` && s.event === "request:changed"));
+    const desk = await request(app).get(`/triage/requests/${q.id}`).set(a);
+    assert.equal(desk.body.bloodRequests[0].reply.answer, "coming");
+    // Answered: one answer per ask, and the desk may ask again.
+    assert.equal((await request(app).post(`/cases/${code}/donors`).send({ answer: "none" })).status, 409);
+    assert.equal((await request(app).post(`/triage/requests/${q.id}/blood`).set(a).send({ bags: 1, group: "B+" })).status, 200);
+    const twice = await request(app).get(`/triage/requests/${q.id}`).set(a);
+    assert.equal(twice.body.bloodRequests.length, 2);
+    assert.equal(twice.body.bloodRequests.find((b: any) => b.bags === 1).reply, null);
+  });
+
+  it("refuses an answer with no ask, and a bad answer", async () => {
+    const { code, q } = await acceptedCase({ bloodGroup: "A+" });
+    const none = await request(app).post(`/cases/${code}/donors`).send({ answer: "coming" });
+    assert.equal(none.status, 409);
+    assert.equal(none.body.reason, "no_ask");
+    await request(app).post(`/triage/requests/${q.id}/blood`).set(await auth(q.hospitalId)).send({ bags: 1, group: "B+" });
+    assert.equal((await request(app).post(`/cases/${code}/donors`).send({ answer: "maybe" })).status, 400);
+  });
+});
+
+describe("pendingDonorAsk", () => {
+  it("lets the desk ask again after 30 minutes with no answer", () => {
+    const t = new Date("2026-12-19T10:00:00Z");
+    const ev = [{ at: t, kind: "blood_requested", data: { hospitalId: "merul" } }];
+    assert.equal(pendingDonorAsk(ev, new Date(t.getTime() + 29 * 60_000))?.hospitalId, "merul");
+    assert.equal(pendingDonorAsk(ev, new Date(t.getTime() + 30 * 60_000)), null);
+    assert.equal(pendingDonorAsk([...ev, { at: t, kind: "blood_donor_reply", data: {} }]), null);
   });
 });
 

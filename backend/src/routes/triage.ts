@@ -68,9 +68,9 @@ async function deskItems(prisma: PrismaClient, rows: DeskRow[]) {
       : [],
     acceptedCases.length
       ? prisma.caseEvent.findMany({
-          where: { caseId: { in: acceptedCases }, kind: "blood_requested" },
+          where: { caseId: { in: acceptedCases }, kind: { in: ["blood_requested", "blood_donor_reply"] } },
           orderBy: { at: "desc" },
-          select: { caseId: true, at: true, data: true },
+          select: { caseId: true, at: true, kind: true, data: true },
         })
       : [],
     allCases.length
@@ -91,13 +91,18 @@ async function deskItems(prisma: PrismaClient, rows: DeskRow[]) {
       compatibleBags = stock.filter((b) => b.hospitalId === q.hospitalId && donors.includes(b.bloodGroup)).reduce((n, b) => n + b.bags, 0);
     }
     // Blood this hospital has asked the family for (newest first).
+    // Each with the family's reply (donors coming / none found), if any.
+    const replies = asks.filter((e) => e.caseId === c.id && e.kind === "blood_donor_reply").map((e) => ({ at: e.at, ...(e.data as { askAt?: string; answer?: string }) }));
     const bloodRequests =
       q.status === "accepted"
         ? asks
-            .filter((e) => e.caseId === c.id)
+            .filter((e) => e.caseId === c.id && e.kind === "blood_requested")
             .map((e) => ({ at: e.at, ...(e.data as { hospitalId?: string; group?: string; bags?: number }) }))
             .filter((e) => e.hospitalId === q.hospitalId)
-            .map(({ at, group, bags }) => ({ at, group: group ?? null, bags: bags ?? 0 }))
+            .map(({ at, group, bags }) => {
+              const r = replies.find((x) => x.askAt === at.toISOString());
+              return { at, group: group ?? null, bags: bags ?? 0, reply: r ? { answer: r.answer === "none" ? ("none" as const) : ("coming" as const), at: r.at } : null };
+            })
         : [];
     // The latest change a desk made (any hospital's), without who made it.
     const last = changes.find((e) => e.caseId === c.id && e.kind === "desk_changed");

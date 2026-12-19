@@ -213,6 +213,10 @@ export const getFirstAid = (code: string, lang: "en" | "bn") =>
 /** The family cancels the request (after "Are you sure?"). */
 export const cancelCase = (code: string) => call<{ status: string }>(`/cases/${encodeURIComponent(code)}/cancel`, { method: "POST", body: "{}" });
 
+/** The family answers the hospital's ask for blood donors: coming, or none found. */
+export const answerDonors = (code: string, answer: "coming" | "none") =>
+  call<{ answer: string }>(`/cases/${encodeURIComponent(code)}/donors`, { method: "POST", body: JSON.stringify({ answer }) });
+
 /** The family answers a hospital's ask for the blood group: "A+" ... "O-" or "unknown". */
 export const answerBloodGroup = (code: string, group: string) =>
   call<{ bloodGroup: string }>(`/cases/${encodeURIComponent(code)}/blood-group`, { method: "POST", body: JSON.stringify({ group }) });

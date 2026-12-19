@@ -475,6 +475,11 @@ const T = {
   "live.sharing": { en: "Sharing your live location with {hospital}'s desk", bn: "{hospital}-এর ডেস্কের সাথে আপনার লাইভ লোকেশন শেয়ার হচ্ছে" },
   "live.until": { en: "They see you on their map until you arrive.", bn: "আপনি পৌঁছানো পর্যন্ত তারা মানচিত্রে আপনাকে দেখবে।" },
   "live.stop": { en: "Stop", bn: "বন্ধ করুন" },
+  // NEW (Bangla): the family's answer to the hospital's ask for donors.
+  "donors.coming": { en: "Donors are coming", bn: "দাতা আসছেন" },
+  "donors.none": { en: "We can't find donors", bn: "দাতা পাচ্ছি না" },
+  "donors.sentComing": { en: "Sent: the hospital knows donors are coming.", bn: "পাঠানো হয়েছে: হাসপাতাল জানে দাতা আসছেন।" },
+  "donors.sentNone": { en: "Sent: the hospital knows you can't find donors. They will look for blood.", bn: "পাঠানো হয়েছে: হাসপাতাল জানে আপনি দাতা পাচ্ছেন না। তারা রক্ত খুঁজবে।" },
   "status.bloodAsk": {
     en: "{hospital} asks for {n} bags of {group} blood. Ask relatives or friends with this group to come and donate.",
     bn: "{hospital} {group} গ্রুপের {n} ব্যাগ রক্ত চেয়েছে। এই গ্রুপের আত্মীয় বা বন্ধুদের এসে রক্ত দিতে বলুন।",

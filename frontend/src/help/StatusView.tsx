@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { io } from "socket.io-client";
 import { DEMO_TRIP_MAX_MS, ambulanceAt, demoTripMs, type RoadRoute } from "./ambulance";
-import { ApiError, SOCKET_URL, answerBloodGroup, cancelCase, getFirstAid, getRoute, getStatus, sendLocation, type BloodInfo, type FamilyStatus, type FirstAidCard, type HospitalBrief, type Missing } from "./api";
+import { ApiError, SOCKET_URL, answerBloodGroup, answerDonors, cancelCase, getFirstAid, getRoute, getStatus, sendLocation, type BloodInfo, type FamilyStatus, type FirstAidCard, type HospitalBrief, type Missing } from "./api";
 import { PhoneIcon } from "./icons";
 import { Note, type CaseTone } from "./Shell";
 import { StatusMap } from "./StatusMap";
@@ -191,6 +191,49 @@ function GroupAsk({ lang, code, ask, now, onSent }: { lang: Lang; code: string; 
       <p className="text-xs text-ink-2">{t(lang, "groupAsk.note")}</p>
       {failed ? <Note tone="amber">{t(lang, "groupAsk.failed")}</Note> : null}
     </section>
+  );
+}
+
+/** The family's answer to the hospital's ask for donors: coming, or none found. */
+function DonorAnswer({ lang, code, reply }: { lang: Lang; code: string; reply: "coming" | "none" | null }) {
+  const [busy, setBusy] = useState<"coming" | "none" | null>(null);
+  const [sent, setSent] = useState<"coming" | "none" | null>(null);
+  const [failed, setFailed] = useState(false);
+  const done = reply ?? sent;
+  async function send(answer: "coming" | "none") {
+    if (busy) return;
+    setBusy(answer);
+    setFailed(false);
+    try {
+      await answerDonors(code, answer);
+      setSent(answer);
+    } catch (e) {
+      // Already answered (on another phone, or a double tap): nothing more to do.
+      if (e instanceof ApiError && e.body.reason === "no_ask") setSent(answer);
+      else setFailed(true);
+    } finally {
+      setBusy(null);
+    }
+  }
+  if (done) return <p className="mt-2 px-1 text-sm font-semibold text-ink">{t(lang, done === "coming" ? "donors.sentComing" : "donors.sentNone")}</p>;
+  return (
+    <div className="mt-2.5 flex flex-col gap-2">
+      <div className="grid grid-cols-2 gap-2">
+        {(["coming", "none"] as const).map((a) => (
+          <button
+            key={a}
+            type="button"
+            disabled={!!busy}
+            aria-busy={busy === a}
+            onClick={() => send(a)}
+            className={`min-h-12 rounded-2xl px-3 text-[15px] font-semibold disabled:opacity-60 ${busy === a ? "border-2 border-wine bg-wine-soft text-wine" : "border border-line bg-white text-ink"}`}
+          >
+            {t(lang, a === "coming" ? "donors.coming" : "donors.none")}
+          </button>
+        ))}
+      </div>
+      {failed ? <Note tone="amber">{t(lang, "groupAsk.failed")}</Note> : null}
+    </div>
   );
 }
 
@@ -435,6 +478,10 @@ export function StatusView({
   const bloodAsk = s.accepted
     ? [...s.timeline].reverse().find((e) => e.kind === "blood_requested" && e.data.hospitalId === s.accepted!.hospital.id)
     : undefined;
+  // The family's answer to that ask, if given.
+  const donorReply = bloodAsk
+    ? ((s.timeline.find((e) => e.kind === "blood_donor_reply" && e.data.askAt === new Date(bloodAsk.at).toISOString())?.data.answer as "coming" | "none" | undefined) ?? null)
+    : null;
   // A hospital desk looked at the case and set its level or type (newest change).
   const deskChange = [...s.timeline].reverse().find((e) => e.kind === "desk_changed");
   // A partial match: no hospital nearby has everything, so 999 comes first while we still ask.
@@ -567,9 +614,10 @@ export function StatusView({
       ) : null}
 
       {bloodAsk && s.accepted ? (
-        <Note tone="amber">
-          {t(lang, "status.bloodAsk", { hospital: hName(s.accepted.hospital), n: Number(bloodAsk.data.bags), group: String(bloodAsk.data.group) })}
-        </Note>
+        <div className="flex flex-col">
+          <Note tone="amber">{t(lang, "status.bloodAsk", { hospital: hName(s.accepted.hospital), n: Number(bloodAsk.data.bags), group: String(bloodAsk.data.group) })}</Note>
+          <DonorAnswer key={bloodAsk.at} lang={lang} code={code} reply={donorReply} />
+        </div>
       ) : null}
 
       {s.status === "arrived" && s.accepted ? (

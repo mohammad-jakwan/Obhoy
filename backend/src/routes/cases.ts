@@ -194,6 +194,12 @@ export function caseRoutes(service: CaseService, limiter = new CaseLimiter(), re
     res.json(await service.answerBloodGroup(param(req.params.code), BLOOD_FROM_LABEL[b.group]!));
   });
 
+  /** The family answers the hospital's ask for blood donors: coming, or none found. */
+  r.post("/:code/donors", answerLimit, async (req, res) => {
+    const b = z.object({ answer: z.enum(["coming", "none"]) }).parse(req.body);
+    res.json(await service.answerDonors(param(req.params.code), b.answer));
+  });
+
   /**
    * The phone's live GPS point while the case is open, about every 10 seconds.
    * Its own limit: 30 a minute per IP (a family sends 6).

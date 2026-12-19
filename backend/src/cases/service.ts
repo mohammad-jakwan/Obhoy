@@ -489,6 +489,10 @@ export class CaseService {
       const known = c.bloodGroup && c.bloodGroup !== "unknown" ? c.bloodGroup : null;
       const group = input.group ?? known;
       if (!group) throw new HttpError(400, "Choose the blood group: the family didn't know it", { reason: "group_needed" });
+      // One ask at a time: not while the last one still waits for the family's answer.
+      const asks = await tx.caseEvent.findMany({ where: { caseId: c.id, kind: { in: DONOR_EVENTS } }, orderBy: { at: "asc" }, select: { at: true, kind: true, data: true } });
+      const open = pendingDonorAsk(asks, now);
+      if (open) throw new HttpError(409, "The family hasn't answered the last ask yet", { reason: "ask_waiting", at: open.at });
       const data = { hospitalId: q.hospitalId, group: BLOOD_LABEL[group], bags: input.bags };
       await this.event(tx, c.id, "blood_requested", data, now);
       return { caseId: c.id, touched: [q.hospitalId], data };
@@ -520,6 +524,29 @@ export class CaseService {
     });
     if (!out.again) await this.publish(out.caseId, out.touched);
     return { status: "blood_group_asked" as const, at: out.at };
+  }
+
+  /**
+   * The family answers the hospital's ask for blood donors: donors are coming,
+   * or they can't find any. Saved on the case; the hospital's desk sees it at
+   * once and is prompted to update its blood stock.
+   */
+  async answerDonors(code: string, answer: DonorAnswer) {
+    if (!CASE_CODE_RE.test(code)) throw new HttpError(404, "No case with this code");
+    const now = this.now();
+    const out = await this.inTx(async (tx) => {
+      const found = await tx.case.findUnique({ where: { code }, select: { id: true } });
+      if (!found) throw new HttpError(404, "No case with this code");
+      const c = await this.lockCase(tx, found.id);
+      if (!["accepted", "hold_expired", "arrived"].includes(c.status) || !c.acceptedHospitalId) throw new HttpError(409, "No hospital is asking for blood", { reason: "no_ask" });
+      const events = await tx.caseEvent.findMany({ where: { caseId: c.id, kind: { in: DONOR_EVENTS } }, orderBy: { at: "asc" }, select: { at: true, kind: true, data: true } });
+      const open = pendingDonorAsk(events);
+      if (!open) throw new HttpError(409, "No hospital is asking for blood", { reason: "no_ask" });
+      await this.event(tx, c.id, "blood_donor_reply", { answer, hospitalId: open.hospitalId, askAt: open.at.toISOString() }, now);
+      return { caseId: c.id, touched: [open.hospitalId] };
+    });
+    await this.publish(out.caseId, out.touched);
+    return { answer, at: now };
   }
 
   /**
@@ -1012,6 +1039,27 @@ export function pendingGroupAsk(events: { at: Date; kind: string; data: Prisma.J
     if (e.kind === "blood_group_asked") open = { at: e.at, hospitalId: String((e.data as { hospitalId?: string } | null)?.hospitalId ?? "") };
     else if (e.kind === "blood_group_given") open = null;
   }
+  return open;
+}
+
+/** The family's answer to a hospital's ask for blood donors. */
+export type DonorAnswer = "coming" | "none";
+/** The timeline kinds of a hospital's ask for donors and the family's reply. */
+export const DONOR_EVENTS = ["blood_requested", "blood_donor_reply"];
+/** After this long with no reply, the desk may ask again. */
+export const DONOR_ASK_WAIT_MS = 30 * 60_000;
+
+/**
+ * The hospital's ask for donors still waiting for the family's reply: the
+ * newest ask with no reply after it (and, given `now`, asked under 30 min ago).
+ */
+export function pendingDonorAsk(events: { at: Date; kind: string; data: Prisma.JsonValue }[], now?: Date): { at: Date; hospitalId: string } | null {
+  let open: { at: Date; hospitalId: string } | null = null;
+  for (const e of events) {
+    if (e.kind === "blood_requested") open = { at: e.at, hospitalId: String((e.data as { hospitalId?: string } | null)?.hospitalId ?? "") };
+    else if (e.kind === "blood_donor_reply") open = null;
+  }
+  if (open && now && now.getTime() - open.at.getTime() >= DONOR_ASK_WAIT_MS) return null;
   return open;
 }
 

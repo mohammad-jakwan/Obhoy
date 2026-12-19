@@ -317,6 +317,11 @@ function Desk() {
   const selected = chosen ?? waiting[0] ?? (page === "incoming" ? (coming[0] ?? null) : null);
 
   const bell = useMemo(() => bellEvents(requests), [requests]);
+  // This desk's donor asks to families, newest first (for the Blood bank page).
+  const donorAsks = useMemo(
+    () => requests.flatMap((r) => (r.status === "accepted" ? r.bloodRequests : [])).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)),
+    [requests],
+  );
   // Unopened waiting cases still count, plus any event since the panel was last opened.
   const bellCount = Math.max(unread, unreadSince(bell, seenAt));
   const toggleBell = () => {
@@ -573,6 +578,7 @@ function Desk() {
           desk={d}
           now={serverNow}
           onSave={saveStock}
+          asks={donorAsks}
           saved={savedOn === "blood"}
           setSaved={(s) => setSavedOn(s ? "blood" : null)}
         />
@@ -654,6 +660,7 @@ function Desk() {
                   onPick={(e) => {
                     setBellOpen(false);
                     const r = requests.find((x) => x.id === e.requestId);
+                    if (e.kind === "donorAsk" || e.kind === "donors") return go("blood");
                     go(r && (isWaiting(r, serverNow) || isComing(r)) ? "incoming" : "overview");
                     if (r) open(r);
                   }}

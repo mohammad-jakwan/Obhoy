@@ -7,7 +7,7 @@ import { useState } from "react";
 import { EQUIP, SPEC, TYPE_NAME, UNIT, pick, type Lang } from "@/help/texts";
 import { BLOOD_GROUPS, type Desk, type DeskRequest, type Me, type StockLabel } from "./api";
 import { readDoctor, saveDoctor } from "./CaseView";
-import { ago, duration, num, taka, tt } from "./texts";
+import { ago, duration, num, taka, timeOfDay, tt } from "./texts";
 
 const PANEL = "t-panel";
 const PRIMARY = "inline-flex items-center justify-center rounded-[4px] bg-t-wine font-semibold text-white hover:brightness-110 disabled:opacity-50";
@@ -191,10 +191,13 @@ export function BloodPage({
   onSave,
   saved,
   setSaved,
+  asks = [],
 }: {
   lang: Lang;
   desk: Desk;
   now: number;
+  /** This desk's donor asks to families (newest first), with each family's answer. */
+  asks?: DeskRequest["bloodRequests"];
   onSave: (blood: { group: string; bags: number }[], antivenomVials: number) => Promise<boolean>;
   /** Kept by the desk: a save reloads the stock, which starts this page afresh. */
   saved: boolean;
@@ -212,6 +215,26 @@ export function BloodPage({
 
   return (
     <div className="flex flex-col gap-4">
+      {asks.length ? (
+        <section className={`${PANEL} flex flex-col gap-2 p-4`} aria-live="polite">
+          <h2 className="text-base font-bold text-t-ink">{tt(lang, "bloodp.asks")}</h2>
+          <ul className="flex flex-col gap-1.5">
+            {asks.slice(0, 8).map((a) => (
+              <li key={a.at} className="flex flex-wrap items-baseline justify-between gap-x-4 text-[15px]">
+                <span className="text-t-ink">{tt(lang, "bloodp.askLine", { n: a.bags, group: a.group ?? "", time: timeOfDay(lang, a.at) })}</span>
+                {a.reply ? (
+                  <span className={`font-semibold ${a.reply.answer === "coming" ? "text-t-green" : "text-t-amber"}`}>
+                    {tt(lang, a.reply.answer === "coming" ? "blood.replyComing" : "blood.replyNone", { time: timeOfDay(lang, a.reply.at) })}
+                  </span>
+                ) : (
+                  <span className="text-t-ink-2">{tt(lang, "bloodp.askWaiting")}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+          {asks.some((a) => a.reply?.answer === "coming") ? <p className="text-sm font-semibold text-t-ink">{tt(lang, "blood.updateStock")}</p> : null}
+        </section>
+      ) : null}
       <p className="text-[15px] text-t-ink-2">{tt(lang, "bloodp.note")}</p>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {bloodByGroup(desk).map((b) => {

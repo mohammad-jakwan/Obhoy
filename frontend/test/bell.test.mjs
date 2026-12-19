@@ -40,6 +40,16 @@ describe("bellEvents", () => {
   });
 });
 
+describe("donor asks on the bell", () => {
+  it("lists the desk's ask and the family's answer", () => {
+    const r = { ...row("a", 1), status: "accepted", bloodRequests: [{ at: at(6), group: "B+", reply: { answer: "coming", at: at(7) } }, { at: at(3), group: "B+", reply: null }] };
+    const ev = bellEvents([r]);
+    assert.deepEqual(ev.map((e) => e.kind), ["donors", "donorAsk", "donorAsk", "new"]);
+    assert.equal(ev[0].answer, "coming");
+    assert.equal(ev[1].group, "B+");
+  });
+});
+
 describe("unreadSince", () => {
   it("counts events after the last open", () => {
     const ev = bellEvents([row("a", 1), row("b", 5), row("c", 9)]);
