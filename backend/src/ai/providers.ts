@@ -62,7 +62,11 @@ T is exactly one of:
 - "dengue": dengue fever or its warning signs
 - "snakebite": any snakebite
 - "poisoning": pesticide, kerosene, too many pills, a swallowed chemical
+- "breathing": breathing trouble or asthma in an adult (e.g. "shash kosto hocche", "hapani uthse", "শ্বাসকষ্ট হচ্ছে", "দম নিতে পারছে না")
+- "fever": a high fever that is not dengue (e.g. "onek jor", "jor 3 din dhore", "অনেক জ্বর", "জ্বর কমছে না")
+- "vomiting": diarrhoea or vomiting (e.g. "patla paikhana", "bar bar bomi", "পাতলা পায়খানা", "বারবার বমি")
 - "other": anything else
+For a sick child or newborn, use "child" even when the problem is breathing, fever or vomiting.
 
 U is exactly one of:
 - "emergency": life may be at risk now

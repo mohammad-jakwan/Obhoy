@@ -40,7 +40,7 @@ const as = (t: string) => ({ Authorization: `Bearer ${t}` });
 
 describe("Radar sums", () => {
   it("counts the types that can need an ICU bed", () => {
-    assert.deepEqual([...ICU_TYPES].sort(), ["burns", "heart", "injury", "poisoning", "snakebite", "stroke"]);
+    assert.deepEqual([...ICU_TYPES].sort(), ["breathing", "burns", "heart", "injury", "poisoning", "snakebite", "stroke"]);
   });
 
   it("puts coverage in bands: high 80%+, medium 50 to 79%, low under 50%", () => {

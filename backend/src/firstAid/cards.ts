@@ -60,6 +60,9 @@ const TYPE_CARD: Record<EmergencyType, string> = {
   dengue: "dengue-warning",
   snakebite: "snakebite",
   poisoning: "poisoning",
+  breathing: "breathing-difficulty",
+  fever: "high-fever",
+  vomiting: "diarrhoea-dehydration",
   other: GENERAL_CARD,
 };
 
@@ -72,6 +75,8 @@ const ANSWER_CARD: Record<string, string> = {
   "injury.unconscious": "unconscious-breathing",
   "other.unconscious": "unconscious-breathing",
   "burns.electric": "electric-shock",
+  "breathing.inhaler": "asthma",
+  "fever.fits": "seizure",
   "poisoning.pesticide": "pesticide-poisoning",
   "child.breathing": "breathing-difficulty",
   "child.cold": "hypothermia",

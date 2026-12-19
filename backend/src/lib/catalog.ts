@@ -5,7 +5,7 @@ import type { BloodAnswer, BloodGroup, EmergencyType, EquipmentKind, Specialty, 
 import { findDangerWords, type DangerHit } from "./dangerWords.js";
 
 export const EMERGENCY_TYPES = [
-  "maternal", "injury", "child", "heart", "stroke", "burns", "dengue", "snakebite", "poisoning", "other",
+  "maternal", "injury", "child", "heart", "stroke", "burns", "dengue", "snakebite", "poisoning", "breathing", "fever", "vomiting", "other",
 ] as const satisfies readonly EmergencyType[];
 
 // ---------------------------------------------------------------- danger questions
@@ -52,6 +52,13 @@ export const DANGER_QUESTIONS: Record<EmergencyType, DangerQuestion[]> = {
     { id: "poisoning.pesticide", ventilator: true, atropine: true },
     { id: "poisoning.corrosive" },
   ],
+  // NEW, draft (WHO triage danger signs): can't finish a sentence; blue or grey
+  // lips; fast or noisy breathing or chest pulling in; inhaler not helping.
+  breathing: [{ id: "breathing.speak" }, { id: "breathing.blue" }, { id: "breathing.chest" }, { id: "breathing.inhaler" }],
+  // NEW, draft: stiff neck or a rash that doesn't fade; very sleepy or confused; fits; can't drink or no urine.
+  fever: [{ id: "fever.neck" }, { id: "fever.sleepy" }, { id: "fever.fits" }, { id: "fever.drink" }],
+  // NEW, draft: can't keep water down; very weak or dizzy; signs of dehydration; blood in vomit or stool.
+  vomiting: [{ id: "vomiting.water" }, { id: "vomiting.weak" }, { id: "vomiting.dry" }, { id: "vomiting.blood", bleeding: true }],
   other: [{ id: "other.unconscious" }, { id: "other.bleeding", bleeding: true }, { id: "other.severe" }],
 };
 
@@ -62,10 +69,11 @@ export type Level = "red" | "amber" | "green";
 
 /**
  * Types where time matters even with no danger sign yet (DRAFT, needs doctor
- * review): a heart attack or stroke can get worse in minutes, and snakebite
- * and poisoning need hospital care before signs show.
+ * review): a heart attack or stroke can get worse in minutes, snakebite
+ * and poisoning need hospital care before signs show, and breathing trouble
+ * can get worse quickly.
  */
-export const TIME_CRITICAL: ReadonlySet<EmergencyType> = new Set(["heart", "stroke", "snakebite", "poisoning"]);
+export const TIME_CRITICAL: ReadonlySet<EmergencyType> = new Set(["heart", "stroke", "snakebite", "poisoning", "breathing"]);
 
 /**
  * The family's answer to the one "right now" question Help asks when their
@@ -195,6 +203,9 @@ export const REQUIREMENTS: Record<EmergencyType, Requirement> = {
   dengue: { specialists: ["medicine"], equipment: [], units: ["dengue", "hdu", "emergency"] },
   snakebite: { specialists: [], equipment: [], units: ["icu", "hdu"], antivenom: true },
   poisoning: { specialists: ["emergency_physician"], equipment: [], units: ["icu"] },
+  breathing: { specialists: ["medicine"], equipment: [], units: ["emergency", "hdu", "icu"] },
+  fever: { specialists: ["medicine"], equipment: [], units: ["emergency", "hdu"] },
+  vomiting: { specialists: ["medicine"], equipment: [], units: ["emergency", "hdu"] },
   other: { specialists: ["emergency_physician"], equipment: [], units: ["emergency"] },
 };
 
