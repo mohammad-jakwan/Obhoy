@@ -348,7 +348,8 @@ const T = {
   "where.phone.note": { en: "Only the hospitals we ask see it, only while the case is open. It is wiped after 30 days.", bn: "শুধু যেসব হাসপাতালকে জিজ্ঞেস করা হবে তারাই দেখবে, কেস চলাকালীন। ৩০ দিন পর মুছে ফেলা হয়।" },
   "where.place": { en: "Where is the patient?", bn: "রোগী কোথায়?" },
   "where.gps.waiting": { en: "Finding your location…", bn: "আপনার লোকেশন খোঁজা হচ্ছে…" },
-  "where.gps.near": { en: "Near {area}", bn: "{area}-এর কাছে" },
+  // NEW (Bangla): "কাছে: {area}" reads right whatever the area's last letter ("ধানমন্ডি-এর" did not).
+  "where.gps.near": { en: "Near {area}", bn: "কাছে: {area}" },
   "where.gps.fail": { en: "Couldn't get your location. Choose the area, or move the pin.", bn: "আপনার লোকেশন পাওয়া যায়নি। এলাকা বেছে নিন, বা পিন সরান।" },
   "where.gps.source": { en: "GPS", bn: "GPS" },
   "where.map.source": { en: "pin on the map", bn: "মানচিত্রের পিন" },
