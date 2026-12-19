@@ -12,7 +12,7 @@ import { CaseDetail, CaseRow, isComing, isWaiting, type Actions } from "./CaseVi
 import { BedsPage, BloodPage, DoctorsPage, Empty, ForecastPage, LangSwitch, PricesPage, SettingsPage, StatCards, lowBlood } from "./pages";
 import { SignIn } from "./SignIn";
 import { ago, deskDateTime, initials, num, tt, type TriageKey } from "./texts";
-import { LEVEL_RANK } from "./ui";
+import { urgentFirst } from "./sort";
 
 const POLL_MS = 20_000;
 const DESK_POLL_MS = 60_000;
@@ -289,14 +289,17 @@ function Desk() {
   const serverNow = now + offset;
 
   const { waiting, coming, earlier } = useMemo(() => {
-    // Most urgent level first; within a level, cases to Check first; then time.
-    const checkFirst = (a: api.DeskRequest, b: api.DeskRequest) => (b.case.check?.length ? 1 : 0) - (a.case.check?.length ? 1 : 0);
-    const waiting = requests
-      .filter((r) => isWaiting(r, serverNow))
-      .sort((a, b) => LEVEL_RANK[a.case.level] - LEVEL_RANK[b.case.level] || checkFirst(a, b) || a.deadline.localeCompare(b.deadline));
-    const coming = requests
-      .filter((r) => isComing(r))
-      .sort((a, b) => LEVEL_RANK[a.case.level] - LEVEL_RANK[b.case.level] || checkFirst(a, b) || (a.case.holdUntil ?? "").localeCompare(b.case.holdUntil ?? ""));
+    // Critical, then Serious, then Stable; within a level the least time left first (src/triage/sort.ts).
+    const waiting = urgentFirst(
+      requests.filter((r) => isWaiting(r, serverNow)),
+      (r) => r.case.level,
+      (r) => r.deadline,
+    );
+    const coming = urgentFirst(
+      requests.filter((r) => isComing(r)),
+      (r) => r.case.level,
+      (r) => r.case.holdUntil,
+    );
     const shown = new Set([...waiting, ...coming].map((r) => r.id));
     const earlier = requests.filter((r) => !shown.has(r.id)).slice(0, 30);
     return { waiting, coming, earlier };
@@ -340,7 +343,19 @@ function Desk() {
   };
   const actions: Actions | null = token
     ? {
-        accept: async (id, doctorName) => void (await guard(() => api.accept(token, id, doctorName))),
+        // The server checks the bed, blood and equipment again: a refusal comes back to offer Forward.
+        accept: async (id, doctorName) => {
+          let refused: api.Missing[] | null = null;
+          await guard(async () => {
+            try {
+              await api.accept(token, id, doctorName);
+            } catch (e) {
+              if (e instanceof api.ApiError && e.body.reason === "no_longer") refused = (e.body.missing as api.Missing[] | undefined) ?? [];
+              else throw e;
+            }
+          });
+          return refused ? { refused } : undefined;
+        },
         // The case leaves this desk: close it and say where it went.
         forward: async (id, reason) => {
           let asked = 0;

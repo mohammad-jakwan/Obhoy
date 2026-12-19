@@ -25,7 +25,7 @@ import {
 import { classifierFromEnv, type Classification, type Classifier } from "../ai/classify.js";
 import { isCalm } from "../lib/calm.js";
 import { haversineKm } from "../lib/geo.js";
-import { buildPlan, type PlanItem, type PlanResult } from "../lib/plan.js";
+import { buildPlan, caseNeeds, type Missing, type PlanItem, type PlanResult } from "../lib/plan.js";
 import { HttpError } from "../http.js";
 import { assertHospitalAccess } from "../auth/middleware.js";
 import type { AuthUser } from "../auth/token.js";
@@ -392,13 +392,22 @@ export class CaseService {
       if (q.status !== "waiting") throw new HttpError(409, "This request is no longer open", { reason: "not_waiting" });
       if (now >= q.deadline) throw new HttpError(409, "Time ran out for this request", { reason: "timed_out" });
 
+      // Check again what the patient needs and this hospital had when it was asked.
+      const unit = await this.unitFor(tx, q.hospitalId, c.type, q.unit);
+      const gone = await this.goneSinceAsked(tx, q, c);
+      // The bed last: taking it is the change, and a refusal undoes it with the rest.
+      const bedKnownMissing = ((q.missing ?? []) as unknown as Missing[]).some((m) => m.kind === "bed");
+      const bedHeld = unit ? await this.takeBed(tx, q.hospitalId, unit, now) : false;
+      if (!bedHeld && !bedKnownMissing) gone.unshift({ kind: "bed", item: REQUIREMENTS[c.type].units.join(",") });
+      if (gone.length) {
+        throw new HttpError(409, "This hospital no longer has what the patient needs. Forward the case instead.", { reason: "no_longer", missing: gone });
+      }
+
       const holdUntil = new Date(now.getTime() + HOLD_MINUTES * 60_000);
       await tx.hospitalRequest.update({ where: { id: q.id }, data: { status: "accepted", answeredAt: now, answeredById: user.userId, doctorName } });
       const others = await tx.hospitalRequest.findMany({ where: { caseId: c.id, status: "waiting" }, select: { hospitalId: true } });
       await tx.hospitalRequest.updateMany({ where: { caseId: c.id, status: "waiting" }, data: { status: "withdrawn", answeredAt: now } });
 
-      const unit = await this.unitFor(tx, q.hospitalId, c.type, q.unit);
-      const bedHeld = unit ? await this.takeBed(tx, q.hospitalId, unit, now) : false;
       await tx.case.update({
         where: { id: c.id },
         data: { status: "accepted", acceptedHospitalId: q.hospitalId, acceptedUnit: unit, acceptedAt: now, doctorName, holdUntil, bedHeld, roundDeadline: null },
@@ -881,6 +890,30 @@ export class CaseService {
     if (withBed) return withBed;
     if (planned && listed.includes(planned)) return planned;
     return listed.find((u) => rows.some((r) => r.unit === u && r.totalBeds > 0)) ?? null;
+  }
+
+  /**
+   * What the patient needs that this hospital had when it was asked and no
+   * longer has: working equipment, and blood it can give. Things already
+   * missing when it was asked were known to the desk and the family, so they
+   * don't count. (The bed is checked by taking it.)
+   */
+  private async goneSinceAsked(tx: Tx, q: { hospitalId: string; missing: Prisma.JsonValue }, c: { type: EmergencyType; danger: Prisma.JsonValue; freeText: string | null; bleeding: boolean; bloodGroup: BloodAnswer | null }): Promise<Missing[]> {
+    const known = ((q.missing ?? []) as unknown as Missing[]);
+    const knew = (kind: Missing["kind"], item?: string) => known.some((m) => m.kind === kind && (item === undefined || m.item === item));
+    const d = assessDanger(c.type, (c.danger ?? {}) as Record<string, boolean>, c.freeText ?? undefined);
+    const needs = caseNeeds({ type: c.type, bleeding: c.bleeding, bloodGroup: c.bloodGroup, needsVentilator: d.needsVentilator, needsAtropine: d.needsAtropine });
+    const gone: Missing[] = [];
+    if (needs.equipment.length) {
+      const have = await tx.equipment.findMany({ where: { hospitalId: q.hospitalId, equipment: { in: needs.equipment }, working: true }, select: { equipment: true } });
+      for (const e of needs.equipment) if (!have.some((h) => h.equipment === e) && !knew("equipment", e)) gone.push({ kind: "equipment", item: e });
+    }
+    if (c.bleeding && !knew("blood") && !knew("blood_bank")) {
+      const group = c.bloodGroup ?? "unknown";
+      const rows = await tx.bloodStock.findMany({ where: { hospitalId: q.hospitalId, bloodGroup: { in: DONORS[group] } }, select: { bags: true } });
+      if (rows.reduce((n, r) => n + r.bags, 0) < 1) gone.push({ kind: "blood", item: BLOOD_LABEL[group] });
+    }
+    return gone;
   }
 
   /** Take one free bed; false when the unit had none left to take. */

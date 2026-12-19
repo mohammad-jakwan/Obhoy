@@ -326,20 +326,66 @@ describe("a bleeding danger word", () => {
   });
 });
 
-describe("bed hold when no bed was free", () => {
-  it("takes no bed and gives none back", async () => {
+describe("accept checks again", () => {
+  const accept = async (q: { id: string; hospitalId: string }) =>
+    request(app).post(`/triage/requests/${q.id}/accept`).set("Authorization", `Bearer ${await tokenFor(q.hospitalId)}`).send({ doctorName: "Dr. Rahman" });
+
+  it("the last bed went after the hospital was asked: refused, nothing changes, Forward still works", async () => {
     const { id } = await newCase();
     const [q] = await requestsOf(id, 1);
     const unit = { hospitalId_unit: { hospitalId: q!.hospitalId, unit: "emergency" as const } };
-    // The last bed went between the plan and the accept.
     await prisma.hospitalUnit.update({ where: unit, data: { freeBeds: 0 } });
-    const auth = { Authorization: `Bearer ${await tokenFor(q!.hospitalId)}` };
-    assert.equal((await request(app).post(`/triage/requests/${q!.id}/accept`).set(auth).send({ doctorName: "Dr. Rahman" })).status, 200);
+    const res = await accept(q!);
+    assert.equal(res.status, 409);
+    assert.equal(res.body.reason, "no_longer");
+    assert.deepEqual(res.body.missing, [{ kind: "bed", item: "emergency" }]);
+    assert.match(res.body.error, /Forward/);
+    assert.equal((await prisma.hospitalRequest.findUniqueOrThrow({ where: { id: q!.id } })).status, "waiting");
+    assert.equal((await prisma.case.findUniqueOrThrow({ where: { id } })).status, "asking");
+    assert.equal((await prisma.hospitalUnit.findUniqueOrThrow({ where: unit })).freeBeds, 0);
+    const fwd = await request(app).post(`/triage/requests/${q!.id}/redirect`).set("Authorization", `Bearer ${await tokenFor(q!.hospitalId)}`).send({ reason: "No free bed" });
+    assert.equal(fwd.status, 200);
+  });
+
+  it("blood the patient can get ran out after the hospital was asked: refused", async () => {
+    const { id } = await newCase({ danger: { "other.unconscious": false, "other.bleeding": true, "other.severe": false }, bloodGroup: "AB+" });
+    const [q] = await requestsOf(id, 1);
+    const keep = await prisma.bloodStock.findMany({ where: { hospitalId: q!.hospitalId } });
+    try {
+      await prisma.bloodStock.updateMany({ where: { hospitalId: q!.hospitalId }, data: { bags: 0 } });
+      const res = await accept(q!);
+      assert.equal(res.status, 409);
+      assert.equal(res.body.reason, "no_longer");
+      assert.ok(res.body.missing.some((m: { kind: string; item: string }) => m.kind === "blood" && m.item === "AB+"));
+    } finally {
+      for (const b of keep) await prisma.bloodStock.update({ where: { hospitalId_bloodGroup: { hospitalId: b.hospitalId, bloodGroup: b.bloodGroup } }, data: { bags: b.bags, updatedAt: b.updatedAt } });
+    }
+  });
+
+  it("equipment the patient needs stopped working after the hospital was asked: refused", async () => {
+    const { id } = await newCase({ type: "heart", danger: { "heart.pain": false, "heart.spread": false, "heart.breath": false } });
+    const [q] = await requestsOf(id, 1);
+    const needed = await prisma.equipment.findMany({ where: { hospitalId: q!.hospitalId, working: true } });
+    try {
+      await prisma.equipment.updateMany({ where: { hospitalId: q!.hospitalId }, data: { working: false } });
+      const res = await accept(q!);
+      assert.equal(res.status, 409);
+      assert.ok(res.body.missing.some((m: { kind: string }) => m.kind === "equipment"));
+    } finally {
+      for (const e of needed) await prisma.equipment.update({ where: { hospitalId_equipment: { hospitalId: e.hospitalId, equipment: e.equipment } }, data: { working: true, updatedAt: e.updatedAt } });
+    }
+  });
+
+  it("a bed already missing when it was asked doesn't block: no bed is held, and none is given back", async () => {
+    const { id } = await newCase();
+    const [q] = await requestsOf(id, 1);
+    const unit = { hospitalId_unit: { hospitalId: q!.hospitalId, unit: "emergency" as const } };
+    await prisma.hospitalUnit.update({ where: unit, data: { freeBeds: 0 } });
+    await prisma.hospitalRequest.update({ where: { id: q!.id }, data: { missing: [{ kind: "bed", item: "emergency" }] } });
+    assert.equal((await accept(q!)).status, 200);
     const c = await prisma.case.findUniqueOrThrow({ where: { id } });
     assert.equal(c.acceptedUnit, "emergency", "only a unit the type lists");
     assert.equal(c.bedHeld, false);
-    assert.equal((await prisma.hospitalUnit.findUniqueOrThrow({ where: unit })).freeBeds, 0);
-
     seconds(31 * 60);
     assert.equal(await service.tick([id]), 1);
     assert.equal((await prisma.hospitalUnit.findUniqueOrThrow({ where: unit })).freeBeds, 0, "no bed appears from nowhere");

@@ -11,7 +11,7 @@ const URGENCY: Record<Level, { key: "urg.red" | "urg.amber" | "urg.green"; cls: 
   amber: { key: "urg.amber", cls: "bg-t-amber-soft text-t-amber" },
   green: { key: "urg.green", cls: "bg-t-green-soft text-t-green" },
 };
-export const LEVEL_RANK: Record<Level, number> = { red: 0, amber: 1, green: 2 };
+export { LEVEL_RANK } from "./sort";
 
 export function UrgencyPill({ lang, level }: { lang: Lang; level: Level }) {
   const u = URGENCY[level];

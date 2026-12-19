@@ -59,6 +59,9 @@ export interface Needs {
   blood: string | null;
 }
 
+/** Something the hospital lacks for this patient: a bed, a specialist, equipment, blood or antivenom. */
+export type Missing = { kind: string; item: string };
+
 export interface DeskRequest {
   id: string;
   hospitalId: string;
@@ -72,7 +75,7 @@ export interface DeskRequest {
   doctorName: string | null;
   redirectReason: string | null;
   unit: string | null;
-  missing: { kind: string; item: string }[];
+  missing: Missing[];
   km: number | null;
   tMin: number | null;
   bloodRequests: { at: string; group: string | null; bags: number }[];

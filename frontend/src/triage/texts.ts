@@ -133,6 +133,8 @@ const T = {
   "needs.bed": { en: "{unit} bed", bn: "{unit} বেড" },
   "needs.blood": { en: "{group} blood", bn: "{group} রক্ত" },
   "needs.antivenom": { en: "antivenom", bn: "অ্যান্টিভেনম" },
+  // NEW
+  "needs.what": { en: "what the patient needs", bn: "রোগীর যা দরকার" },
   "case.distance": { en: "Distance", bn: "দূরত্ব" },
   "case.distanceValue": { en: "{km} · about {time}", bn: "{km} · প্রায় {time}" },
   "case.contact": { en: "Contact", bn: "যোগাযোগ" },
@@ -206,6 +208,13 @@ const T = {
   "err.unchanged": { en: "Choose a different level or type.", bn: "অন্য মাত্রা বা ধরন বেছে নিন।" },
   "err.not_open": { en: "Your hospital no longer has this case.", bn: "এই কেস আর আপনার হাসপাতালের কাছে নেই।" },
   "err.group_known": { en: "The family has already given the blood group.", bn: "পরিবার ইতিমধ্যে রক্তের গ্রুপ জানিয়েছে।" },
+  // NEW
+  "accept.refused": {
+    en: "Can't accept: {items} not available any more. Forward the case to the next hospital.",
+    bn: "গ্রহণ করা যাচ্ছে না: {items} আর নেই। কেসটি পরের হাসপাতালে পাঠান।",
+  },
+  // NEW
+  "accept.forwardInstead": { en: "Forward instead", bn: "বরং অন্যত্র পাঠান" },
   "err.load": { en: "Couldn't load this page. It will try again.", bn: "এই পাতা আনা যায়নি। আবার চেষ্টা করবে।" },
 
   "beds.unit": { en: "Unit", bn: "ইউনিট" },
