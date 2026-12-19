@@ -179,12 +179,9 @@ const T = {
   "accept.note": { en: "First hospital to accept gets the patient. A bed is held for 30 minutes.", bn: "যে হাসপাতাল আগে গ্রহণ করবে, রোগী সেখানে যাবে। ৩০ মিনিট একটি বেড ধরে রাখা হবে।" },
   "forward.short": { en: "Forward", bn: "অন্যত্র পাঠান" },
   "forward.reason": { en: "Reason (the family sees it)", bn: "কারণ (পরিবার দেখবে)" },
+  // NEW (Bangla)
+  "forward.note": { en: "Or type a short note (the family sees it as typed)", bn: "অথবা ছোট একটি নোট লিখুন (আপনি যেমন লিখবেন, পরিবার তেমনই দেখবে)" },
   "forward.go": { en: "Forward to the next hospital", bn: "পরের হাসপাতালে পাঠান" },
-  "forward.r.bed": { en: "No free bed", bn: "খালি বেড নেই" },
-  "forward.r.doctor": { en: "Specialist not on duty", bn: "বিশেষজ্ঞ ডিউটিতে নেই" },
-  "forward.r.equipment": { en: "Equipment not working", bn: "যন্ত্র কাজ করছে না" },
-  "forward.r.blood": { en: "No matching blood", bn: "মেলে এমন রক্ত নেই" },
-  "forward.r.full": { en: "Emergency room is full", bn: "জরুরি বিভাগ ভর্তি" },
   // NEW
   "forward.done": { en: "Forwarded: the next hospital is being asked now.", bn: "পাঠানো হয়েছে: এখন পরের হাসপাতালকে জিজ্ঞেস করা হচ্ছে।" },
   // NEW

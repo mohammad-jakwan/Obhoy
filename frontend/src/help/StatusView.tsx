@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { io } from "socket.io-client";
 import { DEMO_TRIP_MAX_MS, ambulanceAt, demoTripMs, type RoadRoute } from "./ambulance";
 import { ApiError, SOCKET_URL, answerBloodGroup, answerDonors, cancelCase, getFirstAid, getRoute, getStatus, sendLocation, type BloodInfo, type FamilyStatus, type FirstAidCard, type HospitalBrief, type Missing } from "./api";
+import { forwardReasonText } from "@/lib/forwardReason";
 import { PhoneIcon } from "./icons";
 import { Note, type CaseTone } from "./Shell";
 import { StatusMap } from "./StatusMap";
@@ -533,7 +534,7 @@ export function StatusView({
           ) : null}
           {s.roundSeconds < 60 ? <p className="text-xs text-ink-2">{t(lang, "status.demoTimers")}</p> : null}
           {lastForward ? (
-            <Note>{t(lang, "status.forwarded", { hospital: hName(lastForward.hospital), reason: lastForward.redirectReason ?? "" })}</Note>
+            <Note>{t(lang, "status.forwarded", { hospital: hName(lastForward.hospital), reason: forwardReasonText(lang, lastForward.redirectReason) })}</Note>
           ) : null}
         </section>
       ) : null}
@@ -650,7 +651,7 @@ export function StatusView({
                 <HospitalCard key={q.hospital.id} lang={lang} h={q.hospital} km={q.km} tMin={q.tMin} blood={q.status === "waiting" ? q.blood : null} now={serverNow} reason={q.reason}>
                   <p className={`text-sm font-semibold ${q.status === "accepted" ? "text-wine" : "text-ink-2"}`}>
                     {q.status === "redirected"
-                      ? t(lang, "status.req.redirected", { reason: q.redirectReason ?? "" })
+                      ? t(lang, "status.req.redirected", { reason: forwardReasonText(lang, q.redirectReason) })
                       : t(lang, `status.req.${q.status}` as TextKey)}
                   </p>
                   {q.missing.length ? (

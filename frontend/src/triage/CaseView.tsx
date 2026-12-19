@@ -8,6 +8,7 @@ import { ambulanceAt, demoTripMs } from "@/help/ambulance";
 import { PhoneIcon } from "@/help/icons";
 import { DANGER, EQUIP, SPEC, TYPE_NAME, UNIT, missingBloodLabel, pick, type EmergencyType, type Lang } from "@/help/texts";
 import { BLOOD_GROUPS, type DeskRequest, type Doctor, type DoctorPick, type Level, type Missing, type Needs, type RoadRoute } from "./api";
+import { FORWARD_REASONS, encodeForwardReason, forwardReasonLabel, forwardReasonText, type ForwardReason } from "@/lib/forwardReason";
 import { TriageMap } from "./TriageMap";
 import { ago, clock, groupPhone, num, timeOfDay, tt, type TriageKey } from "./texts";
 import { AskedTag, CheckIcon, CheckTag, ForwardIcon, TIME_TEXT, TimeBar, UrgencyPill, timeTone } from "./ui";
@@ -235,12 +236,15 @@ function AcceptBox({
   );
 }
 
-const REASONS: TriageKey[] = ["forward.r.bed", "forward.r.doctor", "forward.r.equipment", "forward.r.blood", "forward.r.full"];
-
+/**
+ * Forward: pick a reason (sent as a key, so the family reads it in their own
+ * language) and/or type a short note (shown as typed).
+ */
 function ForwardBox({ lang, onForward, onCancel, compact = false }: { lang: Lang; onForward: (reason: string) => Promise<void>; onCancel: () => void; compact?: boolean }) {
-  const [reason, setReason] = useState("");
+  const [key, setKey] = useState<ForwardReason | null>(null);
+  const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const ok = reason.trim().length >= 2;
+  const ok = key !== null || note.trim().length >= 2;
   return (
     <form
       onSubmit={async (e) => {
@@ -248,7 +252,7 @@ function ForwardBox({ lang, onForward, onCancel, compact = false }: { lang: Lang
         if (!ok) return;
         setBusy(true);
         try {
-          await onForward(reason.trim());
+          await onForward(encodeForwardReason(key, note));
         } finally {
           setBusy(false);
         }
@@ -256,25 +260,24 @@ function ForwardBox({ lang, onForward, onCancel, compact = false }: { lang: Lang
       className={`flex flex-col gap-2 ${compact ? "" : "rounded-[4px] border border-t-line bg-white p-3"}`}
     >
       <div className="flex flex-wrap gap-1.5" role="group" aria-label={tt(lang, "forward.reason")}>
-        {REASONS.map((k) => {
-          const text = tt(lang, k);
-          const on = reason === text;
+        {FORWARD_REASONS.map((k) => {
+          const on = key === k;
           return (
             <button
               key={k}
               type="button"
               aria-pressed={on}
-              onClick={() => setReason(text)}
+              onClick={() => setKey(on ? null : k)}
               className={`min-h-9 rounded-[4px] border px-2.5 text-sm font-medium ${on ? "border-t-ink-2 bg-t-hover text-t-ink" : "border-t-line bg-white text-t-ink-2"}`}
             >
-              {text}
+              {forwardReasonLabel(lang, k)}
             </button>
           );
         })}
       </div>
       <label className="flex flex-col gap-1 text-sm font-semibold text-t-ink-2">
-        {tt(lang, "forward.reason")}
-        <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} className={INPUT} />
+        {tt(lang, "forward.note")}
+        <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={180} className={INPUT} />
       </label>
       <div className="flex gap-2">
         <button type="submit" disabled={!ok || busy} aria-busy={busy} className={`${SECONDARY} h-11 flex-1 gap-2 px-4 text-[15px]`}>
@@ -692,7 +695,7 @@ export function CaseDetail({
           {c.status === "cancelled" && r.status !== "redirected" && r.status !== "timed_out"
             ? tt(lang, "state.cancelled")
             : r.status === "redirected"
-            ? tt(lang, "state.redirected", { reason: r.redirectReason ?? "" })
+            ? tt(lang, "state.redirected", { reason: forwardReasonText(lang, r.redirectReason) })
             : r.status === "withdrawn"
               ? tt(lang, "state.withdrawn")
               : r.status === "timed_out" || (r.status === "waiting" && c.status === "asking")
