@@ -26,9 +26,19 @@ function fakeLlm(reply: string | Error | "hang", name = "fake"): Rewriter & { ca
   const llm = {
     name,
     calls: 0,
-    ask(_p: unknown, _signal: AbortSignal): Promise<string> {
+    ask(_p: unknown, signal: AbortSignal): Promise<string> {
       llm.calls++;
-      if (reply === "hang") return new Promise(() => undefined);
+      // Hangs until its time runs out, as a real call would (AbortSignal.timeout's
+      // timer doesn't keep Node running, so a promise that never settles ends the test early).
+      if (reply === "hang") {
+        return new Promise((_resolve, reject) => {
+          const keepAlive = setTimeout(() => undefined, 60_000);
+          signal.addEventListener("abort", () => {
+            clearTimeout(keepAlive);
+            reject(signal.reason);
+          }, { once: true });
+        });
+      }
       return reply instanceof Error ? Promise.reject(reply) : Promise.resolve(reply);
     },
   };
