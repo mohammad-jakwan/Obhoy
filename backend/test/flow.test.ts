@@ -229,6 +229,37 @@ describe("rounds", () => {
     assert.equal(all.filter((r) => r.status === "waiting").length, 3);
     assert.deepEqual(all.map((r) => r.rank), all.map((_, i) => i + 1));
   });
+
+  it("when every hospital forwards, the family is told none could take the patient, not that none answered", async () => {
+    const { code, id } = await newCase();
+    for (let i = 0; i < 20; i++) {
+      const q = (await requestsOf(id)).find((r) => r.status === "waiting");
+      if (!q) break;
+      const res = await request(app).post(`/triage/requests/${q.id}/redirect`).set("Authorization", `Bearer ${await tokenFor(q.hospitalId)}`).send({ reason: "No ER bed right now" });
+      assert.equal(res.status, 200, JSON.stringify(res.body));
+    }
+    const all = await requestsOf(id);
+    assert.ok(all.length >= 4 && all.every((r) => r.status === "redirected"), "every hospital in the plan was asked and said no");
+    assert.equal(new Set(all.map((r) => r.hospitalId)).size, all.length, "nobody asked twice");
+    const s = await status(code);
+    assert.equal(s.status, "no_answer");
+    assert.equal(s.notice.title.en, "No hospital could take the patient");
+    assert.equal(s.notice.title.bn, "কোনো হাসপাতাল রোগী নিতে পারেনি");
+    assert.equal(s.call999, true);
+  });
+
+  it("a case that ran out of time still says no hospital answered in time", async () => {
+    const { code, id } = await newCase();
+    const [q] = await requestsOf(id, 1);
+    await request(app).post(`/triage/requests/${q!.id}/redirect`).set("Authorization", `Bearer ${await tokenFor(q!.hospitalId)}`).send({ reason: "Full" });
+    for (let i = 0; i < 6; i++) {
+      seconds(181);
+      await service.tick([id]);
+    }
+    const s = await status(code);
+    assert.equal(s.status, "no_answer");
+    assert.equal(s.notice.title.en, "No hospital answered in time");
+  });
 });
 
 describe("first accept wins", () => {

@@ -76,6 +76,15 @@ const NOTICES = {
       bn: "এখনই ৯৯৯-এ কল করুন, আর নিচের সবচেয়ে কাছের জরুরি বিভাগে যান।",
     },
   },
+  // Every hospital asked said no (Forward), none simply ran out of time.
+  no_takers: {
+    // NEW (Bangla)
+    title: { en: "No hospital could take the patient", bn: "কোনো হাসপাতাল রোগী নিতে পারেনি" },
+    body: {
+      en: "Call 999 now, and go to the nearest emergency room below.",
+      bn: "এখনই ৯৯৯-এ কল করুন, আর নিচের সবচেয়ে কাছের জরুরি বিভাগে যান।",
+    },
+  },
   no_hospital: {
     title: { en: "No hospital within 40 km on Obhoy", bn: "Obhoy-তে ৪০ কিমির মধ্যে কোনো হাসপাতাল নেই" },
     body: {
@@ -324,7 +333,7 @@ export class CaseService {
       roundDeadline: c.roundDeadline,
       /** Show the call-999 note: a danger sign, a partial match, or nobody could take the case. */
       call999: c.red || c.match === "partial" || closedBadly,
-      notice: closedBadly ? NOTICES[c.status as keyof typeof NOTICES] : null,
+      notice: closedBadly ? NOTICES[noticeKey(c.status, c.requests)] : null,
       asked: await Promise.all(
         c.requests.map(async (q) => ({
           round: q.round,
@@ -1092,3 +1101,13 @@ export function typeSourceOf(type: EmergencyType, tile: EmergencyType | undefine
 }
 
 export type { PlanResult };
+
+/**
+ * Which notice a closed case shows. A case that ran out of hospitals where
+ * every one asked said no (none ran out of time) was turned down, not left
+ * unanswered: "No hospital could take the patient".
+ */
+export function noticeKey(status: string, requests: { status: string }[]): keyof typeof NOTICES {
+  if (status === "no_answer" && requests.length > 0 && requests.every((q) => q.status === "redirected")) return "no_takers";
+  return status as keyof typeof NOTICES;
+}

@@ -168,7 +168,9 @@ const round2 = (x: number) => Math.round(x * 100) / 100;
  * 2. Medical check for each.
  * 3. Full match: score those that pass and ask the best, 3 at a time, up to
  *    3 rounds. Also list up to 3 nearer hospitals that failed, with why.
- * 4. No full match: ask the 3 closest anyway, each labelled with what it lacks.
+ * 4. No full match: ask the closest anyway, 3 at a time, up to 3 rounds (9,
+ *    closest first), each labelled with what it lacks. Keeping more than 3
+ *    means a Forward on a partial case still has someone to ask next.
  * 5. Nothing within 40 km: no one to ask (999 and the nearest ER).
  */
 export function buildPlan(hospitals: HospitalSnapshot[], at: { lat: number; lng: number }, needs: CaseNeeds, now: Date): PlanResult {
@@ -227,7 +229,7 @@ export function buildPlan(hospitals: HospitalSnapshot[], at: { lat: number; lng:
     return { match: "full", plan, skipped, nearestEr, tMax: round2(tMax) };
   }
 
-  const closest = withReasons(checked.slice(0, ROUND_SIZE).map((x) => toItem(x, x.check.fallbackUnit)));
+  const closest = withReasons(checked.slice(0, ROUND_SIZE * MAX_ROUNDS).map((x) => toItem(x, x.check.fallbackUnit)));
   return { match: "partial", plan: closest, skipped: [], nearestEr, tMax: round2(tMax) };
 }
 

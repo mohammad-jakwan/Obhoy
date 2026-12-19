@@ -110,12 +110,23 @@ describe("plan: who is asked, in which order", () => {
     assert.equal(p.nearestEr?.hospitalId, "far");
   });
 
-  it("with no full match, asks the 3 closest anyway, each labelled with what it lacks", () => {
+  it("with no full match, asks the closest anyway, each labelled with what it lacks", () => {
     const noDoc = (id: string, d: number) => hospital(id, AT.lat + d, AT.lng, { specialists: [] });
     const p = buildPlan([noDoc("a", 0.01), noDoc("b", 0.02), noDoc("c", 0.03), noDoc("d", 0.04)], AT, other, NOW);
     assert.equal(p.match, "partial");
-    assert.deepEqual(p.plan.map((x) => x.hospitalId), ["a", "b", "c"]);
+    assert.deepEqual(p.plan.map((x) => x.hospitalId), ["a", "b", "c", "d"]);
     assert.deepEqual(p.plan[0]!.missing, [{ kind: "specialist", item: "emergency_physician" }]);
+  });
+
+  it("a partial match keeps up to 9 in the plan, closest first, so a Forward has someone to ask next", () => {
+    const noDoc = (id: string, d: number) => hospital(id, AT.lat + d, AT.lng, { specialists: [] });
+    const many = Array.from({ length: 12 }, (_, i) => noDoc(`h${String(i).padStart(2, "0")}`, 0.01 * (12 - i)));
+    const p = buildPlan(many, AT, other, NOW);
+    assert.equal(p.match, "partial");
+    assert.equal(p.plan.length, 9);
+    const t = p.plan.map((x) => x.tMin);
+    assert.deepEqual(t, [...t].sort((a, b) => a - b), "closest first");
+    assert.deepEqual(p.plan.map((x) => x.hospitalId), ["h11", "h10", "h09", "h08", "h07", "h06", "h05", "h04", "h03"]);
   });
 
   it("snakebite needs antivenom in stock and an ICU or HDU bed", () => {
