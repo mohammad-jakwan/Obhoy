@@ -281,7 +281,8 @@ const T = {
   "now.title": { en: "One quick question", bn: "একটি ছোট প্রশ্ন" },
   "now.because": { en: "You wrote “{words}”.", bn: "আপনি লিখেছেন “{words}”।" },
   "now.no": { en: "Thank you. Your answers below and the AI decide how urgent it is.", bn: "ধন্যবাদ। কতটা জরুরি, তা নিচের উত্তর আর AI ঠিক করবে।" },
-  "red.note": { en: "Call 999 now if you can. You can still send this to find a hospital.", bn: "পারলে এখনই ৯৯৯-এ কল করুন। হাসপাতাল খুঁজতে এটা পাঠাতেও পারবেন।" },
+  // NEW (Bangla): a small line at the bottom of step 2, danger signs only.
+  "red.note": { en: "Danger signs. Call 999 for an ambulance; you can still send this to find a hospital.", bn: "বিপদের লক্ষণ আছে। অ্যাম্বুলেন্সের জন্য ৯৯৯-এ কল করুন; হাসপাতাল খুঁজতে এটা পাঠাতেও পারবেন।" },
   "danger.title": { en: "Is any of this happening now?", bn: "এখন কি এর কোনোটি হচ্ছে?" },
   "danger.draft": { en: "Draft questions, awaiting review by our doctors.", bn: "খসড়া প্রশ্ন, আমাদের চিকিৎসকদের পর্যালোচনার অপেক্ষায়।" },
   "danger.yes": { en: "Yes", bn: "হ্যাঁ" },
@@ -342,10 +343,11 @@ const T = {
   "status.goNow": { en: "Go to {hospital} now.", bn: "এখনই রওনা দিন: {hospital}" },
   "status.holdUntil": { en: "Your bed is held for", bn: "আপনার বেড ধরে রাখা আছে আরও" },
   "status.arrived": { en: "Patient arrived at {hospital}", bn: "রোগী পৌঁছেছেন: {hospital}" },
-  "status.red": { en: "Danger signs: call 999 now if you can, and keep this page open.", bn: "বিপদের লক্ষণ: পারলে এখনই ৯৯৯-এ কল করুন, আর এই পেজটি খোলা রাখুন।" },
+  // NEW (Bangla): a small line at the bottom of step 4 while a danger case is asking.
+  "status.red": { en: "Danger signs. Call 999 for an ambulance, and keep this page open.", bn: "বিপদের লক্ষণ আছে। অ্যাম্বুলেন্সের জন্য ৯৯৯-এ কল করুন, আর এই পেজটি খোলা রাখুন।" },
   // NEW (Bangla): a Critical case after a hospital accepted.
   "status.redAccepted": {
-    en: "Still an emergency. Keep doing first aid, and call 999 if they get worse.",
+    en: "Still an emergency. Keep up first aid, and call 999 if they get worse.",
     bn: "এখনও জরুরি অবস্থা। প্রাথমিক চিকিৎসা চালিয়ে যান, আর অবস্থা খারাপ হলে ৯৯৯-এ কল করুন।",
   },
   "status.nearestEr": { en: "Nearest emergency room", bn: "সবচেয়ে কাছের জরুরি বিভাগ" },

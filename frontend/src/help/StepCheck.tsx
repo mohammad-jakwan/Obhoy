@@ -164,8 +164,6 @@ export function StepCheck({
         </section>
       ) : null}
 
-      {a.red ? <Note tone="red">{t(lang, "red.note")}</Note> : null}
-
       <section className="glass flex flex-col gap-2 p-3">
         <h2 className="px-1 text-lg font-bold">{t(lang, "danger.title")}</h2>
         <ul className="flex flex-col gap-2">
@@ -228,6 +226,9 @@ export function StepCheck({
           {blood === "unknown" ? <Note>{t(lang, "blood.unknownNote")}</Note> : null}
         </section>
       ) : null}
+
+      {/* Danger signs: one small line at the bottom (the 999 button is always in the bar). */}
+      {a.red ? <p className="px-1 text-sm font-semibold text-danger">{t(lang, "red.note")}</p> : null}
 
       {problem ? <ProblemNote>{problem}</ProblemNote> : null}
     </div>

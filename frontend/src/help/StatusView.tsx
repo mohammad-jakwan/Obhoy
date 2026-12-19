@@ -461,12 +461,6 @@ export function StatusView({
 
       {s.status === "cancelled" ? <Note>{t(lang, "cancel.done")}</Note> : null}
 
-      {s.status === "accepted" && s.level === "red" ? (
-        <Note tone="red">{t(lang, "status.redAccepted")}</Note>
-      ) : s.red && !s.notice && s.status !== "cancelled" ? (
-        <Note tone="red">{t(lang, "status.red")}</Note>
-      ) : null}
-
       {s.notice ? (
         <Call999 lang={lang} title={s.notice.title[lang]} body={s.notice.body[lang]} />
       ) : partial ? (
@@ -621,6 +615,13 @@ export function StatusView({
           <p className="font-semibold">{t(lang, "status.tip")}</p>
           <p className="text-[15px] text-ink">{pick(lang, TIPS[s.type])}</p>
         </section>
+      ) : null}
+
+      {/* Danger signs: one small line at the bottom (the 999 button is always in the bar). */}
+      {s.status === "accepted" && s.level === "red" ? (
+        <p className="px-1 text-sm font-semibold text-danger">{t(lang, "status.redAccepted")}</p>
+      ) : s.red && s.status === "asking" && !s.notice ? (
+        <p className="px-1 text-sm font-semibold text-danger">{t(lang, "status.red")}</p>
       ) : null}
     </div>
   );
