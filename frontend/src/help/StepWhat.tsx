@@ -1,6 +1,6 @@
 "use client";
-// Screen 1: what happened? The wide mic pill first (the main way in) with the
-// Bangla/English switch beside it, the text box under it for typing, then
+// Screen 1: what happened? The wide mic pill first (the main way in) with its
+// one-line "Speaking: বাংলা · Change" row, the text box under it for typing, then
 // 10 smaller tiles, 3 per row, "Something else" across the last row.
 import { useRef } from "react";
 import { CheckIcon, TYPE_ICON } from "./icons";
