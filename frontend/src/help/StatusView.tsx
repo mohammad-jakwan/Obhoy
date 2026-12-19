@@ -492,10 +492,13 @@ export function StatusView({
     <div className="flex flex-col gap-3" aria-live="polite">
       <div className="flex items-center gap-2">
         <h1 className="flex-1 text-[33px] font-bold leading-tight">{t(lang, "status.title")}</h1>
-        <span className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${online ? "bg-white/80 text-ink-2" : "bg-amber-soft text-amber"}`}>
-          <span className={`h-2 w-2 rounded-full ${online ? "bg-wine" : "bg-amber"}`} />
-          {online ? t(lang, "status.live") : t(lang, "common.reconnecting")}
-        </span>
+        {/* Live only while the case is open: once it is cancelled or closed there is nothing live to show. */}
+        {closed ? null : (
+          <span className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${online ? "bg-white/80 text-ink-2" : "bg-amber-soft text-amber"}`}>
+            <span className={`h-2 w-2 rounded-full ${online ? "bg-wine" : "bg-amber"}`} />
+            {online ? t(lang, "status.live") : t(lang, "common.reconnecting")}
+          </span>
+        )}
       </div>
       <p className="text-sm text-ink-2">{pick(lang, TYPE_NAME[s.type])}{s.bloodGroup ? ` · ${s.bloodGroup === "unknown" ? t(lang, "blood.unknown") : s.bloodGroup}` : ""}</p>
 
