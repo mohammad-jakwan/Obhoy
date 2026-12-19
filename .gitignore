@@ -1,10 +1,8 @@
 # Dependencies and builds
 node_modules/
 .next/
-.venv/
-__pycache__/
-*.pyc
-.pytest_cache/
+dist/
+out/
 next-env.d.ts
 *.tsbuildinfo
 
@@ -13,13 +11,17 @@ next-env.d.ts
 .env.*
 !.env.example
 
-# Generated locally
-web/.offline-db/
-ai/models/
-e2e/artifacts/
-supabase/deploy/
+# Generated
+backend/src/generated/
 test-results/
 .DS_Store
 
 # Vercel project links (made by `vercel link`)
 .vercel/
+
+docs/handover/
+CLAUDE.md
+.claude/
+
+frontend/AGENTS.md
+.vscode/

@@ -1,0 +1,392 @@
+@import "tailwindcss";
+
+/* Anek Bangla / Anek Latin (SIL OFL, public/fonts/OFL.txt). */
+@font-face {
+  font-family: "Anek Bangla";
+  src: url("/fonts/anek-bangla.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Anek Latin";
+  src: url("/fonts/anek-latin.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+/*
+ * The Help glass design (handover section 4). Colour rules (CLAUDE.md):
+ * red only for danger, wine for every selected state, grey for everything else.
+ */
+@theme {
+  --color-page: #f7f4f3;
+  --color-ink: #2a1219;
+  --color-ink-2: #5b4148;
+  --color-hint: #9a8a8e;
+  --color-line: #eadfe0;
+  --color-wine: #8c1c2e;
+  --color-wine-soft: #fff1e8;
+  --color-danger: #b90f0b;
+  --color-danger-soft: #fdecea;
+  --color-amber: #b26a00;
+  --color-amber-soft: #fff4e0;
+  --color-ok: #2e7d4f;
+  --color-ok-soft: #e8f5ec;
+  /* Obhoy Triage (the hospital desk): plain and clinical, its own palette. */
+  --color-t-page: #f7f3f2;
+  --color-t-ink: #1f2933;
+  --color-t-ink-2: #52606d;
+  --color-t-ink-3: #7b8794;
+  --color-t-line: #e1e4e8;
+  --color-t-hover: #f1f2f4;
+  --color-t-wine: #8e3a49;
+  --color-t-red: #b42318;
+  --color-t-red-soft: #fbe9e8;
+  --color-t-amber: #b7791f;
+  --color-t-amber-soft: #fbf0e0;
+  --color-t-green: #2f7d4f;
+  --color-t-green-soft: #e7f3eb;
+  /* Obhoy Radar: the dimmer status colours of its design pictures. */
+  --color-r-rose: #a4505a;
+  --color-r-rose-soft: #f3e3e5;
+  --color-r-sand: #9a7634;
+  --color-r-sand-soft: #f1e6cf;
+  --color-r-sage: #4f7d63;
+  --color-r-bar: #a9b3bf;
+  --font-sans: "Anek Latin", "Anek Bangla", "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif;
+}
+
+/*
+ * The page colour sits on <html> only. The body stays transparent, so the
+ * glow layer (z-index -1, fixed) shows: a body background would paint over it.
+ */
+html {
+  background: var(--color-page);
+}
+body {
+  background: transparent;
+  color: var(--color-ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  min-height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:lang(bn) {
+  font-family: "Anek Bangla", "Anek Latin", "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif;
+}
+
+/*
+ * Soft peach and wine glows behind everything, with faint street lines like
+ * the design pictures. Never covered: the body is transparent.
+ */
+.glow-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='390' height='844' viewBox='0 0 390 844' fill='none' stroke='%238C1C2E' stroke-opacity='0.07' stroke-width='1.2'><path d='M-20 120 L410 40'/><path d='M-20 300 L410 210'/><path d='M60 -10 L150 860'/><path d='M260 -10 L320 860'/><path d='M-20 520 L410 600'/><path d='M-20 700 L230 860'/><path d='M180 380 L410 330'/><path d='M0 430 Q120 400 200 470 T410 520'/></svg>") center / cover no-repeat,
+    radial-gradient(60% 40% at 0% 0%, rgb(255 180 138 / 0.55), transparent 70%),
+    radial-gradient(50% 35% at 100% 10%, rgb(255 211 182 / 0.5), transparent 70%),
+    radial-gradient(55% 40% at 100% 100%, rgb(194 77 102 / 0.18), transparent 70%),
+    radial-gradient(45% 30% at 0% 85%, rgb(247 165 140 / 0.3), transparent 70%),
+    var(--color-page);
+}
+
+/*
+ * Glass, tiles and the bottom bar sit in Tailwind's components layer, so a
+ * utility such as border-2 border-wine on a card still wins.
+ *
+ * The blur: the CSS build keeps only the LAST of backdrop-filter and
+ * -webkit-backdrop-filter, and Chrome ignores the -webkit one, so the
+ * standard property must come last.
+ *
+ * The 1.5px white rim is an inset shadow: Chrome rounds a 1.5px border to 1px.
+ */
+@layer components {
+  .glass {
+    background: rgb(255 255 255 / 0.62);
+    border-radius: 26px;
+    box-shadow: inset 0 0 0 1.5px #fff;
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+
+  .tile {
+    background: rgb(255 255 255 / 0.75);
+    border: 1px solid var(--color-line);
+    border-radius: 18px;
+  }
+
+  .tile-selected {
+    border: 2px solid var(--color-wine);
+    background: var(--color-wine-soft);
+  }
+
+  .bottom-bar {
+    background: rgb(255 255 255 / 0.72);
+    border-top: 1px solid rgb(255 255 255 / 0.9);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+}
+
+/*
+ * Obhoy Triage's page: #F7F3F2 with soft, muted peach and wine glows. It sits
+ * over the Help glow layer (same z-index, later in the page).
+ */
+.triage-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(50% 40% at 0% 0%, rgb(255 196 168 / 0.28), transparent 70%),
+    radial-gradient(45% 35% at 100% 0%, rgb(240 214 206 / 0.35), transparent 70%),
+    radial-gradient(50% 40% at 100% 100%, rgb(142 58 73 / 0.08), transparent 70%),
+    var(--color-t-page);
+}
+
+@layer components {
+  /* A Triage panel: white at about 80%, 1px #E1E4E8 border, 4px corners. */
+  .t-panel {
+    background: rgb(255 255 255 / 0.8);
+    border: 1px solid var(--color-t-line);
+    border-radius: 4px;
+  }
+}
+
+/* The bell rings when a new case arrives. */
+@keyframes t-ring {
+  0%, 100% { transform: rotate(0); }
+  15% { transform: rotate(14deg); }
+  30% { transform: rotate(-12deg); }
+  45% { transform: rotate(9deg); }
+  60% { transform: rotate(-6deg); }
+  75% { transform: rotate(3deg); }
+}
+.t-ring {
+  animation: t-ring 0.9s ease-in-out 2;
+  transform-origin: 50% 10%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-ring { animation: none; }
+}
+
+/* The desk map's patient pin: a wine dot with a white ring. */
+.t-pin-patient {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--color-t-wine);
+  border: 3px solid #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+}
+
+/* Leaflet's own pin images don't survive bundling; we draw our own. */
+.obhoy-pin {
+  width: 28px;
+  height: 28px;
+  border-radius: 50% 50% 50% 0;
+  background: var(--color-wine);
+  border: 3px solid #fff;
+  transform: rotate(-45deg);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
+}
+
+/* The hospital on the status map: a white disc with a wine cross. */
+.obhoy-pin-hospital {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--color-wine);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-wine);
+  font: 700 18px/1 system-ui, sans-serif;
+}
+
+/* ---------------------------------------------------------------- Obhoy Radar */
+
+/* "No data" districts: grey hatching, on tiles, the map and the legend. */
+.r-hatch {
+  background-color: #f3f4f6;
+  background-image: repeating-linear-gradient(135deg, #dfe3e8 0 1.5px, transparent 1.5px 7px);
+}
+
+/* Muted map tiles, as in the picture: the districts carry the colour. */
+.r-map .leaflet-tile-pane {
+  filter: grayscale(1) sepia(0.12) brightness(1.06) contrast(0.82);
+  opacity: 0.55;
+}
+.r-map .leaflet-container {
+  background: #eef0f2;
+  font: inherit;
+}
+.r-map .leaflet-control-attribution {
+  font-size: 10px;
+  line-height: 1.5;
+}
+.r-map .leaflet-bar a {
+  width: 28px;
+  height: 28px;
+  line-height: 28px;
+  font-size: 16px;
+}
+.leaflet-tooltip.r-label {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--color-t-ink);
+  font-weight: 700;
+  font-size: 13px;
+  padding: 0;
+}
+.leaflet-tooltip.r-label::before {
+  display: none;
+}
+/* The count inside a live-cases circle on Radar's map. */
+.leaflet-tooltip.r-live {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: #fff;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 0;
+}
+.leaflet-tooltip.r-live::before {
+  display: none;
+}
+
+/* One clean page of the overview when printed or saved as PDF. */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  .triage-bg,
+  .r-noprint {
+    display: none !important;
+  }
+  .r-print-page {
+    zoom: 0.72;
+  }
+  .t-panel {
+    background: #fff !important;
+    break-inside: avoid;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+/* ---------------------------------------------------------------- Help: case colour and the start page */
+
+/*
+ * The whole Help screen takes the case's colour once the answers and the AI
+ * agree (red, amber, or green for calm or a confirmed bed): a wash a little
+ * deeper than very light, over the glows. Panels go whiter so text stays easy
+ * to read. Neutral (no wash) when they disagree.
+ */
+.case-tone {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  transition: background 300ms ease;
+}
+.case-tone[data-tone="red"] {
+  background: linear-gradient(180deg, rgb(236 178 172 / 0.78) 0%, rgb(244 205 200 / 0.7) 55%, rgb(247 221 217 / 0.65) 100%);
+}
+.case-tone[data-tone="amber"] {
+  background: linear-gradient(180deg, rgb(240 210 160 / 0.8) 0%, rgb(245 224 186 / 0.72) 55%, rgb(248 233 206 / 0.66) 100%);
+}
+.case-tone[data-tone="green"] {
+  background: linear-gradient(180deg, rgb(180 214 192 / 0.8) 0%, rgb(203 226 210 / 0.72) 55%, rgb(220 236 225 / 0.66) 100%);
+}
+.help-shell[data-tone] .glass {
+  background: rgb(255 255 255 / 0.84);
+}
+.help-shell[data-tone] .bottom-bar {
+  background: rgb(255 255 255 / 0.82);
+}
+
+/* The start page only: wine and amber a little dimmer. */
+.help-shell[data-page="start"] {
+  --color-wine: #8f3f4c;
+  --color-wine-soft: #fbf0ea;
+  --color-amber: #a2732f;
+}
+
+/* The mic pill's sound-wave mark moves while listening. */
+@keyframes obhoy-wave {
+  0%, 100% { transform: scaleY(0.45); }
+  50% { transform: scaleY(1); }
+}
+.wave-bar {
+  transform-origin: center;
+}
+.wave-on .wave-bar {
+  animation: obhoy-wave 0.9s ease-in-out infinite;
+}
+.wave-on .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+.wave-on .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+.wave-on .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+.wave-on .wave-bar:nth-child(5) { animation-delay: 0.6s; }
+@media (prefers-reduced-motion: reduce) {
+  .wave-on .wave-bar { animation: none; }
+}
+
+/* Live location: a wine dot with a soft ring that breathes (Help and the desk). */
+.obhoy-live,
+.t-pin-live {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: var(--color-wine);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 0 rgb(140 28 46 / 0.45);
+  animation: obhoy-live-ring 2s ease-out infinite;
+}
+.t-pin-live {
+  background: var(--color-t-wine);
+}
+@keyframes obhoy-live-ring {
+  0% { box-shadow: 0 0 0 0 rgb(140 28 46 / 0.45); }
+  100% { box-shadow: 0 0 0 12px rgb(140 28 46 / 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .obhoy-live,
+  .t-pin-live { animation: none; box-shadow: 0 0 0 6px rgb(140 28 46 / 0.2); }
+}
+
+/* The demo ambulance on Help's and the desk's maps: simulated, never a real one. */
+.obhoy-amb {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 22px;
+  padding: 0 5px 0 3px;
+  border: 1.5px solid #c0141c;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  white-space: nowrap;
+}
+.obhoy-amb span {
+  font: 700 9px/1 system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  color: #c0141c;
+}
