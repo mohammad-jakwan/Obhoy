@@ -47,11 +47,11 @@ export function StepWhat({
           ref={box}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          rows={1}
+          rows={2}
           maxLength={1000}
           placeholder={type === "other" ? t(lang, "help.describe.other") : t(lang, "help.describe.placeholder")}
-          // A one-line pill, 52px tall, that grows to about three lines as the family types.
-          className={`block max-h-[100px] min-h-[52px] w-full resize-none rounded-[26px] border bg-white/85 px-4 py-[13px] text-base leading-6 outline-none [field-sizing:content] placeholder:text-hint focus:border-wine ${
+          // Two lines tall (76px), growing to about four lines as the family types, then it scrolls.
+          className={`block max-h-[124px] min-h-[76px] w-full resize-none rounded-[26px] border bg-white/85 px-4 py-[13px] text-base leading-6 outline-none [field-sizing:content] placeholder:text-hint focus:border-wine ${
             type === "other" && !text.trim() ? "border-2 border-wine" : "border-line"
           }`}
         />
