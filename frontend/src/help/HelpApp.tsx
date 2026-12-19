@@ -5,7 +5,7 @@
 //   3. phone and place together            (location is asked for here)
 //   4. send, then live status
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ApiError, assess, countCalm, getAreas, sendCase, type Area, type Assessment, type FamilyStatus } from "./api";
+import { ApiError, assess, cancelCase, countCalm, getAreas, sendCase, type Area, type Assessment, type FamilyStatus } from "./api";
 import { Note, Shell, type CaseTone } from "./Shell";
 import { StatusView } from "./StatusView";
 import { StepCalm } from "./StepCalm";
@@ -116,6 +116,45 @@ function writeDraft(d: Draft | null) {
     /* private mode: nothing to remember */
   }
 }
+/**
+ * "Report another emergency" while a request is still running: it cancels that
+ * request first, so the desks are never left with a case nobody follows.
+ */
+function NewRequestBox({ lang, code, accepted, onDone, onKeep }: { lang: Lang; code: string; accepted: boolean; onDone: () => void; onKeep: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  async function go() {
+    if (busy) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      await cancelCase(code);
+      onDone();
+    } catch (e) {
+      // Already closed (accepted elsewhere, arrived, ran out): nothing left to cancel.
+      if (e instanceof ApiError && e.body.reason === "closed") onDone();
+      else setProblem((e instanceof ApiError && e.messageIn(lang)) || t(lang, "common.error"));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="glass mb-3 flex flex-col gap-2 border-2 border-wine p-4" role="alertdialog" aria-label={t(lang, "new.sure")}>
+      <p className="text-lg font-bold">{t(lang, "new.sure")}</p>
+      <p className="text-[15px] text-ink">{t(lang, accepted ? "cancel.accepted" : "new.asking")}</p>
+      <div className="flex gap-2">
+        <button type="button" onClick={onKeep} className="h-12 flex-1 rounded-full bg-wine font-semibold text-white">
+          {t(lang, "cancel.no")}
+        </button>
+        <button type="button" disabled={busy} aria-busy={busy} onClick={go} className="h-12 flex-1 rounded-full border-2 border-wine bg-white font-semibold text-wine disabled:opacity-60">
+          {t(lang, "new.yes")}
+        </button>
+      </div>
+      {problem ? <Note tone="amber">{problem}</Note> : null}
+    </section>
+  );
+}
+
 const hasGps = () => typeof navigator !== "undefined" && "geolocation" in navigator;
 
 function HelpFlow() {
@@ -149,6 +188,8 @@ function HelpFlow() {
   /** Live location for the sent case: on when the family allowed GPS (the place came from it). */
   const [shareLive, setShareLive] = useState(keptLive);
   const [statusColour, setStatusColour] = useState<CaseTone | null>(null);
+  /** "Report another emergency" was pressed while the request is still running: asking to cancel it first. */
+  const [confirmNew, setConfirmNew] = useState(false);
   const onStatus = useCallback((s: FamilyStatus["status"], tone: CaseTone | null) => {
     setCaseStatus(s);
     setStatusColour(tone);
@@ -350,12 +391,8 @@ function HelpFlow() {
     }
   }
 
-  function startOver() {
-    forgetCase();
-    window.history.replaceState(null, "", window.location.pathname);
-    setCode(null);
-    setCaseStatus(null);
-      setStatusColour(null);
+  /** An empty start screen: no tile, words or answers left from the request already sent. */
+  function clearForm() {
     setTypeState(null);
     setText("");
     setAnswers({});
@@ -363,15 +400,51 @@ function HelpFlow() {
     setAssessed(null);
     setProblem(null);
     forgetCalm();
+    writeDraft(null);
+  }
+
+  function startOver() {
+    forgetCase();
+    window.history.replaceState(null, "", window.location.pathname);
+    setCode(null);
+    setCaseStatus(null);
+    setStatusColour(null);
+    setConfirmNew(false);
+    setShareLive(false);
+    clearForm();
     setStep(1);
   }
+
+  /** The sent request is still asking hospitals or holding a bed (or its status hasn't loaded yet). */
+  const running = !!code && (caseStatus === null || caseStatus === "asking" || caseStatus === "accepted");
+  // A new emergency while one is running: cancel that one first (asked on a card), else start at once.
+  function newRequest() {
+    if (!running) return startOver();
+    setConfirmNew(true);
+    window.scrollTo(0, 0);
+  }
+  const newBox =
+    confirmNew && code && running ? (
+      <NewRequestBox lang={lang} code={code} accepted={caseStatus === "accepted"} onDone={startOver} onKeep={() => setConfirmNew(false)} />
+    ) : null;
 
   const shell = { lang, setLang };
 
   if (step === 4 && code) {
     return (
       // Back keeps the request running: the start screen says so and leads back here.
-      <Shell {...shell} step={4} tone={statusColour} onBack={() => setStep(1)} action={{ label: t(lang, "status.newRequest"), onClick: startOver }}>
+      <Shell
+        {...shell}
+        step={4}
+        tone={statusColour}
+        onBack={() => {
+          setConfirmNew(false);
+          clearForm();
+          setStep(1);
+        }}
+        action={{ label: t(lang, "status.newRequest"), onClick: newRequest }}
+      >
+        {newBox}
         <StatusView
           lang={lang}
           code={code}
@@ -469,34 +542,47 @@ function HelpFlow() {
   }
 
   return (
-    <Shell {...shell} step={1} page="start" action={{ label: t(lang, "common.next"), onClick: next1 }}>
-      {code && (caseStatus === null || caseStatus === "asking" || caseStatus === "accepted") ? (
-        <Note>
-          <span className="block">{t(lang, caseStatus === "accepted" ? "back.accepted" : "back.asking")}</span>
-          <button type="button" onClick={() => setStep(4)} className="mt-2 h-11 rounded-full border-2 border-wine bg-white px-4 font-semibold text-wine">
-            {t(lang, "back.open")}
-          </button>
-        </Note>
-      ) : null}
-      <StepWhat
-        lang={lang}
-        type={type}
-        setType={setType}
-        text={text}
-        setText={(s) => {
-          setText(s);
-          forgetNow();
-          forgetCalm();
-          setProblem(null);
-        }}
-        addText={(s) => {
-          setText((cur) => (cur.trim() ? `${cur.trim()} ${s}` : s));
-          forgetNow();
-          forgetCalm();
-          setProblem(null);
-        }}
-        problem={problem}
-      />
+    <Shell
+      {...shell}
+      step={1}
+      page="start"
+      // While a request is running, the form stays closed: the pill leads back to it, and a
+      // new emergency cancels it first, so one family never has two cases ringing the desks.
+      action={running ? { label: t(lang, "back.open"), onClick: () => setStep(4) } : { label: t(lang, "common.next"), onClick: next1 }}
+    >
+      {running ? (
+        <>
+          {newBox}
+          <Note>
+            <span className="block">{t(lang, caseStatus === "accepted" ? "back.accepted" : "back.asking")}</span>
+            {confirmNew ? null : (
+              <button type="button" onClick={newRequest} className="mt-2 h-11 rounded-full border-2 border-wine bg-white px-4 font-semibold text-wine">
+                {t(lang, "status.newRequest")}
+              </button>
+            )}
+          </Note>
+        </>
+      ) : (
+        <StepWhat
+          lang={lang}
+          type={type}
+          setType={setType}
+          text={text}
+          setText={(s) => {
+            setText(s);
+            forgetNow();
+            forgetCalm();
+            setProblem(null);
+          }}
+          addText={(s) => {
+            setText((cur) => (cur.trim() ? `${cur.trim()} ${s}` : s));
+            forgetNow();
+            forgetCalm();
+            setProblem(null);
+          }}
+          problem={problem}
+        />
+      )}
     </Shell>
   );
 }

@@ -402,6 +402,10 @@ const T = {
   "back.asking": { en: "Your request is still running: hospitals are still being asked.", bn: "আপনার অনুরোধ এখনো চলছে: হাসপাতালগুলোকে এখনো জিজ্ঞেস করা হচ্ছে।" },
   "back.accepted": { en: "Your request is still open: a hospital has accepted it.", bn: "আপনার অনুরোধ এখনো খোলা: একটি হাসপাতাল গ্রহণ করেছে।" },
   "back.open": { en: "Back to your request", bn: "আপনার অনুরোধে ফিরে যান" },
+  // NEW (Bangla): starting a new request while one is still running.
+  "new.sure": { en: "Cancel this request and report another emergency?", bn: "এই অনুরোধ বাতিল করে নতুন জরুরি অবস্থা জানাবেন?" },
+  "new.asking": { en: "The hospitals will stop being asked for this one.", bn: "এই অনুরোধের জন্য হাসপাতালগুলোকে আর জিজ্ঞেস করা হবে না।" },
+  "new.yes": { en: "Yes, cancel and start again", bn: "হ্যাঁ, বাতিল করে নতুন শুরু করুন" },
   "cancel.go": { en: "Cancel this request", bn: "এই অনুরোধ বাতিল করুন" },
   "cancel.sure": { en: "Are you sure?", bn: "আপনি কি নিশ্চিত?" },
   "cancel.asking": { en: "The hospitals will stop being asked.", bn: "হাসপাতালগুলোকে আর জিজ্ঞেস করা হবে না।" },
