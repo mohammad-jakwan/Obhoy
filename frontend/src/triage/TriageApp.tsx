@@ -13,6 +13,8 @@ import { BedsPage, BloodPage, DoctorsPage, Empty, ForecastPage, LangSwitch, Pric
 import { SignIn } from "./SignIn";
 import { ago, deskDateTime, initials, num, tt, type TriageKey } from "./texts";
 import { urgentFirst } from "./sort";
+import { bellEvents, unreadSince } from "./bell";
+import { BellPanel } from "./BellPanel";
 
 const POLL_MS = 20_000;
 const DESK_POLL_MS = 60_000;
@@ -150,6 +152,10 @@ function Desk() {
   const [menuOpen, setMenuOpen] = useState(false);
   /** Bumped on each new case, so the bell's ring animation plays again. */
   const [rings, setRings] = useState(0);
+  /** The bell's panel, and when it was last opened (remembered, so "new" survives a reload). */
+  const [bellOpen, setBellOpen] = useState(false);
+  const [seenAt, setSeenAt] = useState(() => Number(readStore("obhoy.triage.bellSeen")) || Date.now());
+  const [panelSeen, setPanelSeen] = useState(seenAt);
   /** Bumped after each action, so the lists and the desk are fetched again at once. */
   const [reloads, setReloads] = useState(0);
   /** Which page's "saved" note shows (the page itself starts afresh when its data reloads). */
@@ -309,6 +315,19 @@ function Desk() {
   // Incoming cases, the first case coming in).
   const chosen = requests.find((r) => r.id === selectedId) ?? null;
   const selected = chosen ?? waiting[0] ?? (page === "incoming" ? (coming[0] ?? null) : null);
+
+  const bell = useMemo(() => bellEvents(requests), [requests]);
+  // Unopened waiting cases still count, plus any event since the panel was last opened.
+  const bellCount = Math.max(unread, unreadSince(bell, seenAt));
+  const toggleBell = () => {
+    if (bellOpen) return setBellOpen(false);
+    setPanelSeen(seenAt);
+    const t = Date.now() + offset;
+    setSeenAt(t);
+    writeStore("obhoy.triage.bellSeen", String(t));
+    setBellOpen(true);
+  };
+  const closeBell = useCallback(() => setBellOpen(false), []);
 
   const open = (r: api.DeskRequest) => {
     setSelectedId(r.id);
@@ -604,20 +623,43 @@ function Desk() {
           <span className="hidden text-[15px] text-t-ink-2 sm:inline">{deskDateTime(lang, serverNow)}</span>
           <div className="ml-auto flex items-center gap-4">
             <LangSwitch lang={lang} setLang={setLang} />
-            <button
-              key={rings}
-              type="button"
-              onClick={() => go("incoming")}
-              aria-label={tt(lang, "bell.label", { n: unread })}
-              className={`relative flex h-11 w-11 items-center justify-center rounded-[4px] bg-t-hover text-t-ink-2 hover:text-t-ink ${rings ? "t-ring" : ""}`}
-            >
-              <BellIcon />
-              {unread > 0 ? (
-                <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-t-wine px-1 text-[11px] font-bold text-white ring-2 ring-white">
-                  {num(lang, unread)}
-                </span>
+            <div className="relative">
+              <button
+                key={rings}
+                type="button"
+                data-bell
+                onClick={toggleBell}
+                aria-expanded={bellOpen}
+                aria-haspopup="dialog"
+                aria-label={tt(lang, "bellp.open", { n: bellCount })}
+                className={`relative flex h-11 w-11 items-center justify-center rounded-[4px] bg-t-hover text-t-ink-2 hover:text-t-ink ${rings ? "t-ring" : ""}`}
+              >
+                <BellIcon />
+                {bellCount > 0 ? (
+                  <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-t-wine px-1 text-[11px] font-bold text-white ring-2 ring-white">
+                    {num(lang, bellCount)}
+                  </span>
+                ) : null}
+              </button>
+              {bellOpen ? (
+                <BellPanel
+                  lang={lang}
+                  events={bell}
+                  seenAt={panelSeen}
+                  unopened={new Set(requests.filter((x) => x.status === "waiting" && !x.readAt).map((x) => x.id))}
+                  now={serverNow}
+                  sound={sound}
+                  setSound={setSound}
+                  onClose={closeBell}
+                  onPick={(e) => {
+                    setBellOpen(false);
+                    const r = requests.find((x) => x.id === e.requestId);
+                    go(r && (isWaiting(r, serverNow) || isComing(r)) ? "incoming" : "overview");
+                    if (r) open(r);
+                  }}
+                />
               ) : null}
-            </button>
+            </div>
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-t-hover text-sm font-semibold text-t-ink" title={displayName} aria-label={displayName}>
               {initials(displayName)}
             </span>

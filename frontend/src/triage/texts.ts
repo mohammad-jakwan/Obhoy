@@ -41,8 +41,16 @@ const T = {
   "signin.note": { en: "Each hospital has one desk sign-in. You see only your own hospital's patients.", bn: "প্রতিটি হাসপাতালের একটি ডেস্ক সাইন-ইন। আপনি শুধু নিজের হাসপাতালের রোগী দেখবেন।" },
   "signin.admin": { en: "This is an Obhoy Radar account. Sign in with a hospital desk account here.", bn: "এটি Obhoy Radar-এর অ্যাকাউন্ট। এখানে হাসপাতালের ডেস্ক অ্যাকাউন্ট দিয়ে সাইন ইন করুন।" },
 
-  "bell.label": { en: "{n} new cases not opened. Open incoming cases", bn: "{n}টি নতুন কেস খোলা হয়নি। আসা কেস খুলুন" },
   "sound.on": { en: "Sound on", bn: "শব্দ চালু" },
+  // NEW (Bangla): the bell's dropdown panel.
+  "bellp.title": { en: "Notifications", bn: "বিজ্ঞপ্তি" },
+  "bellp.new": { en: "New case", bn: "নতুন কেস" },
+  "bellp.blood": { en: "Family answered: blood group {group}", bn: "পরিবার জানিয়েছে: রক্তের গ্রুপ {group}" },
+  "bellp.dontKnow": { en: "not known", bn: "জানা নেই" },
+  "bellp.arrived": { en: "Family arrived", bn: "পরিবার পৌঁছেছে" },
+  "bellp.empty": { en: "Nothing yet.", bn: "এখনো কিছু নেই।" },
+  "bellp.unread": { en: "New", bn: "নতুন" },
+  "bellp.open": { en: "Notifications: {n} new", bn: "বিজ্ঞপ্তি: {n}টি নতুন" },
   "sound.off": { en: "Sound off", bn: "শব্দ বন্ধ" },
 
   "stat.waiting": { en: "Waiting now", bn: "এখন অপেক্ষায়" },
