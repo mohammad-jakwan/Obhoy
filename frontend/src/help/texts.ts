@@ -135,6 +135,12 @@ export const TIPS: Record<EmergencyType, Pair> = {
   other: { en: "Stay with the person. If breathing stops, call 999 now.", bn: "রোগীর পাশে থাকুন। শ্বাস বন্ধ হলে এখনই ৯৯৯-এ কল করুন।" },
 };
 
+/** The injury tip when no bleeding answer was yes: nothing about pressing on a wound. NEW (Bangla). */
+export const TIP_INJURY_NO_BLEEDING: Pair = {
+  en: "Keep the person still and warm. If the neck may be hurt, don't move them.",
+  bn: "রোগীকে স্থির ও গরম রাখুন। ঘাড়ে আঘাত থাকতে পারলে নাড়াবেন না।",
+};
+
 export const UNIT: Record<string, Pair> = {
   emergency: { en: "Emergency department", bn: "জরুরি বিভাগ" },
   icu: { en: "ICU", bn: "আইসিইউ" },

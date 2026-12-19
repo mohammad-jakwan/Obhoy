@@ -8,7 +8,7 @@ import { ApiError, SOCKET_URL, answerBloodGroup, cancelCase, getFirstAid, getRou
 import { PhoneIcon } from "./icons";
 import { Note, type CaseTone } from "./Shell";
 import { StatusMap } from "./StatusMap";
-import { EQUIP, SPEC, TIPS, TYPE_NAME, UNIT, bnDigits, missingBloodLabel, pick, t, type Lang, type TextKey } from "./texts";
+import { EQUIP, SPEC, TIPS, TIP_INJURY_NO_BLEEDING, TYPE_NAME, UNIT, bnDigits, missingBloodLabel, pick, t, type Lang, type TextKey } from "./texts";
 
 const POLL_MS = 15_000;
 /** How often the phone's GPS point is sent while the case is open. */
@@ -578,6 +578,16 @@ export function StatusView({
       ) : null}
 
 
+      {/* While you wait: above the hospitals asked, and only while the case is open. */}
+      {aidCard ? (
+        <FirstAidBox lang={lang} card={aidCard} />
+      ) : s.status === "asking" || s.status === "accepted" ? (
+        <section className="glass p-4">
+          <p className="font-semibold">{t(lang, "status.tip")}</p>
+          <p className="text-[15px] text-ink">{pick(lang, s.type === "injury" && !s.bleeding ? TIP_INJURY_NO_BLEEDING : TIPS[s.type])}</p>
+        </section>
+      ) : null}
+
       {rounds.length ? (
         <section className="flex flex-col gap-2">
           <h2 className="px-1 font-semibold">{t(lang, "status.hospitals")}</h2>
@@ -608,14 +618,6 @@ export function StatusView({
         <CancelBox lang={lang} code={code} accepted={s.status === "accepted"} onDone={() => getStatus(code).then(setS, () => undefined)} />
       ) : null}
 
-      {aidCard ? (
-        <FirstAidBox lang={lang} card={aidCard} />
-      ) : s.status !== "arrived" ? (
-        <section className="glass p-4">
-          <p className="font-semibold">{t(lang, "status.tip")}</p>
-          <p className="text-[15px] text-ink">{pick(lang, TIPS[s.type])}</p>
-        </section>
-      ) : null}
 
       {/* Danger signs: one small line at the bottom (the 999 button is always in the bar). */}
       {s.status === "accepted" && s.level === "red" ? (
