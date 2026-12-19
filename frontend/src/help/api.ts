@@ -171,12 +171,15 @@ export interface NewCase {
   tile?: EmergencyType;
   /** Help called it calm and the family chose a hospital anyway. */
   askedForHospital?: boolean;
+  /** One random id per Send (see HelpApp): a resend returns the first case. */
+  sendId?: string;
 }
 
 /** A calm case went to the 16263 helpline or a clinic: counted for Radar, nothing personal kept. */
 export const countCalm = (body: { choice: "helpline" | "clinic"; type: EmergencyType; lang: Lang; lat?: number; lng?: number; areaId?: string }) =>
   call<{ status: string }>("/cases/calm", { method: "POST", body: JSON.stringify(body) });
 
+/** A resend (same sendId) answers with the first case, unchanged. */
 export const sendCase = (body: NewCase) =>
   call<{ code: string; level: Level; status: string }>("/cases", { method: "POST", body: JSON.stringify(body) });
 

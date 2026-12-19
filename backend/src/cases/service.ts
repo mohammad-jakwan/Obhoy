@@ -47,6 +47,8 @@ export interface NewCase {
   tile?: EmergencyType;
   /** Help said "This may not be an emergency" and the family chose a hospital anyway. */
   askedForHospital?: boolean;
+  /** Help's random id for this one Send (kept through a reload): a second Send with it is the same case. */
+  sendId?: string;
 }
 
 export interface CaseServiceOptions {
@@ -167,9 +169,26 @@ export class CaseService {
     };
   }
 
-  /** Save the case, plan who to ask, and ask round 1. Never waits for the AI. */
-  async create(input: NewCase): Promise<{ code: string; level: string; status: string }> {
+  /**
+   * The same Send again: Help's sendId was already used within
+   * RESEND_WINDOW_MS. A family whose first Send reached the server but whose
+   * answer was lost (slow network, a reload while sending) taps Send again;
+   * the desks must not get the case twice, so they get the first case back.
+   */
+  async resentCase(input: { sendId?: string }, now: Date = this.now()) {
+    if (!input.sendId) return null;
+    const first = await this.prisma.caseEvent.findFirst({
+      where: { kind: "created", at: { gte: new Date(now.getTime() - RESEND_WINDOW_MS) }, data: { path: ["sendId"], equals: input.sendId } },
+      select: { case: { select: { code: true, level: true, status: true } } },
+    });
+    return first?.case ?? null;
+  }
+
+  /** Save the case, plan who to ask, and ask round 1. Never waits for the AI. A resend gets the first case back (again: true). */
+  async create(input: NewCase): Promise<{ code: string; level: string; status: string; again?: true }> {
     const now = this.now();
+    const resent = await this.resentCase(input, now);
+    if (resent) return { code: resent.code, level: resent.level, status: resent.status, again: true };
     const danger = assessDanger(input.type, input.danger, input.freeText);
     // Screen 2 already read these words; only that cached answer is used, so
     // sending never waits on a provider, and there is one AI call per case.
@@ -231,7 +250,10 @@ export class CaseService {
         tx,
         c.id,
         "created",
-        { level, match: plan.match, dangerWords: danger.dangerWords.map((w) => w.group), wordsDenied: danger.wordsDenied, ai: ai?.source ?? null },
+        {
+          level, match: plan.match, dangerWords: danger.dangerWords.map((w) => w.group), wordsDenied: danger.wordsDenied, ai: ai?.source ?? null,
+          ...(input.sendId ? { sendId: input.sendId } : {}),
+        },
         now,
       );
       if (plan.match === "none") {
@@ -915,6 +937,9 @@ function aiForScreen(ai: Classification) {
 function onlyQuestionsOf(type: EmergencyType, danger: Record<string, boolean>) {
   return Object.fromEntries(Object.entries(danger).filter(([k]) => k === DANGER_NOW || DANGER_QUESTIONS[type].some((q) => q.id === k)));
 }
+
+/** How long a second Send of the same case counts as a resend. */
+export const RESEND_WINDOW_MS = 5 * 60_000;
 
 /** The one timeline row holding the phone's latest GPS point (overwritten, never added to). */
 export const LIVE_EVENT = "live_location";

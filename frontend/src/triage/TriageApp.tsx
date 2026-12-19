@@ -47,6 +47,22 @@ function clockOffset(serverTime: unknown): number {
   return Number.isFinite(t) ? t - Date.now() : 0;
 }
 
+/**
+ * One row per case: a desk has one request per case, so a second row for the
+ * same case (or the same request) is a copy and is dropped. The server sends
+ * the newest first, so the first one seen is kept.
+ */
+export function oneRowPerCase(rows: api.DeskRequest[]): api.DeskRequest[] {
+  const seen = new Set<string>();
+  return rows.filter((r) => {
+    const k = r.case.id;
+    if (seen.has(k) || seen.has(r.id)) return false;
+    seen.add(k);
+    seen.add(r.id);
+    return true;
+  });
+}
+
 /** A short two-tone chime for a new case (no sound file needed). */
 function chime() {
   try {
@@ -184,7 +200,7 @@ function Desk() {
       api.getRequests(token).then(
         (r) => {
           if (!alive) return;
-          setRequests(r.requests);
+          setRequests(oneRowPerCase(r.requests));
           setUnread(r.unread ?? 0);
           setOffset(clockOffset(r.serverTime));
           setOnline(true);
@@ -254,7 +270,7 @@ function Desk() {
     api.getRequests(token).then(
       (r) => {
         if (!alive) return;
-        setRequests(r.requests);
+        setRequests(oneRowPerCase(r.requests));
         setUnread(r.unread ?? 0);
         setOffset(clockOffset(r.serverTime));
       },

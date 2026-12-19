@@ -117,6 +117,44 @@ describe("case limits", () => {
   });
 });
 
+describe("a resend (the same Send twice) is one case", () => {
+  const calm = { ...sampleCase, danger: { "maternal.bleeding": false, "maternal.faint": false }, phone: "01009990005" };
+
+  it("the same sendId gets the first case back: one case, hospitals asked once, not counted again", async () => {
+    // One case per phone: a second count would be refused with 429.
+    const a = createApp({ prisma, caseLimiter: new CaseLimiter({ perPhone: 1 }) });
+    const sendId = `resend-${Date.now().toString(36)}`;
+    const first = await request(a).post("/cases").send({ ...calm, sendId });
+    assert.equal(first.status, 201, JSON.stringify(first.body));
+    made.push(first.body.code);
+    const again = await request(a).post("/cases").send({ ...calm, sendId });
+    assert.equal(again.status, 200, JSON.stringify(again.body));
+    assert.equal(again.body.code, first.body.code);
+    assert.equal(again.body.again, true);
+
+    const c = await prisma.case.findUniqueOrThrow({ where: { code: first.body.code }, include: { requests: true } });
+    assert.equal(await prisma.caseEvent.count({ where: { kind: "created", data: { path: ["sendId"], equals: sendId } } }), 1);
+    assert.equal(c.requests.length, new Set(c.requests.map((q) => q.hospitalId)).size);
+    assert.equal(c.requests.filter((q) => q.round === 1).length, 3, "each desk asked once");
+  });
+
+  it("a new sendId, or none, is a new case", async () => {
+    const a = createApp({ prisma, caseLimiter: new CaseLimiter({ perPhone: 1000, perIp: 1000 }) });
+    const one = await request(a).post("/cases").send({ ...calm, sendId: `one-${Date.now().toString(36)}` });
+    const two = await request(a).post("/cases").send({ ...calm, sendId: `two-${Date.now().toString(36)}` });
+    const three = await request(a).post("/cases").send(calm);
+    for (const r of [one, two, three]) {
+      assert.equal(r.status, 201, JSON.stringify(r.body));
+      made.push(r.body.code);
+    }
+    assert.equal(new Set([one.body.code, two.body.code, three.body.code]).size, 3);
+  });
+
+  it("refuses a malformed sendId", async () => {
+    assert.equal((await request(app).post("/cases").send({ ...calm, sendId: "bad id!" })).status, 400);
+  });
+});
+
 describe("assess before sending", () => {
   it("gives the tile's questions, and danger words make it red and bleeding", async () => {
     const res = await request(app).post("/cases/assess").send({ type: "injury", text: "bike accident, onek rokto porche" });

@@ -92,8 +92,23 @@ const forgetCase = () => writeStore(KEY.case, null);
  * The flow before Send, kept for this tab only (sessionStorage), so a reload on
  * step 2 or 3 doesn't throw away the type, the words and the answers.
  */
-type Draft = { step: 1 | 2 | 3; type: EmergencyType | null; text: string; answers: Record<string, boolean>; blood: string | null; askedForHospital: boolean };
+type Draft = {
+  step: 1 | 2 | 3;
+  type: EmergencyType | null;
+  text: string;
+  answers: Record<string, boolean>;
+  blood: string | null;
+  askedForHospital: boolean;
+  /** One random id per Send: tapping Send again (the first answer was lost, or after a reload) gets the same case back. */
+  sendId: string;
+};
 const DRAFT_KEY = "obhoy.draft";
+const SEND_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
+function newSendId(): string {
+  const b = new Uint8Array(12);
+  crypto.getRandomValues(b);
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
 function readDraft(): Draft | null {
   try {
     const d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "null") as Partial<Draft> | null;
@@ -103,7 +118,8 @@ function readDraft(): Draft | null {
     // Step 2 and 3 need a type or words; without them start again.
     const step = type || text.trim() ? (d.step as 1 | 2 | 3) : 1;
     const answers = Object.fromEntries(Object.entries(d.answers ?? {}).filter(([, v]) => typeof v === "boolean")) as Record<string, boolean>;
-    return { step, type, text, answers, blood: typeof d.blood === "string" ? d.blood : null, askedForHospital: d.askedForHospital === true };
+    const sendId = typeof d.sendId === "string" && SEND_ID_RE.test(d.sendId) ? d.sendId : newSendId();
+    return { step, type, text, answers, blood: typeof d.blood === "string" ? d.blood : null, askedForHospital: d.askedForHospital === true, sendId };
   } catch {
     return null;
   }
@@ -170,6 +186,7 @@ function HelpFlow() {
   const [assessFailed, setAssessFailed] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, boolean>>(draft?.answers ?? {});
   const [blood, setBlood] = useState<string | null>(draft?.blood ?? null);
+  const [sendId, setSendId] = useState(() => draft?.sendId ?? newSendId());
   const [phone, setPhone] = useState(() => readStore(KEY.phone) ?? "");
   // Location is asked for on Phone and place (step 3), never on the start screen.
   const [place, setPlace] = useState<Place>(() => (hasGps() ? { state: "ask" } : { state: "failed" }));
@@ -238,8 +255,8 @@ function HelpFlow() {
   useEffect(() => {
     if (code || step === 4) return;
     const empty = step === 1 && !type && !text && Object.keys(answers).length === 0;
-    writeDraft(empty ? null : { step, type, text, answers, blood, askedForHospital });
-  }, [code, step, type, text, answers, blood, askedForHospital]);
+    writeDraft(empty ? null : { step, type, text, answers, blood, askedForHospital, sendId });
+  }, [code, step, type, text, answers, blood, askedForHospital, sendId]);
 
   // Each screen opens at its top, not where the last one was scrolled to.
   const screen = `${step}-${calmView}`;
@@ -431,9 +448,11 @@ function HelpFlow() {
         tile: type ?? undefined,
         // Only when the case is still calm: new answers may have changed it.
         askedForHospital: askedForHospital && a.calm ? true : undefined,
+        sendId,
       });
       writeStore(KEY.phone, p);
       writeDraft(null);
+      setSendId(newSendId()); // the next report is a new Send
       // Live location only if the family allowed GPS and kept its point (not a pin they moved, or an area).
       const live = place.source === "gps";
       writeStore(KEY.case, JSON.stringify({ code: out.code, at: Date.now(), live }));

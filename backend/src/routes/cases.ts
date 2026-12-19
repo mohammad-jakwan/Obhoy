@@ -33,6 +33,8 @@ const CreateCase = z
     tile: z.enum(EMERGENCY_TYPES).optional(),
     /** Help said "This may not be an emergency" and the family chose a hospital anyway. */
     askedForHospital: z.boolean().optional(),
+    /** Help's random id for this Send: the same id again returns the first case (a resend). */
+    sendId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/).optional(),
   })
   .refine((b) => Object.keys(b.danger).every((k) => k === DANGER_NOW || DANGER_QUESTIONS[b.type].some((q) => q.id === k)), {
     message: "Danger answers must be questions of the chosen type",
@@ -139,6 +141,12 @@ export function caseRoutes(service: CaseService, limiter = new CaseLimiter(), re
   r.post("/", sendLimit, async (req, res) => {
     const b = CreateCase.parse(req.body);
     const ip = req.ip ?? "unknown";
+    // A resend (same sendId: the first answer was lost) gets the first case back, before any limit.
+    const resent = await service.resentCase(b);
+    if (resent) {
+      res.status(200).json({ ...resent, again: true });
+      return;
+    }
     // Never refuse a red case: a danger answer is yes, or the family's words hold a danger word.
     if (!assessDanger(b.type, b.danger, b.freeText).red) {
       const hit = limiter.check(b.phone, ip);
@@ -150,7 +158,9 @@ export function caseRoutes(service: CaseService, limiter = new CaseLimiter(), re
     const counted = limiter.record(b.phone, ip);
     try {
       const out = await service.create({ ...b, bloodGroup: b.bloodGroup ? BLOOD_FROM_LABEL[b.bloodGroup] : undefined });
-      res.status(201).json(out);
+      // A resend of a case already open gets that case back and doesn't count again.
+      if (out.again) limiter.forget(b.phone, ip, counted);
+      res.status(out.again ? 200 : 201).json(out);
     } catch (err) {
       limiter.forget(b.phone, ip, counted); // not saved: doesn't count
       throw err;
