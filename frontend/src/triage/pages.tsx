@@ -3,7 +3,7 @@
 // Blood bank, Doctors and equipment, Forecast, Prices families see, Settings.
 // Everything shown comes from the backend; where there is no data yet the page
 // says so plainly instead of showing made-up numbers.
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { EQUIP, SPEC, TYPE_NAME, UNIT, pick, type Lang } from "@/help/texts";
 import { BLOOD_GROUPS, type Desk, type DeskRequest, type Me, type StockLabel } from "./api";
 import { readDoctor, saveDoctor } from "./CaseView";
@@ -37,10 +37,41 @@ export function Empty({ title, body }: { title: string; body?: string }) {
   );
 }
 
-function StatCard({ label, value, sub }: { label: string; value: string; sub: string }) {
+/** Simple line icons for the stat panels, drawn in the label's own grey. */
+const STAT_ICON: Record<"cases" | "doctor" | "bed" | "blood", ReactNode> = {
+  // A clipboard: the cases waiting.
+  cases: (
+    <>
+      <rect x="5" y="4" width="14" height="17" rx="2" />
+      <path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h4" />
+    </>
+  ),
+  // A stethoscope: cases a doctor here took today.
+  doctor: (
+    <>
+      <path d="M6 3v6a5 5 0 0 0 10 0V3" />
+      <path d="M11 14v2a4 4 0 0 0 8 0v-2" />
+      <circle cx="19" cy="12" r="2" />
+    </>
+  ),
+  bed: (
+    <>
+      <path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5" />
+      <circle cx="7" cy="11" r="2" />
+    </>
+  ),
+  blood: <path d="M12 3s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11z" />,
+};
+
+function StatCard({ label, value, sub, icon }: { label: string; value: string; sub: string; icon: keyof typeof STAT_ICON }) {
   return (
     <section className={`${PANEL} flex min-w-0 flex-col px-5 pb-4 pt-5`}>
-      <h2 className="text-[15px] font-medium text-t-ink-2">{label}</h2>
+      <h2 className="flex items-center gap-2 text-[15px] font-medium text-t-ink-2">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
+          {STAT_ICON[icon]}
+        </svg>
+        {label}
+      </h2>
       <p className="mt-2 text-[40px] font-bold leading-none tabular-nums text-t-ink">{value}</p>
       <p className="mt-2.5 truncate text-[13px] text-t-ink-2">{sub}</p>
     </section>
@@ -72,14 +103,15 @@ export function StatCards({ lang, desk, waiting }: { lang: Lang; desk: Desk | nu
 
   return (
     <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
-      <StatCard label={tt(lang, "stat.waiting")} value={num(lang, waiting.length)} sub={tt(lang, "stat.waitingSub", { c: by.red, s: by.amber, t: by.green })} />
+      <StatCard icon="cases" label={tt(lang, "stat.waiting")} value={num(lang, waiting.length)} sub={tt(lang, "stat.waitingSub", { c: by.red, s: by.amber, t: by.green })} />
       <StatCard
+        icon="doctor"
         label={tt(lang, "stat.accepted")}
         value={desk ? num(lang, desk.acceptedToday) : "…"}
         sub={desk ? (desk.avgAnswerSeconds != null ? tt(lang, "stat.avg", { time: duration(lang, desk.avgAnswerSeconds) }) : tt(lang, "stat.avgNone")) : "…"}
       />
-      <StatCard label={tt(lang, "stat.beds")} value={free != null ? num(lang, free) : "…"} sub={freeSub} />
-      <StatCard label={tt(lang, "stat.blood")} value={desk ? (lowest ? lowest.group : "—") : "…"} sub={bloodSub} />
+      <StatCard icon="bed" label={tt(lang, "stat.beds")} value={free != null ? num(lang, free) : "…"} sub={freeSub} />
+      <StatCard icon="blood" label={tt(lang, "stat.blood")} value={desk ? (lowest ? lowest.group : "—") : "…"} sub={bloodSub} />
     </div>
   );
 }
