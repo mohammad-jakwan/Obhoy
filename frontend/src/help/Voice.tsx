@@ -38,32 +38,50 @@ const NATIVE = { bn: "বাংলা", en: "English" } as const;
 
 type VoiceNote = null | "listening" | "nothing" | "blocked" | "failed" | "none";
 
+/** The longest one press keeps listening, pauses included. */
+const MAX_LISTEN_MS = 60_000;
+
 export function Voice({ lang, onText }: { lang: Lang; onText: (text: string) => void }) {
-  const [voiceLang, setVoiceLang] = useState<Lang>("bn");
+  // The speaking language starts as the screen's language and follows it, until the family changes it here.
+  const [voiceLang, setVoiceLang] = useState<Lang>(lang);
+  const [screenLang, setScreenLang] = useState<Lang>(lang);
+  if (screenLang !== lang) {
+    setScreenLang(lang);
+    setVoiceLang(lang);
+  }
   const [listening, setListening] = useState(false);
   const [note, setNote] = useState<VoiceNote>(null);
   const inApp = useSyncExternalStore(noSubscribe, inAppBrowser, () => false);
   const rec = useRef<Recognition | null>(null);
   const heard = useRef(false);
+  /** The family wants it to listen: a pause ends the phone's session, and a new one starts at once. */
+  const wanted = useRef(false);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
-  useEffect(() => () => rec.current?.stop(), []);
+  const clearTimers = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+  };
+  useEffect(
+    () => () => {
+      wanted.current = false;
+      clearTimers();
+      rec.current?.stop();
+    },
+    [],
+  );
 
   if (inApp) return <Note tone="amber">{t(lang, "voice.inApp")}</Note>;
 
   const names = { bn: t(lang, "voice.name.bn"), en: t(lang, "voice.name.en") };
 
-  function start() {
-    const Ctor = recognitionCtor();
-    if (!Ctor) {
-      setNote("none");
-      return;
-    }
+  /** One recognition session. Phones end a session at the first pause; while `wanted`, the next one starts. */
+  function session(Ctor: RecognitionCtor): boolean {
     const r = new Ctor();
     r.lang = voiceLang === "bn" ? "bn-BD" : "en-US";
     r.interimResults = false;
     r.continuous = false;
     r.maxAlternatives = 1;
-    heard.current = false;
     r.onresult = (e) => {
       const text = Array.from(e.results)
         .map((res) => res[0]?.transcript ?? "")
@@ -71,30 +89,66 @@ export function Voice({ lang, onText }: { lang: Lang; onText: (text: string) => 
         .trim();
       if (text) {
         heard.current = true;
-        onText(text);
+        onText(text); // added to what is already in the box, so nothing said earlier is lost
       }
     };
     r.onerror = (e) => {
-      setNote(e.error === "not-allowed" || e.error === "service-not-allowed" ? "blocked" : e.error === "no-speech" ? "nothing" : "failed");
+      // A pause with nothing said, or our own stop: keep going (or end) quietly.
+      if (e.error === "no-speech" || e.error === "aborted") return;
+      wanted.current = false;
+      setNote(e.error === "not-allowed" || e.error === "service-not-allowed" ? "blocked" : "failed");
     };
     r.onend = () => {
-      setListening(false);
-      setNote((n) => (n === "listening" ? (heard.current ? null : "nothing") : n));
+      if (wanted.current) {
+        timers.current.push(
+          setTimeout(() => {
+            if (wanted.current && !session(Ctor)) finish("failed");
+          }, 250),
+        );
+        return;
+      }
+      finish(null);
     };
     // Start first; only then change the screen (v2 bug: never do anything that can throw before start()).
     try {
       r.start();
     } catch {
+      return false;
+    }
+    rec.current = r;
+    return true;
+  }
+
+  /** Listening has ended: by Stop, the 60-second cap, a refusal or a failure. */
+  function finish(failure: VoiceNote) {
+    wanted.current = false;
+    clearTimers();
+    setListening(false);
+    setNote((n) => failure ?? (n === "listening" ? (heard.current ? null : "nothing") : n));
+  }
+
+  function start() {
+    const Ctor = recognitionCtor();
+    if (!Ctor) {
+      setNote("none");
+      return;
+    }
+    heard.current = false;
+    wanted.current = true;
+    if (!session(Ctor)) {
+      wanted.current = false;
       setNote("failed");
       return;
     }
-    rec.current = r;
     setListening(true);
     setNote("listening");
+    timers.current.push(setTimeout(stop, MAX_LISTEN_MS));
   }
 
   function stop() {
     rec.current?.stop();
+    // Also when between two sessions (no onend will come): finish now; a late onend changes nothing.
+    finish(null);
   }
 
   const other = voiceLang === "bn" ? names.en : names.bn;
