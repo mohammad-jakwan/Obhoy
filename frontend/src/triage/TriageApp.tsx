@@ -372,7 +372,7 @@ function Desk() {
         return false;
       }
       const reason = e instanceof api.ApiError ? e.body.reason : undefined;
-      const known = ["already_taken", "timed_out", "not_waiting", "unchanged", "not_open", "group_known"];
+      const known = ["already_taken", "timed_out", "not_waiting", "unchanged", "not_open", "group_known", "closed", "not_accepted", "group_needed"];
       say(tt(lang, reason && known.includes(reason) ? (`err.${reason}` as TriageKey) : "err.generic"));
     }
     setReloads((n) => n + 1);

@@ -226,6 +226,12 @@ const T = {
   "err.unchanged": { en: "Choose a different level or type.", bn: "অন্য মাত্রা বা ধরন বেছে নিন।" },
   "err.not_open": { en: "Your hospital no longer has this case.", bn: "এই কেস আর আপনার হাসপাতালের কাছে নেই।" },
   "err.group_known": { en: "The family has already given the blood group.", bn: "পরিবার ইতিমধ্যে রক্তের গ্রুপ জানিয়েছে।" },
+  // NEW (Bangla)
+  "err.closed": { en: "This case has ended (the family may have cancelled).", bn: "এই কেস শেষ হয়ে গেছে (পরিবার হয়তো বাতিল করেছে)।" },
+  // NEW (Bangla)
+  "err.not_accepted": { en: "Only the hospital that took the patient can do this.", bn: "শুধু যে হাসপাতাল রোগী নিয়েছে সেটাই এটা করতে পারবে।" },
+  // NEW (Bangla)
+  "err.group_needed": { en: "Choose the blood group first.", bn: "আগে রক্তের গ্রুপ বেছে নিন।" },
   // NEW
   "accept.refused": {
     en: "Can't accept: {items} not available any more. Forward the case to the next hospital.",
