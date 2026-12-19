@@ -146,6 +146,35 @@ export function chooseCard(file: CardFile, input: { type: EmergencyType; danger?
   return best ? { card: best.card, by: best.by, off: null } : { card: general, by: "general", off: null };
 }
 
+/** A tight band (tourniquet): never one of the steps shown, only behind "if pressure doesn't stop it". */
+export const TIGHT_BAND_RE = /tourniquet|tight band|বাঁধন/i;
+/** Cards whose shown steps are the pressure steps only (the English step says "press"). */
+const PRESSURE_ONLY: ReadonlySet<string> = new Set(["severe-bleeding"]);
+
+const isBand = (card: Card, i: number) => TIGHT_BAND_RE.test(card.do.en[i] ?? "") || TIGHT_BAND_RE.test(card.do.bn[i] ?? "");
+
+/**
+ * The Do steps that may be shown (0-based, in card order): never a tight-band
+ * step; on the heavy-bleeding card, the pressure steps only.
+ */
+export function shownStepIndexes(card: Card): number[] {
+  return card.do.en
+    .map((_, i) => i)
+    .filter((i) => !isBand(card, i) && (!PRESSURE_ONLY.has(card.id) || /\bpress/i.test(card.do.en[i]!)));
+}
+
+/**
+ * The tight-band step, word for word, kept behind "If the bleeding doesn't
+ * stop with firm pressure" (only when the card says the band is for bleeding
+ * that pressure cannot stop). null when the card has none.
+ */
+export function heldBandStep(card: Card, lang: CardLang): string | null {
+  const i = card.do.en.findIndex((_, j) => isBand(card, j));
+  if (i < 0) return null;
+  if (!/pressure (cannot|can't|does not|doesn't) stop|not stop with (firm )?pressure/i.test(card.do.en[i]!)) return null;
+  return card.do[lang][i] ?? null;
+}
+
 /** "IFRC International First Aid, Resuscitation ..." → "IFRC". */
 const SOURCE_SHORT: [RegExp, string][] = [
   [/^IFRC/i, "IFRC"],

@@ -194,6 +194,8 @@ export interface FirstAidCard {
   id: string;
   title: string;
   steps: string[];
+  /** Heavy bleeding only: the tight-band step, kept behind "If the bleeding doesn't stop with firm pressure". */
+  ifPressureFails: string | null;
   call999: string;
   disclaimer: string;
   /** Short names, e.g. ["IFRC", "WHO"]. */
@@ -201,8 +203,9 @@ export interface FirstAidCard {
   wording: "ai" | "card";
   reviewed: boolean;
 }
+/** card null: cards are switched off on the server; show the one-line tip. */
 export const getFirstAid = (code: string, lang: "en" | "bn") =>
-  call<{ card: FirstAidCard }>(`/cases/${encodeURIComponent(code)}/first-aid?lang=${lang}`);
+  call<{ card: FirstAidCard | null }>(`/cases/${encodeURIComponent(code)}/first-aid?lang=${lang}`);
 
 /** The family cancels the request (after "Are you sure?"). */
 export const cancelCase = (code: string) => call<{ status: string }>(`/cases/${encodeURIComponent(code)}/cancel`, { method: "POST", body: "{}" });

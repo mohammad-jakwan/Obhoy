@@ -377,6 +377,8 @@ const T = {
     bn: "প্রাথমিক চিকিৎসা {sources}-এর নির্দেশিকা থেকে। খসড়া, আমাদের ডাক্তারদের যাচাইয়ের অপেক্ষায়।",
   },
   "aid.and": { en: " and ", bn: " ও " },
+  // NEW (Bangla)
+  "aid.ifPressureFails": { en: "If the bleeding doesn't stop with firm pressure", bn: "জোরে চাপ দিয়েও রক্তপাত না থামলে" },
   "status.newRequest": { en: "Report another emergency", bn: "নতুন জরুরি অবস্থা জানান" },
   "status.notFound": { en: "We couldn't find this request.", bn: "এই অনুরোধটি খুঁজে পাওয়া যায়নি।" },
   "status.live": { en: "Live", bn: "লাইভ" },

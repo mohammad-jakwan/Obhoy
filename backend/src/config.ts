@@ -31,6 +31,8 @@ export const config = {
   demoMode: process.env.DEMO_MODE === "true",
   /** Radar demo: adds the fictional demo hospitals and history (RADAR_DEMO=1). */
   radarDemo: process.env.RADAR_DEMO === "1",
+  /** First-aid cards on Help (FIRST_AID_ENABLED=1); otherwise Help shows its one-line tip. */
+  firstAidEnabled: process.env.FIRST_AID_ENABLED === "1",
   /** Proxy hops in front of the server (0 locally), so the case limit sees real IPs. */
   trustProxy: Number(process.env.TRUST_PROXY ?? 0),
 };

@@ -11,7 +11,7 @@ import { LoginLimiter } from "../src/auth/loginLimiter.js";
 import { CaseService } from "../src/cases/service.js";
 import { CaseLimiter } from "../src/cases/caseLimiter.js";
 import { EMERGENCY_TYPES } from "../src/lib/catalog.js";
-import { GENERAL_CARD, OFF_CARDS, chooseCard, loadCards, type Card, type CardLang } from "../src/firstAid/cards.js";
+import { GENERAL_CARD, OFF_CARDS, chooseCard, heldBandStep, loadCards, shownStepIndexes, type Card, type CardLang } from "../src/firstAid/cards.js";
 import { checkRewrite, fallbackSteps, stepStillOnCard, type Rewriter } from "../src/firstAid/rewrite.js";
 import { FirstAid } from "../src/firstAid/firstAid.js";
 import { keepBeds, prisma } from "./helpers.js";
@@ -116,6 +116,55 @@ describe("chooseCard: the OFF list", () => {
       const got = chooseCard(file, { type, words, danger }).card;
       assert.equal(got.id, GENERAL_CARD, words);
       for (const lang of ["en", "bn"] as CardLang[]) assert.ok(!got.do[lang].some((s) => TIGHT_BAND.test(s)), words);
+    }
+  });
+});
+
+describe("heavy bleeding: pressure steps only, the tight band kept back", () => {
+  const bleed = card("severe-bleeding");
+  const bandAt = bleed.do.en.findIndex((s) => TIGHT_BAND.test(s));
+
+  it("shows only the pressure steps, never the tight band", () => {
+    assert.ok(bandAt >= 0, "the card has a tight-band step");
+    const shown = shownStepIndexes(bleed);
+    assert.ok(!shown.includes(bandAt));
+    assert.ok(shown.length >= 2);
+    for (const i of shown) assert.match(bleed.do.en[i]!, /\bpress/i);
+    for (const lang of ["en", "bn"] as CardLang[]) {
+      const steps = fallbackSteps(bleed, lang);
+      assert.ok(steps.length >= 2 && steps.length <= 3);
+      assert.ok(!steps.some((x) => TIGHT_BAND.test(x)), lang);
+    }
+  });
+
+  it("keeps the tight-band step, word for word, for behind 'if pressure doesn't stop it'", () => {
+    assert.equal(heldBandStep(bleed, "en"), bleed.do.en[bandAt]);
+    assert.equal(heldBandStep(bleed, "bn"), bleed.do.bn[bandAt]);
+    assert.equal(heldBandStep(card("burn"), "en"), null);
+    assert.equal(heldBandStep(card(GENERAL_CARD), "en"), null);
+  });
+
+  it("an LLM that picks the tight-band step, or writes one in, is refused or put back", () => {
+    const n = bandAt + 1;
+    const picksBand = JSON.stringify({ steps: [{ n: 1, text: bleed.do.en[0] }, { n, text: bleed.do.en[bandAt] }] });
+    assert.equal(checkRewrite(bleed, "en", picksBand), null);
+    const writesBand = JSON.stringify({ steps: [{ n: 1, text: "Press hard on the wound, then tie a tight band above it." }, { n: 2, text: bleed.do.en[1] }] });
+    const out = checkRewrite(bleed, "en", writesBand);
+    assert.ok(out);
+    assert.equal(out.steps[0], bleed.do.en[0]);
+    assert.ok(!out.steps.some((x) => TIGHT_BAND.test(x)));
+    const bnBand = JSON.stringify({ steps: [{ n: 1, text: bleed.do.bn[0] }, { n: 2, text: "রক্তে ভিজে গেলে আরেকটি কাপড় দিন, ওপরে শক্ত করে বাঁধন দিন।" }] });
+    const outBn = checkRewrite(bleed, "bn", bnBand);
+    assert.ok(outBn);
+    assert.ok(!outBn.steps.some((x) => TIGHT_BAND.test(x)));
+  });
+
+  it("the card for a heavy-bleeding case: pressure steps, and the band only in ifPressureFails", async () => {
+    for (const llm of [fakeLlm(new Error("offline")), fakeLlm(JSON.stringify({ steps: [{ n: bandAt + 1, text: bleed.do.en[bandAt] }, { n: 1, text: bleed.do.en[0] }] }))]) {
+      const out = await new FirstAid({ rewriters: [llm] }).forCase(input({ type: "injury", words: "deep cut, heavy bleeding", danger: { "injury.bleeding": true } }), "en");
+      assert.equal(out.id, "severe-bleeding");
+      assert.ok(!out.steps.some((x) => TIGHT_BAND.test(x)), out.steps.join(" | "));
+      assert.equal(out.ifPressureFails, bleed.do.en[bandAt]);
     }
   });
 });
@@ -237,7 +286,9 @@ describe("GET /cases/:code/first-aid", () => {
     cases: new CaseService(prisma),
     caseLimiter: new CaseLimiter({ perPhone: 1000, perIp: 1000 }),
     firstAid: new FirstAid({ rewriters: [fakeLlm(new Error("offline"))] }),
+    firstAidEnabled: true,
   });
+  const appOff = createApp({ prisma, limiter: new LoginLimiter(), cases: new CaseService(prisma), firstAidEnabled: false });
   before(async () => {
     restoreBeds = await keepBeds();
   });
@@ -267,6 +318,12 @@ describe("GET /cases/:code/first-aid", () => {
     const bn = await request(app).get(`/cases/${res.body.code}/first-aid?lang=bn`);
     assert.equal(bn.status, 200);
     assert.equal(bn.body.card.call999, card(GENERAL_CARD).call_999_if.bn);
+  });
+
+  it("FIRST_AID_ENABLED off: no card, so Help shows its tip", async () => {
+    const res = await request(appOff).get(`/cases/${made[0]!}/first-aid?lang=en`);
+    assert.equal(res.status, 200);
+    assert.equal(res.body.card, null);
   });
 
   it("404 for a wrong code, 400 for a language it doesn't have", async () => {

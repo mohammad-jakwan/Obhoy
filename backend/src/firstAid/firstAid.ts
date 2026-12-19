@@ -8,14 +8,16 @@
 //  - One answer per case and language, kept for 6 hours (500 at most); two
 //    requests at once share one call. The log never holds the family's words.
 import type { EmergencyType } from "../generated/prisma/client.js";
-import { chooseCard, loadCards, shortSources, type CardFile, type CardLang } from "./cards.js";
+import { chooseCard, heldBandStep, loadCards, shortSources, type CardFile, type CardLang } from "./cards.js";
 import { buildPrompt, checkRewrite, fallbackSteps, rewritersFromEnv, type Rewriter } from "./rewrite.js";
 
 export interface FirstAidCard {
   id: string;
   title: string;
-  /** 2 or 3 Do steps, the most urgent first. */
+  /** 2 or 3 Do steps, the most urgent first (never a tight band). */
   steps: string[];
+  /** The heavy-bleeding card's tight-band step, word for word, for Help to keep behind "If the bleeding doesn't stop with firm pressure". */
+  ifPressureFails: string | null;
   call999: string;
   disclaimer: string;
   /** Short source names, e.g. ["IFRC", "WHO"]. */
@@ -69,6 +71,7 @@ export class FirstAid {
       call999: card.call_999_if[lang],
       disclaimer: file.disclaimer[lang],
       sources: shortSources(card),
+      ifPressureFails: heldBandStep(card, lang),
       reviewed: false as const,
     };
     const prompt = buildPrompt(card, lang, input.words);

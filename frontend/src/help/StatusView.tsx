@@ -254,6 +254,12 @@ function FirstAidBox({ lang, card }: { lang: Lang; card: FirstAidCard }) {
           </li>
         ))}
       </ol>
+      {card.ifPressureFails ? (
+        <details className="mt-3 rounded-2xl border border-line bg-white/70 px-3 py-2">
+          <summary className="cursor-pointer text-[15px] font-semibold text-ink">{t(lang, "aid.ifPressureFails")}</summary>
+          <p className="mt-2 text-[15px] text-ink">{card.ifPressureFails}</p>
+        </details>
+      ) : null}
       <p className="mt-3 text-sm font-semibold text-danger">{card.call999}</p>
       <p className="mt-2 text-xs text-ink-2">
         {sources ? `${t(lang, "aid.from", { sources })} ` : ""}
@@ -395,8 +401,9 @@ export function StatusView({
   // While hospitals are asked: the first-aid card, once per language (the
   // backend keeps it too). No card yet, or none: the short tip as before.
   const asking = s?.status === "asking";
-  const [aid, setAid] = useState<Partial<Record<Lang, FirstAidCard>>>({});
-  const haveAid = !!aid[lang];
+  // null: the backend has cards switched off (FIRST_AID_ENABLED), so the tip stays.
+  const [aid, setAid] = useState<Partial<Record<Lang, FirstAidCard | null>>>({});
+  const haveAid = aid[lang] !== undefined;
   useEffect(() => {
     if (!asking || haveAid) return;
     let alive = true;

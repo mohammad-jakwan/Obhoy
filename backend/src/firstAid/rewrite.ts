@@ -12,7 +12,7 @@
 // A step whose words fail is shown as the card writes it; an answer that fails
 // as a whole (or no answer) means the card's first Do steps as written.
 import { DEFAULT_CEREBRAS_MODELS, DEFAULT_GROQ_MODELS, modelList, postJson, ProviderError, type AiEnv, type Fetch } from "../ai/providers.js";
-import type { Card, CardLang } from "./cards.js";
+import { shownStepIndexes, type Card, type CardLang } from "./cards.js";
 
 export interface Prompt {
   system: string;
@@ -28,14 +28,18 @@ export const MIN_STEPS = 2;
 export const MAX_STEPS = 3;
 const MAX_STEP_CHARS = { en: 200, bn: 260 } as const;
 
-/** The card's first Do steps, exactly as written: what is shown when the LLM fails. */
+/** The card's first steps that may be shown, exactly as written: what is shown when the LLM fails. */
 export function fallbackSteps(card: Card, lang: CardLang): string[] {
-  return card.do[lang].slice(0, MAX_STEPS);
+  return shownStepIndexes(card).slice(0, MAX_STEPS).map((i) => card.do[lang][i]!);
 }
+
+/** The text a rewrite may draw on: the steps that may be shown, and the Don'ts. */
+const allowedText = (card: Card, lang: CardLang) => [...shownStepIndexes(card).map((i) => card.do[lang][i]!), ...card.dont[lang]].join(" ");
 
 export function buildPrompt(card: Card, lang: CardLang, words: string | null | undefined): Prompt {
   const language = lang === "bn" ? "Bangla (Bengali script)" : "simple English";
-  const steps = card.do[lang].map((s, i) => `${i + 1}. ${s}`).join("\n");
+  // Only the steps that may be shown, with their numbers on the card (never a tight band).
+  const steps = shownStepIndexes(card).map((i) => `${i + 1}. ${card.do[lang][i]}`).join("\n");
   const system = `You help a family in Bangladesh while they wait for a hospital to answer. You get ONE first-aid card.
 Use only what is on the card. Pick the 2 or 3 Do steps that matter most right now for what the family said, the most urgent first.
 You may shorten a step or make it simpler, in ${language}. Never add advice, a medicine, a number, a dose or an action that the step does not say.
@@ -79,7 +83,7 @@ export function stepStillOnCard(text: string, step: string, card: Card, lang: Ca
   const s = text.trim();
   if (!s || s.length > MAX_STEP_CHARS[lang] || s.length > step.length * 1.5 + 20) return false;
   if (lang === "bn" ? !/[\u0980-\u09FF]/.test(s) || /[A-Za-z]{3,}/.test(s) : /[\u0980-\u09FF]/.test(s)) return false;
-  const cardText = [...card.do[lang], ...card.dont[lang]].join(" ");
+  const cardText = allowedText(card, lang);
   const cardNumbers = new Set(numbers(cardText));
   if (numbers(s).some((n) => !cardNumbers.has(n))) return false;
   if (riskyTermAdded(s, cardText, lang)) return false;
@@ -112,13 +116,15 @@ export function checkRewrite(card: Card, lang: CardLang, reply: string): { steps
   const obj = firstObject(reply) as { steps?: unknown } | null;
   if (!obj || !Array.isArray(obj.steps)) return null;
   if (obj.steps.length < MIN_STEPS || obj.steps.length > MAX_STEPS) return null;
+  const shown = new Set(shownStepIndexes(card).map((i) => i + 1));
+  if (shown.size < MIN_STEPS) return null;
   const seen = new Set<number>();
   const out: string[] = [];
   let replaced = 0;
   for (const raw of obj.steps as unknown[]) {
     const item = raw as { n?: unknown; text?: unknown };
     const n = typeof item?.n === "number" ? item.n : Number(item?.n);
-    if (!Number.isInteger(n) || n < 1 || n > card.do[lang].length || seen.has(n)) return null;
+    if (!Number.isInteger(n) || !shown.has(n) || seen.has(n)) return null;
     seen.add(n);
     const step = card.do[lang][n - 1]!;
     if (typeof item.text === "string" && stepStillOnCard(item.text, step, card, lang)) out.push(item.text.trim());

@@ -30,6 +30,8 @@ export interface AppDeps {
   roads?: RoadRouter;
   /** First-aid cards (tests pass one with fake LLMs). */
   firstAid?: FirstAid;
+  /** Cards on Help (FIRST_AID_ENABLED=1 unless given); off: the endpoint gives no card. */
+  firstAidEnabled?: boolean;
 }
 
 /**
@@ -41,7 +43,7 @@ export interface AppDeps {
  *   POST /cases/assess                     family, before sending: level, questions, danger words
  *   GET  /cases/:code                      family, the code is the key
  *   GET  /cases/:code/route                family, after an accept: the road route (shared with the desk)
- *   GET  /cases/:code/first-aid?lang=      family: the first-aid card (2 or 3 steps, call-999 line, disclaimer)
+ *   GET  /cases/:code/first-aid?lang=      family: the first-aid card (2 or 3 steps, call-999 line, disclaimer); null when FIRST_AID_ENABLED isn't 1
  *   GET  /places/areas                     family: areas to pick by hand
  *   /triage/...                            HOSPITAL_STAFF (own hospital); ADMIN only /me and stock (read),
  *                                          never a request, case or family detail
@@ -67,6 +69,7 @@ export function createApp({
   radarDemo = config.radarDemo,
   roads = new RoadRouter(),
   firstAid = new FirstAid(),
+  firstAidEnabled = config.firstAidEnabled,
 }: AppDeps) {
   const app = express();
   // Behind a proxy (Render, Railway ...) req.ip must be the caller, not the proxy.
@@ -79,7 +82,7 @@ export function createApp({
   });
 
   app.use("/auth", authRoutes(prisma, limiter));
-  app.use("/cases", caseRoutes(cases, caseLimiter, requestLimit, roads, firstAid));
+  app.use("/cases", caseRoutes(cases, caseLimiter, requestLimit, roads, firstAidEnabled ? firstAid : null));
   app.use("/places", placeRoutes(prisma));
   app.use("/triage", requireAuth(prisma), requireRole("HOSPITAL_STAFF", "ADMIN"), triageRoutes(prisma, cases, roads));
   app.use("/radar", requireAuth(prisma), requireRole("ADMIN"), radarRoutes(prisma, cases.notifier, { demo: radarDemo }));
