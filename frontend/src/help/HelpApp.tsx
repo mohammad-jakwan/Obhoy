@@ -421,7 +421,19 @@ function HelpFlow() {
     countCalm({ choice, type: a.type, lang, ...where }).catch(() => undefined);
   }
 
+  // A fast double tap must not send twice: the button only disables after the next render.
+  const sendingNow = useRef(false);
   async function send() {
+    if (sendingNow.current) return;
+    sendingNow.current = true;
+    try {
+      await sendOnce();
+    } finally {
+      sendingNow.current = false;
+    }
+  }
+
+  async function sendOnce() {
     // Still reading the answers again after a reload: Send waits. If that failed, step 2 asks again.
     if (!a) return assessFailed === assessKey ? setStep(2) : undefined;
     const p = cleanPhone(phone);
