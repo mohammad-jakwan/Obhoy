@@ -499,15 +499,6 @@ export class CaseService {
   }
 
   /**
-   * The phone's latest GPS point while the case is open (Help sends one about
-   * every 10 seconds once the family allowed location). Only the latest point
-   * is kept, in one timeline row that is overwritten; the place the family set
-   * (case lat/lng, used for matching) never changes. It goes live to the
-   * family's room and, once a hospital has taken the patient, to that
-   * hospital's desk only. A point sooner than 4 seconds after the last is
-   * dropped. Refused once the case is closed.
-   */
-  /**
    * The two ends of the family's road route, once a hospital has accepted:
    * the place they set and that hospital. The key is shared with the desk's
    * route, so OSRM is asked once per case. 404 for a bad code, 409 before an
@@ -525,6 +516,24 @@ export class CaseService {
     return { key: `${c.id}|${h.id}`, from: { lat: c.lat, lng: c.lng }, to: { lat: h.lat, lng: h.lng } };
   }
 
+  /** What picks the case's first-aid card: its type, danger answers and the family's words. 404 for a bad code. */
+  async firstAidInput(code: string) {
+    if (!CASE_CODE_RE.test(code)) throw new HttpError(404, "No case with this code");
+    const c = await this.prisma.case.findUnique({ where: { code }, select: { id: true, type: true, danger: true, freeText: true } });
+    if (!c) throw new HttpError(404, "No case with this code");
+    const danger = c.danger && typeof c.danger === "object" && !Array.isArray(c.danger) ? (c.danger as Record<string, unknown>) : null;
+    return { key: c.id, type: c.type, danger, words: c.freeText };
+  }
+
+  /**
+   * The phone's latest GPS point while the case is open (Help sends one about
+   * every 10 seconds once the family allowed location). Only the latest point
+   * is kept, in one timeline row that is overwritten; the place the family set
+   * (case lat/lng, used for matching) never changes. It goes live to the
+   * family's room and, once a hospital has taken the patient, to that
+   * hospital's desk only. A point sooner than 4 seconds after the last is
+   * dropped. Refused once the case is closed.
+   */
   async updateLocation(code: string, point: { lat: number; lng: number; accuracy?: number }) {
     if (!CASE_CODE_RE.test(code)) throw new HttpError(404, "No case with this code");
     const now = this.now();

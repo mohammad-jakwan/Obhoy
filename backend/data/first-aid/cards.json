@@ -1,0 +1,3452 @@
+{
+  "version": "draft-2026-12-18",
+  "note": "Draft for RO to check. Card ids are simple English slugs; map them to the rebuild's emergency types once that list is known. All Bangla text needs a native speaker's check. Flags list points where sources disagree or the card goes beyond its source.",
+  "disclaimer": {
+    "en": "This does not replace a doctor.",
+    "bn": "এটি ডাক্তারের বিকল্প নয়।"
+  },
+  "emergency_number": {
+    "number": "999",
+    "source": {
+      "name": "National Institute of Mental Health, Bangladesh (emergency contacts)",
+      "url": "https://nimh.gov.bd/index_en.php"
+    }
+  },
+  "llm_rule": "Use only what is on the matched card. Show 2 or 3 Do steps, the most urgent first, plus the call-999 line and the disclaimer.",
+  "card_count": 50,
+  "cards": [
+    {
+      "id": "unconscious-breathing",
+      "tier": "core",
+      "title": {
+        "en": "Unconscious but breathing",
+        "bn": "অজ্ঞান, কিন্তু শ্বাস নিচ্ছে"
+      },
+      "match": {
+        "en": [
+          "unconscious",
+          "fainted and not waking",
+          "not responding",
+          "passed out",
+          "collapsed"
+        ],
+        "banglish": [
+          "oggan",
+          "ogyan",
+          "hush nai",
+          "sara dicche na",
+          "jaan nai",
+          "pore gese",
+          "behush"
+        ],
+        "bn": [
+          "অজ্ঞান",
+          "জ্ঞান নেই",
+          "হুঁশ নেই",
+          "সাড়া দিচ্ছে না",
+          "পড়ে গেছে"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if the person does not wake up, or their breathing becomes noisy, slow or stops.",
+        "bn": "যদি জ্ঞান না ফেরে, বা শ্বাস অস্বাভাবিক, ধীর বা বন্ধ হয়ে যায়, এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Tap their shoulders and call their name. Look at the chest for up to 10 seconds to see if breathing is normal.",
+          "If they breathe normally, roll them onto their side with the head tilted back so vomit can drain. A pregnant woman goes on her left side.",
+          "If you think the neck or back is hurt (fall, road accident), do not move them unless they are in danger. Keep the head still and the airway open.",
+          "Keep checking breathing every minute until help comes. If breathing stops or is only gasping, start CPR (see the CPR card).",
+          "Look for a cause: diabetes, poison or pill packets, or a head injury, and tell the doctor."
+        ],
+        "bn": [
+          "কাঁধে আলতো চাপ দিয়ে নাম ধরে ডাকুন। ১০ সেকেন্ড পর্যন্ত বুকের দিকে তাকিয়ে দেখুন শ্বাস স্বাভাবিক কি না।",
+          "স্বাভাবিক শ্বাস নিলে তাকে এক পাশে কাত করে শুইয়ে দিন, মাথা একটু পেছনে হেলিয়ে, যাতে বমি বেরিয়ে যেতে পারে। গর্ভবতী নারীকে বাম পাশে কাত করুন।",
+          "ঘাড় বা পিঠে আঘাত সন্দেহ হলে (পড়ে যাওয়া, সড়ক দুর্ঘটনা) বিপদ না থাকলে নড়াবেন না। মাথা স্থির রাখুন, শ্বাসনালী খোলা রাখুন।",
+          "সাহায্য আসা পর্যন্ত প্রতি মিনিটে শ্বাস দেখুন। শ্বাস বন্ধ হলে বা শুধু খাবি খেলে সিপিআর শুরু করুন (সিপিআর কার্ড দেখুন)।",
+          "কারণ খুঁজুন: ডায়াবেটিস, বিষ বা ওষুধের প্যাকেট, মাথায় আঘাত, এবং ডাক্তারকে জানান।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not pour water into the mouth or force food, drink or medicine into an unconscious person.",
+          "Do not leave them lying flat on their back alone."
+        ],
+        "bn": [
+          "অজ্ঞান মানুষের মুখে পানি ঢালবেন না, জোর করে খাবার, পানীয় বা ওষুধ দেবেন না।",
+          "তাকে একা চিত করে শুইয়ে রেখে চলে যাবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 152",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "cardiac-arrest",
+      "tier": "core",
+      "title": {
+        "en": "Not breathing (adult): start CPR",
+        "bn": "শ্বাস নিচ্ছে না (প্রাপ্তবয়স্ক): সিপিআর শুরু করুন"
+      },
+      "match": {
+        "en": [
+          "not breathing",
+          "no breathing",
+          "heart stopped",
+          "cardiac arrest",
+          "cpr",
+          "no pulse",
+          "gasping"
+        ],
+        "banglish": [
+          "shash nicche na",
+          "nishash nai",
+          "heart bondho",
+          "dom nai",
+          "nishshash bondho",
+          "cpr"
+        ],
+        "bn": [
+          "শ্বাস নিচ্ছে না",
+          "নিঃশ্বাস নেই",
+          "দম নেই",
+          "হার্ট বন্ধ",
+          "হৃদ্‌স্পন্দন নেই"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now. Put the phone on speaker and start CPR at once.",
+        "bn": "এখনই ৯৯৯-এ ফোন করুন। ফোন স্পিকারে দিয়ে সঙ্গে সঙ্গে সিপিআর শুরু করুন।"
+      },
+      "do": {
+        "en": [
+          "If the person does not respond and is not breathing normally (or only gasping), treat it as the heart stopping. If in doubt, start CPR.",
+          "Lay them on their back on a firm floor. Put the heel of your hand on the centre of the chest, other hand on top.",
+          "Push hard and fast: about 5 cm deep, 100 to 120 times a minute, letting the chest come back up each time.",
+          "If you are trained and willing, give 2 rescue breaths after every 30 pushes. If not, keep pushing without stopping.",
+          "Swap with another person every 2 minutes if you can. Do not stop until help arrives or they start breathing. Use a defibrillator (AED) if one is nearby."
+        ],
+        "bn": [
+          "মানুষটি সাড়া না দিলে এবং স্বাভাবিকভাবে শ্বাস না নিলে (বা শুধু খাবি খেলে) ধরে নিন হার্ট বন্ধ হয়েছে। সন্দেহ হলেও সিপিআর শুরু করুন।",
+          "তাকে শক্ত মেঝেতে চিত করে শোয়ান। বুকের ঠিক মাঝখানে এক হাতের তালুর গোড়া রাখুন, অন্য হাত তার ওপরে।",
+          "জোরে ও দ্রুত চাপ দিন: প্রায় ৫ সেমি গভীর, মিনিটে ১০০ থেকে ১২০ বার, প্রতিবার বুক পুরো উঠে আসতে দিন।",
+          "প্রশিক্ষণ থাকলে ও ইচ্ছুক হলে প্রতি ৩০ চাপের পর ২টি মুখে শ্বাস দিন। না পারলে না থেমে শুধু চাপ দিয়ে যান।",
+          "সম্ভব হলে প্রতি ২ মিনিটে অন্য কারও সঙ্গে বদল করুন। সাহায্য না আসা বা শ্বাস ফিরে না আসা পর্যন্ত থামবেন না। কাছে ডিফিব্রিলেটর (এইডি) থাকলে ব্যবহার করুন।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not wait to feel for a pulse before starting.",
+          "Do not stop pushing to check on them unless they wake up or breathe normally."
+        ],
+        "bn": [
+          "শুরু করার আগে নাড়ি খোঁজার জন্য অপেক্ষা করবেন না।",
+          "জেগে না ওঠা বা স্বাভাবিক শ্বাস না নেওয়া পর্যন্ত চাপ থামিয়ে দেখবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 159-160",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "cpr-child-baby",
+      "tier": "core",
+      "title": {
+        "en": "Child or baby not breathing",
+        "bn": "শিশু বা বাচ্চা শ্বাস নিচ্ছে না"
+      },
+      "match": {
+        "en": [
+          "baby not breathing",
+          "child not breathing",
+          "infant cpr",
+          "child cpr",
+          "baby turned blue"
+        ],
+        "banglish": [
+          "baccha shash nicche na",
+          "bachcha nishash nai",
+          "baby shash nai",
+          "baccha nil hoye gese"
+        ],
+        "bn": [
+          "বাচ্চা শ্বাস নিচ্ছে না",
+          "শিশুর নিঃশ্বাস নেই",
+          "বাচ্চা নীল হয়ে গেছে"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now. Put the phone on speaker and start CPR at once.",
+        "bn": "এখনই ৯৯৯-এ ফোন করুন। ফোন স্পিকারে দিয়ে সঙ্গে সঙ্গে সিপিআর শুরু করুন।"
+      },
+      "do": {
+        "en": [
+          "Check: for a baby, tap the sole of the foot; for a child, tap the shoulders. Look for normal breathing.",
+          "Open the airway: baby's head straight (not tilted back), child's head tilted back slightly.",
+          "Give 30 chest pushes in the centre of the chest, 100 to 120 a minute: baby about 4 cm deep (two fingers), child about 5 cm (one or two hands).",
+          "Then give 2 gentle rescue breaths if you can: cover a baby's mouth and nose with your mouth. Repeat 30 pushes and 2 breaths.",
+          "Keep going until help arrives or the child breathes normally."
+        ],
+        "bn": [
+          "সাড়া দেখুন: শিশুর পায়ের তালুতে, বড় বাচ্চার কাঁধে আলতো চাপ দিন। স্বাভাবিক শ্বাস আছে কি না দেখুন।",
+          "শ্বাসনালী খুলুন: শিশুর মাথা সোজা রাখুন (পেছনে হেলাবেন না), বড় বাচ্চার মাথা একটু পেছনে হেলান।",
+          "বুকের মাঝখানে ৩০ বার চাপ দিন, মিনিটে ১০০ থেকে ১২০ বার: শিশুর ক্ষেত্রে প্রায় ৪ সেমি (দুই আঙুলে), বড় বাচ্চার প্রায় ৫ সেমি (এক বা দুই হাতে)।",
+          "তারপর পারলে ২টি আলতো শ্বাস দিন: শিশুর মুখ ও নাক একসঙ্গে আপনার মুখ দিয়ে ঢাকুন। আবার ৩০ চাপ ও ২ শ্বাস দিন।",
+          "সাহায্য না আসা বা বাচ্চা স্বাভাবিক শ্বাস না নেওয়া পর্যন্ত চালিয়ে যান।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not shake a baby to wake them.",
+          "Do not hold a baby upside down or put fingers deep in the throat."
+        ],
+        "bn": [
+          "জাগানোর জন্য শিশুকে ঝাঁকাবেন না।",
+          "শিশুকে উল্টো করে ঝোলাবেন না, গলার ভেতরে আঙুল ঢোকাবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 186-187",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "drowning",
+      "tier": "core",
+      "title": {
+        "en": "Drowning",
+        "bn": "পানিতে ডোবা"
+      },
+      "match": {
+        "en": [
+          "drowning",
+          "drowned",
+          "fell in pond",
+          "fell in water",
+          "pulled from water"
+        ],
+        "banglish": [
+          "pani te dube gese",
+          "pukure poreche",
+          "dubse",
+          "dube jacchilo",
+          "panite pora"
+        ],
+        "bn": [
+          "পানিতে ডুবে গেছে",
+          "পুকুরে পড়ে গেছে",
+          "ডুবে যাচ্ছিল"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now for anyone pulled from water who is not fully awake, coughs a lot, or struggles to breathe.",
+        "bn": "পানি থেকে তোলা কেউ পুরো সজাগ না থাকলে, খুব কাশলে বা শ্বাসকষ্ট হলে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Get them out of the water as fast as you safely can. Reach with a stick, rope or cloth, or throw something that floats. Do not jump in unless trained.",
+          "If they do not respond and are not breathing normally, start CPR at once, with rescue breaths if you can.",
+          "If they breathe normally, lay them on their side so water and vomit can drain out.",
+          "Take off wet clothes and keep them warm. Everyone pulled from water should see a doctor, even if they seem fine."
+        ],
+        "bn": [
+          "নিরাপদে যত দ্রুত সম্ভব পানি থেকে তুলুন। লাঠি, দড়ি বা কাপড় বাড়িয়ে দিন, বা ভাসে এমন কিছু ছুড়ে দিন। প্রশিক্ষণ না থাকলে নিজে ঝাঁপ দেবেন না।",
+          "সাড়া না দিলে এবং স্বাভাবিক শ্বাস না নিলে সঙ্গে সঙ্গে সিপিআর শুরু করুন, পারলে মুখে শ্বাসসহ।",
+          "স্বাভাবিক শ্বাস নিলে এক পাশে কাত করে শোয়ান যাতে পানি ও বমি বেরিয়ে যায়।",
+          "ভেজা কাপড় খুলে গরম রাখুন। পানি থেকে তোলা সবাইকে ডাক্তার দেখান, ভালো মনে হলেও।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not hang the person upside down, spin them or press the belly to get water out.",
+          "Do not waste time trying to get water out before starting CPR."
+        ],
+        "bn": [
+          "পানি বের করতে উল্টো করে ঝোলাবেন না, ঘোরাবেন না, পেটে চাপ দেবেন না।",
+          "সিপিআর শুরুর আগে পানি বের করার চেষ্টায় সময় নষ্ট করবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 215-216",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [
+        "Local practice of spinning a child over the head or on a pot (to 'drain water') is common in BD; the Don't line addresses it. IFRC says no in-water resuscitation by lay people."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "choking-adult",
+      "tier": "core",
+      "title": {
+        "en": "Choking (adult or child over 1 year)",
+        "bn": "গলায় কিছু আটকে গেছে (প্রাপ্তবয়স্ক বা ১ বছরের বেশি বাচ্চা)"
+      },
+      "match": {
+        "en": [
+          "choking",
+          "something stuck in throat",
+          "food stuck",
+          "can't breathe after eating"
+        ],
+        "banglish": [
+          "gola te atke gese",
+          "golay kata",
+          "khabar atke gese",
+          "golay kichu atkaise"
+        ],
+        "bn": [
+          "গলায় আটকে গেছে",
+          "গলায় খাবার আটকেছে",
+          "গলায় কাঁটা"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if they cannot breathe, speak or cough, or if they become unconscious.",
+        "bn": "শ্বাস নিতে, কথা বলতে বা কাশতে না পারলে, বা অজ্ঞান হয়ে গেলে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "If they can cough or speak, tell them to keep coughing hard and stay with them.",
+          "If they cannot breathe, speak or cough: lean them forward and give up to 5 firm blows between the shoulder blades with the heel of your hand.",
+          "If still stuck, stand behind them, make a fist just above the belly button and pull sharply in and up, up to 5 times. Keep switching 5 back blows and 5 thrusts.",
+          "If they become unconscious, lay them down, call 999 and start CPR. Take out an object only if you can see it."
+        ],
+        "bn": [
+          "কাশতে বা কথা বলতে পারলে জোরে কাশতে বলুন, পাশে থাকুন।",
+          "শ্বাস নিতে, কথা বলতে বা কাশতে না পারলে: সামনে ঝুঁকিয়ে দুই কাঁধের হাড়ের মাঝখানে হাতের তালুর গোড়া দিয়ে ৫ বার পর্যন্ত জোরে চাপড় দিন।",
+          "তবুও না বেরোলে পেছনে দাঁড়িয়ে নাভির ঠিক ওপরে মুঠো রেখে জোরে ভেতরে ও ওপরে টানুন, ৫ বার পর্যন্ত। ৫ চাপড় ও ৫ টান পালা করে চালিয়ে যান।",
+          "অজ্ঞান হয়ে গেলে শুইয়ে দিন, ৯৯৯-এ ফোন করুন, সিপিআর শুরু করুন। জিনিসটি চোখে দেখা গেলে তবেই বের করুন।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not sweep your finger blindly in the throat.",
+          "Do not give water or food to wash it down."
+        ],
+        "bn": [
+          "না দেখে গলার ভেতরে আঙুল ঢুকিয়ে ঘোরাবেন না।",
+          "নামিয়ে দিতে পানি বা খাবার দেবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 238-239",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [
+        "Pregnant or very large person: IFRC allows chest thrusts instead of belly thrusts; not spelled out here to keep the card short."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "choking-baby",
+      "tier": "core",
+      "title": {
+        "en": "Choking baby (under 1 year)",
+        "bn": "শিশুর গলায় কিছু আটকে গেছে (১ বছরের কম)"
+      },
+      "match": {
+        "en": [
+          "baby choking",
+          "infant choking",
+          "baby choked on milk"
+        ],
+        "banglish": [
+          "baby r golay atke gese",
+          "bacchar golay dudh atke gese",
+          "shishu golay atke gese"
+        ],
+        "bn": [
+          "শিশুর গলায় আটকে গেছে",
+          "বাচ্চার গলায় দুধ আটকেছে"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if the baby cannot cry, cough or breathe, or goes limp or blue.",
+        "bn": "শিশু কাঁদতে, কাশতে বা শ্বাস নিতে না পারলে, বা নেতিয়ে বা নীল হয়ে গেলে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Lay the baby face down along your forearm, head lower than the body, supporting the jaw.",
+          "Give up to 5 firm back blows between the shoulder blades with the heel of your hand.",
+          "If still stuck, turn the baby face up and give up to 5 chest pushes with two fingers in the centre of the chest. Keep switching.",
+          "If the baby becomes unresponsive, call 999 and start baby CPR."
+        ],
+        "bn": [
+          "শিশুকে আপনার হাতের ওপর উপুড় করে শোয়ান, মাথা শরীরের চেয়ে নিচু রাখুন, চোয়াল ধরে রাখুন।",
+          "দুই কাঁধের হাড়ের মাঝখানে হাতের তালুর গোড়া দিয়ে ৫ বার পর্যন্ত জোরে চাপড় দিন।",
+          "তবুও না বেরোলে চিত করে বুকের মাঝখানে দুই আঙুলে ৫ বার পর্যন্ত চাপ দিন। পালা করে চালিয়ে যান।",
+          "শিশু সাড়া না দিলে ৯৯৯-এ ফোন করুন এবং শিশুর সিপিআর শুরু করুন।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not give belly thrusts to a baby.",
+          "Do not put your finger in the baby's mouth unless you can see the object."
+        ],
+        "bn": [
+          "শিশুকে পেটে চাপ (পেটের টান) দেবেন না।",
+          "জিনিসটি দেখা না গেলে শিশুর মুখে আঙুল দেবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 238-239",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "breathing-difficulty",
+      "tier": "core",
+      "title": {
+        "en": "Breathing trouble",
+        "bn": "শ্বাসকষ্ট"
+      },
+      "match": {
+        "en": [
+          "breathing problem",
+          "short of breath",
+          "can't breathe",
+          "breathless",
+          "difficulty breathing"
+        ],
+        "banglish": [
+          "shash koshto",
+          "shashkoshto",
+          "dom atkaye ase",
+          "nishash nite parche na",
+          "hapaye gese"
+        ],
+        "bn": [
+          "শ্বাসকষ্ট",
+          "দম আটকে আসছে",
+          "নিঃশ্বাস নিতে পারছে না",
+          "হাঁপাচ্ছে"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if breathing is very hard, lips turn blue, there is chest pain, or the person gets confused or drowsy.",
+        "bn": "শ্বাস খুব কষ্টকর হলে, ঠোঁট নীল হলে, বুকে ব্যথা থাকলে, বা মানুষটি এলোমেলো বা ঝিমিয়ে পড়লে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Help them sit up, leaning a little forward with arms resting on their knees or a table.",
+          "If they have their own medicine or inhaler, help them use it.",
+          "Loosen tight clothes and move them to fresh air, away from smoke or dust.",
+          "Stay calm and help them breathe slowly. If not better in 10 to 15 minutes, get medical care."
+        ],
+        "bn": [
+          "সোজা হয়ে একটু সামনে ঝুঁকে বসতে সাহায্য করুন, হাত হাঁটু বা টেবিলের ওপর রেখে।",
+          "নিজের ওষুধ বা ইনহেলার থাকলে ব্যবহার করতে সাহায্য করুন।",
+          "আঁটসাঁট কাপড় ঢিলা করুন, ধোঁয়া বা ধুলো থেকে খোলা বাতাসে নিন।",
+          "শান্ত থাকুন, ধীরে শ্বাস নিতে সাহায্য করুন। ১০ থেকে ১৫ মিনিটে উন্নতি না হলে চিকিৎসা নিন।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not make them lie flat.",
+          "Do not crowd around them."
+        ],
+        "bn": [
+          "চিত করে শোয়াবেন না।",
+          "চারপাশে ভিড় করবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 232",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "asthma",
+      "tier": "core",
+      "title": {
+        "en": "Asthma attack",
+        "bn": "হাঁপানির টান"
+      },
+      "match": {
+        "en": [
+          "asthma",
+          "asthma attack",
+          "wheezing",
+          "inhaler"
+        ],
+        "banglish": [
+          "hapani",
+          "haapani",
+          "hapanir tan",
+          "shash tan",
+          "inhaler lagbe"
+        ],
+        "bn": [
+          "হাঁপানি",
+          "হাঁপানির টান",
+          "শ্বাসের টান",
+          "ইনহেলার"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if there is no inhaler, the inhaler does not help, or they cannot speak, get confused, or breathing becomes slow and quiet.",
+        "bn": "ইনহেলার না থাকলে, ইনহেলারে কাজ না হলে, কথা বলতে না পারলে, এলোমেলো হলে, বা শ্বাস ধীর ও নিঃশব্দ হয়ে গেলে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Help them sit up, leaning slightly forward.",
+          "Help them use their own reliever inhaler. A spacer helps, especially for children.",
+          "Loosen tight clothes and move away from smoke, dust or the trigger.",
+          "Stay with them and keep them calm while you watch their breathing."
+        ],
+        "bn": [
+          "সোজা হয়ে একটু সামনে ঝুঁকে বসতে সাহায্য করুন।",
+          "তার নিজের উপশমকারী ইনহেলার ব্যবহার করতে সাহায্য করুন। স্পেসার কাজে দেয়, বিশেষ করে বাচ্চাদের।",
+          "আঁটসাঁট কাপড় ঢিলা করুন, ধোঁয়া, ধুলো বা কারণ থেকে দূরে নিন।",
+          "পাশে থাকুন, শান্ত রাখুন, শ্বাস খেয়াল করুন।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not make them lie down.",
+          "Do not use someone else's medicine unless a doctor says so."
+        ],
+        "bn": [
+          "শুইয়ে দেবেন না।",
+          "ডাক্তার না বললে অন্যের ওষুধ দেবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 245",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "croup",
+      "tier": "extra",
+      "title": {
+        "en": "Child with barking cough (croup)",
+        "bn": "বাচ্চার ঘেউ-ঘেউ কাশি (ক্রুপ)"
+      },
+      "match": {
+        "en": [
+          "croup",
+          "barking cough",
+          "child noisy breathing",
+          "stridor"
+        ],
+        "banglish": [
+          "baccha r kashi kukur er moto",
+          "ghew ghew kashi",
+          "bacchar shash e shobdo"
+        ],
+        "bn": [
+          "ঘেউ ঘেউ কাশি",
+          "বাচ্চার শ্বাসে শব্দ",
+          "ক্রুপ"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if the child struggles to breathe, the skin between the ribs pulls in, lips turn blue, or you are in doubt.",
+        "bn": "বাচ্চার শ্বাস নিতে খুব কষ্ট হলে, পাঁজরের মাঝে চামড়া ভেতরে ঢুকে গেলে, ঠোঁট নীল হলে, বা সন্দেহ হলে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Sit the child up in a comfortable position, on your lap if they like.",
+          "Keep the child calm. Crying makes breathing harder.",
+          "Treat any fever (see the fever card) and offer drinks.",
+          "Watch breathing closely and see a doctor."
+        ],
+        "bn": [
+          "বাচ্চাকে আরামদায়কভাবে সোজা করে বসান, চাইলে আপনার কোলে।",
+          "বাচ্চাকে শান্ত রাখুন। কাঁদলে শ্বাস আরও কষ্ট হয়।",
+          "জ্বর থাকলে কমান (জ্বরের কার্ড দেখুন), পানীয় দিন।",
+          "শ্বাস ভালো করে খেয়াল রাখুন, ডাক্তার দেখান।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not hold the child over a pot of boiling water for steam; it can scald them.",
+          "Do not look into the throat or put anything in the mouth."
+        ],
+        "bn": [
+          "ভাপ দিতে ফুটন্ত পানির হাঁড়ির ওপর বাচ্চাকে ধরবেন না; পুড়ে যেতে পারে।",
+          "গলার ভেতরে দেখবেন না, মুখে কিছু ঢোকাবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 250",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [
+        "IFRC mentions warm humid air with a burn warning; the card leaves steam out and warns against boiling pots instead. Please check."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "severe-bleeding",
+      "tier": "core",
+      "title": {
+        "en": "Heavy bleeding",
+        "bn": "অতিরিক্ত রক্তপাত"
+      },
+      "match": {
+        "en": [
+          "heavy bleeding",
+          "bleeding a lot",
+          "blood won't stop",
+          "bleeding badly"
+        ],
+        "banglish": [
+          "onek rokto jacche",
+          "rokto bondho hocche na",
+          "rokto porche",
+          "rokkhoron"
+        ],
+        "bn": [
+          "অনেক রক্ত যাচ্ছে",
+          "রক্ত বন্ধ হচ্ছে না",
+          "রক্তক্ষরণ"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now for bleeding that spurts, soaks through cloth, or will not stop with pressure, or if the person turns pale, cold or drowsy.",
+        "bn": "রক্ত ফিনকি দিয়ে বের হলে, কাপড় ভিজে গেলে, চাপ দিয়েও না থামলে, বা মানুষটি ফ্যাকাশে, ঠান্ডা বা ঝিমিয়ে পড়লে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Press hard and directly on the wound with a clean cloth, or your hand in a plastic bag. Keep pressing.",
+          "If blood soaks through, put another cloth on top and keep pressing. Do not lift the first one.",
+          "Help them lie down and keep them warm with a blanket.",
+          "If something is stuck in the wound, leave it in and press around it.",
+          "For life-threatening bleeding from an arm or leg that pressure cannot stop, a tight band above the wound may be used. Keep it on until the doctor takes over."
+        ],
+        "bn": [
+          "পরিষ্কার কাপড় দিয়ে, বা প্লাস্টিকের ব্যাগে হাত ঢুকিয়ে, ক্ষতের ওপর সরাসরি জোরে চাপ দিন। চাপ ধরে রাখুন।",
+          "রক্তে ভিজে গেলে ওপরে আরেকটি কাপড় দিয়ে চাপ চালিয়ে যান। প্রথম কাপড়টি তুলবেন না।",
+          "শুইয়ে দিন এবং কম্বল দিয়ে গরম রাখুন।",
+          "ক্ষতে কিছু গেঁথে থাকলে বের করবেন না, তার চারপাশে চাপ দিন।",
+          "হাত বা পায়ের প্রাণঘাতী রক্তপাত চাপ দিয়েও না থামলে ক্ষতের ওপরে শক্ত করে বাঁধন দেওয়া যেতে পারে। ডাক্তার না নেওয়া পর্যন্ত খুলবেন না।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not put ash, mud, coffee powder or herbs on the wound.",
+          "Do not use ice on the wound."
+        ],
+        "bn": [
+          "ক্ষতে ছাই, মাটি, কফির গুঁড়া বা লতাপাতা দেবেন না।",
+          "ক্ষতে বরফ দেবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 256-257",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [
+        "Tourniquet: IFRC allows it only for life-threatening limb bleeding when pressure fails. This is the opposite of the snakebite card (no tight bands). The LLM must not mix the two."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "chest-belly-wound",
+      "tier": "core",
+      "title": {
+        "en": "Deep wound to the chest or belly",
+        "bn": "বুক বা পেটে গভীর আঘাত"
+      },
+      "match": {
+        "en": [
+          "stab wound",
+          "chest wound",
+          "belly wound",
+          "stabbed",
+          "knife injury",
+          "intestines out"
+        ],
+        "banglish": [
+          "churi marse",
+          "pete churi",
+          "buke aghat",
+          "pet kete gese",
+          "nari bhuri ber hoye gese"
+        ],
+        "bn": [
+          "ছুরি মেরেছে",
+          "পেটে ছুরি",
+          "বুকে আঘাত",
+          "পেট কেটে গেছে",
+          "নাড়িভুঁড়ি বের হয়ে গেছে"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now for any deep wound to the chest or belly.",
+        "bn": "বুক বা পেটে যেকোনো গভীর আঘাতে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Help them into the most comfortable position: half sitting, leaning to the hurt side for a chest wound; lying with knees bent for a belly wound.",
+          "Press on any bleeding with a clean cloth.",
+          "If organs show through a belly wound, cover them with a clean, wet cloth.",
+          "If an object is stuck in, leave it in and pad around it so it does not move.",
+          "Watch breathing until help comes. Keep them warm."
+        ],
+        "bn": [
+          "সবচেয়ে আরামদায়ক অবস্থানে রাখুন: বুকে আঘাত হলে আধা বসা, আঘাতের দিকে হেলে; পেটে আঘাত হলে হাঁটু ভাঁজ করে শোয়া।",
+          "রক্ত পড়লে পরিষ্কার কাপড় দিয়ে চাপ দিন।",
+          "পেটের ক্ষত দিয়ে নাড়িভুঁড়ি দেখা গেলে পরিষ্কার, ভেজা কাপড় দিয়ে ঢেকে দিন।",
+          "কিছু গেঁথে থাকলে বের করবেন না, চারপাশে কাপড় দিয়ে আটকে দিন যাতে না নড়ে।",
+          "সাহায্য না আসা পর্যন্ত শ্বাস খেয়াল করুন। গরম রাখুন।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not push organs back in.",
+          "Do not pull out a stuck knife or object.",
+          "Do not seal a chest wound airtight with plastic or tape."
+        ],
+        "bn": [
+          "নাড়িভুঁড়ি ভেতরে ঠেলে ঢোকাবেন না।",
+          "গেঁথে থাকা ছুরি বা জিনিস টেনে বের করবেন না।",
+          "বুকের ক্ষত প্লাস্টিক বা টেপ দিয়ে বাতাস-বন্ধ করে আটকাবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 267",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "amputation",
+      "tier": "extra",
+      "title": {
+        "en": "Cut-off finger, hand or limb",
+        "bn": "আঙুল, হাত বা পা কেটে আলাদা হয়ে গেছে"
+      },
+      "match": {
+        "en": [
+          "amputation",
+          "finger cut off",
+          "hand cut off",
+          "limb severed"
+        ],
+        "banglish": [
+          "angul kete pore gese",
+          "hat kete gese",
+          "pa kete alada"
+        ],
+        "bn": [
+          "আঙুল কেটে পড়ে গেছে",
+          "হাত কেটে আলাদা",
+          "পা কেটে গেছে"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now.",
+        "bn": "এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Stop the bleeding first: press hard on the wound (see the heavy bleeding card).",
+          "Wrap the cut-off part in a clean cloth and put it in a sealed plastic bag.",
+          "Put that bag in a second bag or box with cold water and ice, so the ice does not touch the part.",
+          "Send the part to hospital with the person. If the part is still half attached, keep it in line and support it."
+        ],
+        "bn": [
+          "আগে রক্ত বন্ধ করুন: ক্ষতে জোরে চাপ দিন (রক্তপাত কার্ড দেখুন)।",
+          "কেটে যাওয়া অংশটি পরিষ্কার কাপড়ে মুড়ে মুখ-বন্ধ প্লাস্টিকের ব্যাগে রাখুন।",
+          "সেই ব্যাগটি ঠান্ডা পানি ও বরফ দেওয়া আরেকটি ব্যাগ বা বাক্সে রাখুন, যাতে বরফ অংশটি সরাসরি না ছোঁয়।",
+          "অংশটি মানুষটির সঙ্গে হাসপাতালে পাঠান। অংশটি আধা লেগে থাকলে সোজা রেখে ভর দিয়ে ধরে রাখুন।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not put the part directly on ice or in water.",
+          "Do not give food or drink; they may need surgery."
+        ],
+        "bn": [
+          "অংশটি সরাসরি বরফে বা পানিতে রাখবেন না।",
+          "খাবার বা পানীয় দেবেন না; অপারেশন লাগতে পারে।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 271",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "cut-wound",
+      "tier": "core",
+      "title": {
+        "en": "Cut or wound",
+        "bn": "কাটা বা ক্ষত"
+      },
+      "match": {
+        "en": [
+          "cut",
+          "wound",
+          "deep cut",
+          "scrape",
+          "graze",
+          "glass cut"
+        ],
+        "banglish": [
+          "kete gese",
+          "kata",
+          "daa e kete gese",
+          "kach e kete gese",
+          "chhile gese"
+        ],
+        "bn": [
+          "কেটে গেছে",
+          "দা দিয়ে কেটেছে",
+          "কাচে কেটেছে",
+          "ছিলে গেছে"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if blood spurts or will not stop with firm pressure (see the heavy bleeding card).",
+        "bn": "রক্ত ফিনকি দিয়ে বের হলে বা জোরে চাপ দিয়েও না থামলে এখনই ৯৯৯-এ ফোন করুন (রক্তপাত কার্ড দেখুন)।"
+      },
+      "do": {
+        "en": [
+          "Press on the cut with a clean cloth until bleeding stops.",
+          "Rinse the wound well under clean running water.",
+          "Cover it with a clean dressing or cloth.",
+          "See a doctor for a deep or gaping cut, a dirty or rusty object, or if tetanus vaccine is not up to date. Watch for redness, warmth, pus or fever."
+        ],
+        "bn": [
+          "রক্ত বন্ধ না হওয়া পর্যন্ত পরিষ্কার কাপড় দিয়ে কাটা জায়গায় চাপ দিন।",
+          "পরিষ্কার চলমান পানিতে ক্ষত ভালো করে ধুয়ে ফেলুন।",
+          "পরিষ্কার ব্যান্ডেজ বা কাপড় দিয়ে ঢেকে দিন।",
+          "গভীর বা হাঁ হয়ে থাকা কাটা, নোংরা বা মরিচা-ধরা জিনিসে কাটা, বা টিটেনাস টিকা হালনাগাদ না থাকলে ডাক্তার দেখান। লালচে, গরম, পুঁজ বা জ্বর হলে খেয়াল করুন।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not pour alcohol or hydrogen peroxide into the wound.",
+          "Do not put ash, mud, toothpaste or turmeric paste on it."
+        ],
+        "bn": [
+          "ক্ষতে অ্যালকোহল বা হাইড্রোজেন পার অক্সাইড ঢালবেন না।",
+          "ছাই, মাটি, টুথপেস্ট বা হলুদ বাটা লাগাবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 275",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "nosebleed",
+      "tier": "extra",
+      "title": {
+        "en": "Nosebleed",
+        "bn": "নাক দিয়ে রক্ত পড়া"
+      },
+      "match": {
+        "en": [
+          "nosebleed",
+          "nose bleeding",
+          "blood from nose"
+        ],
+        "banglish": [
+          "nak diye rokto",
+          "nak theke rokto porche",
+          "nakshira"
+        ],
+        "bn": [
+          "নাক দিয়ে রক্ত",
+          "নাক থেকে রক্ত পড়ছে",
+          "নাকশিরা"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if bleeding is heavy after a head injury, or the person feels faint.",
+        "bn": "মাথায় আঘাতের পর বেশি রক্ত পড়লে, বা মানুষটির মাথা ঘুরলে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Sit them down and lean the head slightly forward.",
+          "Pinch the soft part of the nose firmly for 10 to 15 minutes without letting go. Breathe through the mouth.",
+          "Spit out blood instead of swallowing it.",
+          "Get medical help if it still bleeds after 15 minutes, or they take blood thinners."
+        ],
+        "bn": [
+          "বসিয়ে মাথা একটু সামনে ঝুঁকিয়ে দিন।",
+          "নাকের নরম অংশ ১০ থেকে ১৫ মিনিট না ছেড়ে শক্ত করে চেপে ধরুন। মুখ দিয়ে শ্বাস নিন।",
+          "রক্ত গিলে না ফেলে থুতু করে ফেলুন।",
+          "১৫ মিনিট পরেও রক্ত পড়লে, বা রক্ত পাতলা করার ওষুধ খেলে চিকিৎসা নিন।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not tilt the head back.",
+          "Do not pour water on the head or push cotton deep into the nose."
+        ],
+        "bn": [
+          "মাথা পেছনে হেলাবেন না।",
+          "মাথায় পানি ঢালবেন না, নাকের ভেতরে গভীরে তুলা ঠেলবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 354",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "tooth-knocked-out",
+      "tier": "extra",
+      "title": {
+        "en": "Tooth knocked out",
+        "bn": "দাঁত পড়ে গেছে (আঘাতে)"
+      },
+      "match": {
+        "en": [
+          "tooth knocked out",
+          "broken tooth",
+          "lost tooth injury"
+        ],
+        "banglish": [
+          "dat pore gese",
+          "dat bhenge gese",
+          "aghat e dat ber hoye gese"
+        ],
+        "bn": [
+          "দাঁত পড়ে গেছে",
+          "দাঁত ভেঙে গেছে"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 if there is also a head injury or heavy bleeding from the mouth.",
+        "bn": "মাথায়ও আঘাত থাকলে বা মুখ দিয়ে বেশি রক্ত পড়লে ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Pick the tooth up by the white top, not the root.",
+          "Keep it in oral saline (ORS solution), cow's milk, or cling film. If none, keep it in a small cup of the person's own spit.",
+          "Press a clean folded cloth on the gum to stop bleeding.",
+          "Go to a dentist as fast as possible, ideally within an hour."
+        ],
+        "bn": [
+          "দাঁতটি সাদা ওপরের অংশ ধরে তুলুন, গোড়া ধরবেন না।",
+          "খাবার স্যালাইন (ওআরএস), গরুর দুধ, বা প্লাস্টিক র‍্যাপে রাখুন। কিছু না থাকলে মানুষটির নিজের থুতু একটি ছোট কাপে নিয়ে রাখুন।",
+          "রক্ত থামাতে মাড়িতে পরিষ্কার ভাঁজ করা কাপড় চেপে ধরুন।",
+          "যত দ্রুত সম্ভব দাঁতের ডাক্তারের কাছে যান, পারলে এক ঘণ্টার মধ্যে।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not scrub or wash the tooth.",
+          "Do not put it back in yourself, and do not keep it in a small child's mouth."
+        ],
+        "bn": [
+          "দাঁতটি ঘষবেন না বা ধোবেন না।",
+          "নিজে বসানোর চেষ্টা করবেন না, ছোট বাচ্চার মুখে রাখবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 280",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "burn",
+      "tier": "core",
+      "title": {
+        "en": "Burn or scald",
+        "bn": "আগুনে পোড়া বা গরম পানিতে পোড়া"
+      },
+      "match": {
+        "en": [
+          "burn",
+          "burnt",
+          "scald",
+          "hot water burn",
+          "fire burn",
+          "oil burn"
+        ],
+        "banglish": [
+          "pure gese",
+          "agune pora",
+          "gorom panite pure gese",
+          "tel e pure gese",
+          "fosk"
+        ],
+        "bn": [
+          "পুড়ে গেছে",
+          "আগুনে পোড়া",
+          "গরম পানিতে পুড়েছে",
+          "তেলে পুড়েছে",
+          "ফোসকা"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if the burn is large, deep, on the face, mouth, throat, hands or private parts, or was caused by fire, electricity or chemicals.",
+        "bn": "পোড়া বড় বা গভীর হলে, মুখ, গলা, হাত বা গোপনাঙ্গে হলে, বা আগুন, বিদ্যুৎ বা রাসায়নিকে পুড়লে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Cool the burn under clean running water right away for at least 10 minutes, ideally 20. Let the water flow over it gently.",
+          "Take off rings, bangles and clothes near the burn, unless they are stuck to the skin.",
+          "After cooling, cover it loosely with cling film or a clean wet cloth. Cover, do not wrap tight.",
+          "Keep the rest of the body warm, especially a small child, and watch for shock."
+        ],
+        "bn": [
+          "এখনই পরিষ্কার চলমান পানিতে কমপক্ষে ১০ মিনিট, পারলে ২০ মিনিট পোড়া জায়গা ঠান্ডা করুন। পানি আস্তে করে ওপর দিয়ে গড়িয়ে যেতে দিন।",
+          "পোড়ার কাছের আংটি, চুড়ি ও কাপড় খুলে ফেলুন, যদি চামড়ায় লেগে না থাকে।",
+          "ঠান্ডা করার পর প্লাস্টিক র‍্যাপ বা পরিষ্কার ভেজা কাপড় দিয়ে আলগা করে ঢেকে দিন। শক্ত করে পেঁচাবেন না।",
+          "শরীরের বাকি অংশ গরম রাখুন, বিশেষ করে ছোট বাচ্চার, এবং শকের লক্ষণ খেয়াল করুন।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not put toothpaste, butter, oil, egg, ice or ice-cold water on a burn.",
+          "Do not burst blisters or pull off stuck clothing."
+        ],
+        "bn": [
+          "পোড়ায় টুথপেস্ট, মাখন, তেল, ডিম, বরফ বা বরফ-ঠান্ডা পানি দেবেন না।",
+          "ফোসকা গলাবেন না, চামড়ায় লেগে থাকা কাপড় টেনে খুলবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 288-291",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [
+        "IFRC (local adaptation) allows honey, aloe vera or banana leaf as a dressing after cooling when no dressing is available. The card leaves this out to keep the message 'cool with water, nothing else'. Your call."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "acid-attack",
+      "tier": "core",
+      "title": {
+        "en": "Acid attack or chemical on skin",
+        "bn": "এসিড নিক্ষেপ বা চামড়ায় রাসায়নিক"
+      },
+      "match": {
+        "en": [
+          "acid attack",
+          "acid thrown",
+          "chemical burn",
+          "acid on skin"
+        ],
+        "banglish": [
+          "acid mere se",
+          "acid chure diyeche",
+          "acid e pure gese",
+          "chemical lege gese"
+        ],
+        "bn": [
+          "এসিড মেরেছে",
+          "এসিড ছুড়েছে",
+          "এসিডে পুড়েছে",
+          "রাসায়নিক লেগেছে"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now for every acid attack.",
+        "bn": "যেকোনো এসিড নিক্ষেপে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Protect yourself: wear gloves or put plastic bags on your hands.",
+          "Pour lots of clean running water on the area at once and keep going for at least 20 minutes. If no water, use any safe drink.",
+          "Carefully remove clothes, rings and watches that the acid touched, while rinsing.",
+          "If acid went in the eyes, rinse the eyes too (see the chemical in the eye card). Keep rinsing on the way to hospital if you can."
+        ],
+        "bn": [
+          "নিজেকে রক্ষা করুন: গ্লাভস পরুন বা হাতে প্লাস্টিকের ব্যাগ পরুন।",
+          "সঙ্গে সঙ্গে প্রচুর পরিষ্কার চলমান পানি ঢালুন, কমপক্ষে ২০ মিনিট ধরে চালিয়ে যান। পানি না থাকলে নিরাপদ যেকোনো পানীয় ব্যবহার করুন।",
+          "ধোয়ার সময় এসিড লাগা কাপড়, আংটি ও ঘড়ি সাবধানে খুলে ফেলুন।",
+          "চোখে গেলে চোখও ধুয়ে দিন (চোখে রাসায়নিক কার্ড দেখুন)। পারলে হাসপাতালে যাওয়ার পথেও ধুতে থাকুন।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not wait for help before rinsing; every second counts.",
+          "Do not put any cream, oil, toothpaste or 'neutraliser' on the skin.",
+          "Do not rub the area."
+        ],
+        "bn": [
+          "ধোয়ার আগে সাহায্যের জন্য অপেক্ষা করবেন না; প্রতিটি সেকেন্ড গুরুত্বপূর্ণ।",
+          "চামড়ায় কোনো ক্রিম, তেল, টুথপেস্ট বা 'নিউট্রালাইজার' লাগাবেন না।",
+          "জায়গাটি ঘষবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 288-291",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        },
+        {
+          "name": "British Red Cross, First aid for acid burns",
+          "url": "https://www.redcross.org.uk/stories/health-and-social-care/first-aid/first-aid-for-acid-burns"
+        }
+      ],
+      "flags": [
+        "Rinse time: IFRC burns section says at least 10 to 20 minutes for burns; British Red Cross says at least 20 minutes for acid. Card uses 20."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "chemical-eye",
+      "tier": "core",
+      "title": {
+        "en": "Chemical in the eye",
+        "bn": "চোখে রাসায়নিক বা এসিড"
+      },
+      "match": {
+        "en": [
+          "chemical in eye",
+          "acid in eye",
+          "bleach in eye",
+          "something splashed in eye"
+        ],
+        "banglish": [
+          "chokhe acid",
+          "chokhe chemical",
+          "chokhe kichu porse",
+          "chokh jolche"
+        ],
+        "bn": [
+          "চোখে এসিড",
+          "চোখে রাসায়নিক",
+          "চোখে কিছু পড়েছে",
+          "চোখ জ্বলছে"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if acid, lime (chun) or a strong chemical went in the eye, or sight is affected.",
+        "bn": "চোখে এসিড, চুন বা কড়া রাসায়নিক গেলে, বা দেখতে সমস্যা হলে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Rinse the eye at once with lots of clean running water for at least 15 minutes. Hold the eyelids open.",
+          "Tilt the head so the water runs away from the other eye.",
+          "Take out contact lenses while rinsing.",
+          "Go to hospital. The person should not drive."
+        ],
+        "bn": [
+          "সঙ্গে সঙ্গে প্রচুর পরিষ্কার চলমান পানিতে কমপক্ষে ১৫ মিনিট চোখ ধুয়ে দিন। চোখের পাতা খোলা রাখুন।",
+          "মাথা কাত করুন যাতে পানি অন্য চোখের দিকে না যায়।",
+          "ধোয়ার সময় কন্টাক্ট লেন্স খুলে ফেলুন।",
+          "হাসপাতালে যান। মানুষটি নিজে গাড়ি চালাবেন না।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not rub the eye.",
+          "Do not put milk, oil, breast milk, eye drops or any other product in the eye."
+        ],
+        "bn": [
+          "চোখ ঘষবেন না।",
+          "চোখে দুধ, তেল, বুকের দুধ, ড্রপ বা অন্য কিছু দেবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 291",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        },
+        {
+          "name": "US EPA, First aid in case of pesticide exposure",
+          "url": "https://www.epa.gov/pesticide-incidents/first-aid-case-pesticide-exposure"
+        }
+      ],
+      "flags": [
+        "IFRC gives no rinse time for chemical eye; 15 minutes comes from US EPA (pesticides in eyes). Please confirm."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "flash-eye",
+      "tier": "extra",
+      "title": {
+        "en": "Welding flash or sore eyes from bright light",
+        "bn": "ওয়েল্ডিংয়ের আলোয় চোখে ব্যথা"
+      },
+      "match": {
+        "en": [
+          "welding flash",
+          "arc eye",
+          "eyes burning after welding"
+        ],
+        "banglish": [
+          "welding er alo chokhe",
+          "chokh jolche welding",
+          "jhalai er alo"
+        ],
+        "bn": [
+          "ওয়েল্ডিংয়ের আলোয় চোখ জ্বলছে",
+          "ঝালাইয়ের আলো চোখে"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 if sight is badly reduced. Otherwise see an eye doctor.",
+        "bn": "দৃষ্টি খুব কমে গেলে ৯৯৯-এ ফোন করুন। না হলে চোখের ডাক্তার দেখান।"
+      },
+      "do": {
+        "en": [
+          "Move away from bright light and keep the eyes closed.",
+          "Put a cool, damp cloth over the closed eyes.",
+          "Remove contact lenses.",
+          "See a doctor if it lasts more than a day or gets worse."
+        ],
+        "bn": [
+          "উজ্জ্বল আলো থেকে সরে যান, চোখ বন্ধ রাখুন।",
+          "বন্ধ চোখের ওপর ঠান্ডা, ভেজা কাপড় রাখুন।",
+          "কন্টাক্ট লেন্স খুলে ফেলুন।",
+          "এক দিনের বেশি থাকলে বা বাড়লে ডাক্তার দেখান।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not rub the eyes."
+        ],
+        "bn": [
+          "চোখ ঘষবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 299",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "broken-bone",
+      "tier": "core",
+      "title": {
+        "en": "Broken bone, sprain or dislocation",
+        "bn": "হাড় ভাঙা, মচকানো বা জোড়া সরে যাওয়া"
+      },
+      "match": {
+        "en": [
+          "broken bone",
+          "fracture",
+          "sprain",
+          "dislocation",
+          "broken arm",
+          "broken leg"
+        ],
+        "banglish": [
+          "har bhenge gese",
+          "haddi bhanga",
+          "mochke gese",
+          "jora sore gese",
+          "pa bhanga"
+        ],
+        "bn": [
+          "হাড় ভেঙে গেছে",
+          "মচকে গেছে",
+          "জোড়া সরে গেছে",
+          "পা ভাঙা"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if the thigh is hurt, the bone shows through the skin, the limb below the injury is cold, pale or numb, or the person looks pale and sweaty.",
+        "bn": "উরুতে আঘাত হলে, হাড় চামড়া ভেদ করে বের হলে, আঘাতের নিচের অংশ ঠান্ডা, ফ্যাকাশে বা অবশ হলে, বা মানুষটি ফ্যাকাশে ও ঘামে ভেজা হলে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Treat any painful, swollen or bent limb as broken.",
+          "Keep it still in the position you found it. Support an arm in a sling or with the other hand.",
+          "If you must move them, pad and tie the limb gently to something stiff (a board or rolled newspaper) above and below the injury.",
+          "For a sprain, cool with a cloth-wrapped cold pack for up to 20 minutes.",
+          "Press on any bleeding and cover open wounds."
+        ],
+        "bn": [
+          "ব্যথা, ফোলা বা বাঁকা যেকোনো হাত-পা ভাঙা ধরে নিন।",
+          "যেভাবে পেয়েছেন সেভাবেই স্থির রাখুন। হাত হলে ঝোলা (স্লিং) বা অন্য হাত দিয়ে ভর দিন।",
+          "নাড়াতেই হলে আঘাতের ওপরে ও নিচে শক্ত কিছুর (বোর্ড বা গোল করা খবরের কাগজ) সঙ্গে কাপড় দিয়ে আলতো করে বাঁধুন।",
+          "মচকালে কাপড়ে মোড়া ঠান্ডা কিছু ২০ মিনিট পর্যন্ত লাগান।",
+          "রক্ত পড়লে চাপ দিন, খোলা ক্ষত ঢেকে দিন।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not try to straighten the limb or push a bone back.",
+          "Do not massage it or let anyone pull it (traditional bone-setting)."
+        ],
+        "bn": [
+          "হাত-পা সোজা করার বা হাড় ঠেলে বসানোর চেষ্টা করবেন না।",
+          "মালিশ করবেন না, কাউকে টানতে দেবেন না (কবিরাজি হাড় বসানো)।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 301",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [
+        "Traditional bone-setters are common in BD; the Don't line names it. Please check wording is respectful."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "road-accident-spine",
+      "tier": "core",
+      "title": {
+        "en": "Road accident or fall: possible neck or back injury",
+        "bn": "সড়ক দুর্ঘটনা বা উঁচু থেকে পড়া: ঘাড় বা পিঠে আঘাত হতে পারে"
+      },
+      "match": {
+        "en": [
+          "road accident",
+          "car accident",
+          "bike accident",
+          "fell from height",
+          "neck injury",
+          "back injury",
+          "spine"
+        ],
+        "banglish": [
+          "accident hoise",
+          "gari accident",
+          "bike accident",
+          "chad theke pore gese",
+          "ghar e betha",
+          "mer udondo"
+        ],
+        "bn": [
+          "এক্সিডেন্ট",
+          "সড়ক দুর্ঘটনা",
+          "বাইক এক্সিডেন্ট",
+          "ছাদ থেকে পড়ে গেছে",
+          "ঘাড়ে ব্যথা",
+          "মেরুদণ্ড"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now after any road accident or fall from more than standing height with neck or back pain, tingling, weakness, or not waking.",
+        "bn": "সড়ক দুর্ঘটনা বা দাঁড়ানো উচ্চতার বেশি থেকে পড়ার পর ঘাড়-পিঠে ব্যথা, ঝিনঝিন, দুর্বলতা, বা জ্ঞান না ফিরলে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Make the scene safe from traffic first.",
+          "If they are awake, ask them to stay still and not move their head.",
+          "If they are drowsy, gently hold the head still in the position you found it.",
+          "If they are unconscious but breathing, do not move them unless they are in danger. Keep the airway open and watch breathing.",
+          "Treat heavy bleeding with pressure."
+        ],
+        "bn": [
+          "আগে গাড়ি-ঘোড়া থেকে জায়গাটি নিরাপদ করুন।",
+          "জেগে থাকলে স্থির থাকতে আর মাথা না নাড়াতে বলুন।",
+          "ঝিমিয়ে থাকলে মাথা যেভাবে আছে সেভাবে আলতো করে স্থির ধরে রাখুন।",
+          "অজ্ঞান কিন্তু শ্বাস নিলে বিপদ না থাকলে নড়াবেন না। শ্বাসনালী খোলা রাখুন, শ্বাস খেয়াল করুন।",
+          "বেশি রক্ত পড়লে চাপ দিন।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not pick them up and rush them into a rickshaw or car without support for the neck, unless they are in danger.",
+          "Do not pull off a motorbike helmet unless they are not breathing.",
+          "Do not give food or drink."
+        ],
+        "bn": [
+          "বিপদ না থাকলে ঘাড়ে ভর না দিয়ে তুলে রিকশা বা গাড়িতে তাড়াহুড়ো করে তুলবেন না।",
+          "শ্বাস না নিলে ছাড়া মোটরবাইকের হেলমেট টেনে খুলবেন না।",
+          "খাবার বা পানীয় দেবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 307",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [
+        "Helmet line is not in the IFRC pages I read; it is a common first-aid rule. Check or drop it."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "head-injury",
+      "tier": "core",
+      "title": {
+        "en": "Head injury",
+        "bn": "মাথায় আঘাত"
+      },
+      "match": {
+        "en": [
+          "head injury",
+          "hit head",
+          "head bang",
+          "fell on head",
+          "concussion"
+        ],
+        "banglish": [
+          "mathay aghat",
+          "matha fete gese",
+          "mathay bari khaise",
+          "matha thukse"
+        ],
+        "bn": [
+          "মাথায় আঘাত",
+          "মাথা ফেটে গেছে",
+          "মাথায় বাড়ি খেয়েছে",
+          "মাথা ঠুকে গেছে"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if they were knocked out even briefly, are confused, sleepy, have a fit, vomit more than once, have blood or clear fluid from the nose or ear, a bad headache, weakness or trouble seeing.",
+        "bn": "অল্প সময়ের জন্যও অজ্ঞান হলে, এলোমেলো বা ঘুম-ঘুম হলে, খিঁচুনি হলে, একাধিকবার বমি হলে, নাক বা কান দিয়ে রক্ত বা পানির মতো তরল বের হলে, তীব্র মাথাব্যথা, দুর্বলতা বা দেখতে সমস্যা হলে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Have them rest and keep still. Think about a neck injury too.",
+          "Press a clean cloth on any bleeding from the scalp.",
+          "Hold a cloth-wrapped cold pack on a bump.",
+          "Watch them closely for 24 hours, including waking a sleeping child to check they respond normally. A child who is unusually quiet needs a doctor."
+        ],
+        "bn": [
+          "বিশ্রাম নিতে ও স্থির থাকতে বলুন। ঘাড়ে আঘাতের কথাও ভাবুন।",
+          "মাথার চামড়া থেকে রক্ত পড়লে পরিষ্কার কাপড় দিয়ে চাপ দিন।",
+          "ফোলা জায়গায় কাপড়ে মোড়া ঠান্ডা কিছু ধরে রাখুন।",
+          "২৪ ঘণ্টা ভালো করে খেয়াল রাখুন, ঘুমন্ত বাচ্চাকে জাগিয়ে দেখুন স্বাভাবিক সাড়া দিচ্ছে কি না। অস্বাভাবিক চুপচাপ বাচ্চাকে ডাক্তার দেখান।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not leave them alone in the first hours.",
+          "Do not give alcohol or sleeping pills."
+        ],
+        "bn": [
+          "প্রথম কয়েক ঘণ্টা একা রেখে যাবেন না।",
+          "অ্যালকোহল বা ঘুমের ওষুধ দেবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 312-313",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [
+        "'Wake a sleeping child to check' is my wording of IFRC's 'watch closely 24 h'. Check."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "snakebite",
+      "tier": "core",
+      "title": {
+        "en": "Snakebite",
+        "bn": "সাপে কামড়"
+      },
+      "match": {
+        "en": [
+          "snakebite",
+          "snake bite",
+          "bitten by snake",
+          "cobra",
+          "krait"
+        ],
+        "banglish": [
+          "shap kamor",
+          "sap e kamrise",
+          "shape kateche",
+          "shaper kamor",
+          "gokhra",
+          "kal keute"
+        ],
+        "bn": [
+          "সাপে কামড়",
+          "সাপে কেটেছে",
+          "সাপের কামড়",
+          "গোখরা",
+          "কেউটে"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now for every snakebite and go to a hospital with antivenom without delay.",
+        "bn": "যেকোনো সাপের কামড়ে এখনই ৯৯৯-এ ফোন করুন এবং দেরি না করে অ্যান্টিভেনম আছে এমন হাসপাতালে যান।"
+      },
+      "do": {
+        "en": [
+          "Move away from the snake. Keep the person calm and still; many bites are not deadly and there is time.",
+          "Take off rings, bangles, anklets and tight clothes near the bite.",
+          "Keep the bitten limb still, at or below heart level. Splint an arm or leg and carry the person if you can.",
+          "Go straight to a hospital. On the way, lay them on their left side if they vomit, and watch their breathing.",
+          "Paracetamol is fine for pain."
+        ],
+        "bn": [
+          "সাপ থেকে দূরে সরুন। মানুষটিকে শান্ত ও স্থির রাখুন; অনেক কামড় প্রাণঘাতী নয়, সময় আছে।",
+          "কামড়ের কাছের আংটি, চুড়ি, নূপুর ও আঁটসাঁট কাপড় খুলে ফেলুন।",
+          "কামড়ানো হাত বা পা স্থির রাখুন, হৃদ্‌যন্ত্রের সমান বা নিচে। পারলে কাঠ দিয়ে বেঁধে (স্প্লিন্ট) মানুষটিকে বহন করে নিন।",
+          "সোজা হাসপাতালে যান। পথে বমি করলে বাম পাশে কাত করে শোয়ান, শ্বাস খেয়াল করুন।",
+          "ব্যথার জন্য প্যারাসিটামল দেওয়া যায়।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not tie a tight band (tourniquet), cut, suck or burn the bite.",
+          "Do not go to an ojha or kobiraj, use herbs, stones or chants, and lose time.",
+          "Do not let them walk, and do not carry them lying flat on their back."
+        ],
+        "bn": [
+          "শক্ত করে বাঁধন (টুর্নিকেট) দেবেন না, কাটবেন না, চুষবেন না, পোড়াবেন না।",
+          "ওঝা বা কবিরাজের কাছে গিয়ে, লতাপাতা, পাথর বা ঝাড়ফুঁকে সময় নষ্ট করবেন না।",
+          "হাঁটতে দেবেন না, চিত করে শুইয়ে বহন করবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "WHO, Snakebite envenoming: treatment",
+          "url": "https://www.who.int/teams/control-of-neglected-tropical-diseases/snakebite-envenoming/treatment"
+        },
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 340",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [
+        "Pressure immobilisation bandage: WHO and IFRC allow it only for some snakes / trained people in remote areas; left out of the card on purpose.",
+        "DGHS Bangladesh snakebite guideline not read (page not reachable from here); WHO is the source. Ask a doctor to confirm."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "animal-bite",
+      "tier": "core",
+      "title": {
+        "en": "Dog, cat or other animal bite",
+        "bn": "কুকুর, বিড়াল বা অন্য প্রাণীর কামড়"
+      },
+      "match": {
+        "en": [
+          "dog bite",
+          "cat bite",
+          "monkey bite",
+          "animal bite",
+          "rabies",
+          "jackal bite"
+        ],
+        "banglish": [
+          "kukur kamor",
+          "kukure kamrise",
+          "biral er khamchi",
+          "banor kamrise",
+          "shial kamor"
+        ],
+        "bn": [
+          "কুকুরে কামড়",
+          "বিড়ালের আঁচড়",
+          "বানরে কামড়",
+          "শিয়াল কামড়",
+          "জলাতঙ্ক"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if the bite bleeds heavily or is on the face, neck or a deep wound.",
+        "bn": "কামড় থেকে বেশি রক্ত পড়লে, বা মুখ, ঘাড়ে বা গভীর ক্ষত হলে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Wash the wound right away with soap and lots of clean water for at least 15 minutes.",
+          "If it bleeds, press with a clean cloth.",
+          "Go to a hospital or health centre today for the rabies vaccine, even for a small scratch from a dog, cat, monkey or jackal.",
+          "Watch the wound for redness, swelling, pus or fever."
+        ],
+        "bn": [
+          "সঙ্গে সঙ্গে সাবান ও প্রচুর পরিষ্কার পানি দিয়ে কমপক্ষে ১৫ মিনিট ক্ষত ধুয়ে ফেলুন।",
+          "রক্ত পড়লে পরিষ্কার কাপড় দিয়ে চাপ দিন।",
+          "আজই হাসপাতাল বা স্বাস্থ্যকেন্দ্রে গিয়ে জলাতঙ্কের টিকা নিন, কুকুর, বিড়াল, বানর বা শিয়ালের ছোট আঁচড় হলেও।",
+          "ক্ষতে লালচে, ফোলা, পুঁজ বা জ্বর হচ্ছে কি না খেয়াল করুন।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not put chilli, lime (chun), mud or oil on the bite.",
+          "Do not skip or delay the vaccine."
+        ],
+        "bn": [
+          "কামড়ে মরিচ, চুন, মাটি বা তেল দেবেন না।",
+          "টিকা বাদ দেবেন না বা দেরি করবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "WHO fact sheet, Rabies",
+          "url": "https://www.who.int/News-Room/Fact-Sheets/Detail/Rabies"
+        },
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 323",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [
+        "Chilli/lime on dog bites is a known BD practice; wording is mine, not from WHO. Check."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "insect-sting",
+      "tier": "core",
+      "title": {
+        "en": "Bee, wasp or hornet sting",
+        "bn": "মৌমাছি, বোলতা বা ভিমরুলের হুল"
+      },
+      "match": {
+        "en": [
+          "bee sting",
+          "wasp sting",
+          "hornet",
+          "insect bite",
+          "stung"
+        ],
+        "banglish": [
+          "moumachi kamrise",
+          "bolta kamrise",
+          "vimrul",
+          "hul futise",
+          "pokar kamor"
+        ],
+        "bn": [
+          "মৌমাছি কামড়েছে",
+          "বোলতা কামড়েছে",
+          "ভিমরুল",
+          "হুল ফুটেছে",
+          "পোকার কামড়"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if they have trouble breathing, swelling of the face, lips or throat, many stings, or a sting in the mouth or throat.",
+        "bn": "শ্বাসকষ্ট হলে, মুখ, ঠোঁট বা গলা ফুলে গেলে, অনেকগুলো হুল লাগলে, বা মুখ বা গলার ভেতরে হুল লাগলে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Scrape a bee sting out quickly with a flat edge like a card or fingernail.",
+          "Wash the area with clean water.",
+          "Hold a cloth-wrapped cold pack on it to ease pain and swelling.",
+          "Watch for signs of a severe allergy for the next hour (see the severe allergy card)."
+        ],
+        "bn": [
+          "মৌমাছির হুল কার্ড বা নখের মতো চ্যাপ্টা কিছু দিয়ে দ্রুত চেঁছে বের করুন।",
+          "জায়গাটি পরিষ্কার পানিতে ধুয়ে ফেলুন।",
+          "ব্যথা ও ফোলা কমাতে কাপড়ে মোড়া ঠান্ডা কিছু ধরে রাখুন।",
+          "পরের এক ঘণ্টা মারাত্মক অ্যালার্জির লক্ষণ খেয়াল করুন (অ্যালার্জি কার্ড দেখুন)।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not squeeze the sting with tweezers or fingers.",
+          "Do not scratch the area."
+        ],
+        "bn": [
+          "চিমটা বা আঙুল দিয়ে হুল চেপে ধরবেন না।",
+          "জায়গাটি চুলকাবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 326",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "fish-sting",
+      "tier": "extra",
+      "title": {
+        "en": "Fish spine sting (shing, magur) or jellyfish",
+        "bn": "মাছের কাঁটা (শিং, মাগুর) বা জেলিফিশ"
+      },
+      "match": {
+        "en": [
+          "fish sting",
+          "catfish sting",
+          "jellyfish"
+        ],
+        "banglish": [
+          "shing mach kata dise",
+          "magur er kata",
+          "macher kata futse",
+          "jellyfish"
+        ],
+        "bn": [
+          "শিং মাছের কাঁটা",
+          "মাগুরের কাঁটা",
+          "মাছের কাঁটা ফুটেছে",
+          "জেলিফিশ"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if they have trouble breathing, swelling of the face or throat, or collapse.",
+        "bn": "শ্বাসকষ্ট হলে, মুখ বা গলা ফুলে গেলে, বা পড়ে গেলে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Rinse the area. For a jellyfish, rinse with sea water.",
+          "For fish stings, soak in water as hot as they can comfortably bear (about 40 to 45 °C) for 20 to 30 minutes to ease pain. Test the heat with your own hand first.",
+          "If no hot water, use a cold pack.",
+          "See a doctor if pain is severe, a spine piece stays in, or the wound gets infected. Check tetanus vaccine."
+        ],
+        "bn": [
+          "জায়গাটি ধুয়ে নিন। জেলিফিশ হলে সমুদ্রের পানিতে ধুয়ে নিন।",
+          "মাছের কাঁটা হলে সহ্য করা যায় এমন গরম পানিতে (প্রায় ৪০ থেকে ৪৫ °সে) ২০ থেকে ৩০ মিনিট ডুবিয়ে রাখুন, ব্যথা কমবে। আগে নিজের হাতে গরম পরখ করুন।",
+          "গরম পানি না থাকলে ঠান্ডা কিছু লাগান।",
+          "ব্যথা খুব বেশি হলে, কাঁটার টুকরো ভেতরে থেকে গেলে, বা ক্ষতে সংক্রমণ হলে ডাক্তার দেখান। টিটেনাস টিকা দেখুন।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not rub the area.",
+          "Do not use water hot enough to burn."
+        ],
+        "bn": [
+          "জায়গাটি ঘষবেন না।",
+          "পুড়ে যাওয়ার মতো গরম পানি ব্যবহার করবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 334",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [
+        "IFRC's aquatic section is about marine animals; applying hot water to BD freshwater catfish stings is my extension. Ask a doctor."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "poisoning",
+      "tier": "core",
+      "title": {
+        "en": "Swallowed poison, kerosene or cleaning liquid",
+        "bn": "বিষ, কেরোসিন বা পরিষ্কারক তরল খেয়ে ফেলা"
+      },
+      "match": {
+        "en": [
+          "poison",
+          "swallowed poison",
+          "drank kerosene",
+          "drank bleach",
+          "harpic",
+          "rat poison"
+        ],
+        "banglish": [
+          "bish kheyeche",
+          "kerosin kheye feleche",
+          "harpic kheyeche",
+          "idur marar bish",
+          "bish khaise"
+        ],
+        "bn": [
+          "বিষ খেয়েছে",
+          "কেরোসিন খেয়ে ফেলেছে",
+          "হারপিক খেয়েছে",
+          "ইঁদুর মারার বিষ"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now for any swallowed poison, even if they seem fine.",
+        "bn": "বিষ বা ক্ষতিকর কিছু খেলে, ভালো দেখালেও, এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Find out what was taken, how much and when. Keep the bottle or packet and take it to hospital.",
+          "If they are awake, have them rinse the mouth and spit.",
+          "Lay them on their left side while you wait.",
+          "If they stop breathing normally, start CPR, but avoid mouth-to-mouth if the poison is corrosive or a pesticide."
+        ],
+        "bn": [
+          "কী খেয়েছে, কতটা আর কখন, জেনে নিন। বোতল বা প্যাকেট রেখে হাসপাতালে নিয়ে যান।",
+          "জেগে থাকলে মুখ কুলি করে থুতু ফেলতে বলুন।",
+          "অপেক্ষার সময় বাম পাশে কাত করে শোয়ান।",
+          "স্বাভাবিক শ্বাস বন্ধ হলে সিপিআর দিন, তবে বিষ ক্ষয়কারী বা কীটনাশক হলে মুখে মুখে শ্বাস দেবেন না।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not make them vomit (no finger in the throat, no salt water, no soap water).",
+          "Do not give milk, water, oil or charcoal unless a doctor or poison expert tells you to."
+        ],
+        "bn": [
+          "বমি করাবেন না (গলায় আঙুল, লবণ-পানি, সাবান-পানি দেবেন না)।",
+          "ডাক্তার বা বিষ বিশেষজ্ঞ না বললে দুধ, পানি, তেল বা কয়লা দেবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 346-347",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [
+        "Giving milk or making the person vomit is common in BD; IFRC says not to unless told by a poison expert."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "pesticide-poisoning",
+      "tier": "core",
+      "title": {
+        "en": "Pesticide (kitnashok) poisoning",
+        "bn": "কীটনাশক বিষক্রিয়া"
+      },
+      "match": {
+        "en": [
+          "pesticide",
+          "insecticide",
+          "organophosphate",
+          "drank pesticide",
+          "crop spray"
+        ],
+        "banglish": [
+          "kitnashok kheyeche",
+          "bish kheyeche khete dewar",
+          "spray er bish",
+          "foshol er oshudh kheyeche",
+          "dawai kheyeche"
+        ],
+        "bn": [
+          "কীটনাশক খেয়েছে",
+          "ফসলের ওষুধ খেয়েছে",
+          "স্প্রের বিষ",
+          "কীটনাশক লেগেছে"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now. Pesticide poisoning can stop breathing quickly.",
+        "bn": "এখনই ৯৯৯-এ ফোন করুন। কীটনাশকের বিষে দ্রুত শ্বাস বন্ধ হয়ে যেতে পারে।"
+      },
+      "do": {
+        "en": [
+          "Protect yourself: wear gloves or plastic bags on your hands, and keep children away.",
+          "If it is on the skin or clothes, take off the clothes and wash the skin and hair with soap and lots of water.",
+          "If it got in the eyes, rinse with clean running water for at least 15 minutes.",
+          "Lay them on their left side and take them to hospital fast. Bring the bottle or packet.",
+          "If breathing stops, give chest compressions only; do not give mouth-to-mouth."
+        ],
+        "bn": [
+          "নিজেকে রক্ষা করুন: গ্লাভস বা হাতে প্লাস্টিকের ব্যাগ পরুন, বাচ্চাদের দূরে রাখুন।",
+          "চামড়া বা কাপড়ে লাগলে কাপড় খুলে সাবান ও প্রচুর পানি দিয়ে চামড়া ও চুল ধুয়ে দিন।",
+          "চোখে গেলে পরিষ্কার চলমান পানিতে কমপক্ষে ১৫ মিনিট ধুয়ে দিন।",
+          "বাম পাশে কাত করে শোয়ান, দ্রুত হাসপাতালে নিন। বোতল বা প্যাকেট সঙ্গে নিন।",
+          "শ্বাস বন্ধ হলে শুধু বুকে চাপ দিন; মুখে মুখে শ্বাস দেবেন না।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not make them vomit or give milk, salt water or soap water.",
+          "Do not touch the pesticide with bare hands."
+        ],
+        "bn": [
+          "বমি করাবেন না, দুধ, লবণ-পানি বা সাবান-পানি খাওয়াবেন না।",
+          "খালি হাতে কীটনাশক ছোঁবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 346-347",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        },
+        {
+          "name": "US EPA, First aid in case of pesticide exposure",
+          "url": "https://www.epa.gov/pesticide-incidents/first-aid-case-pesticide-exposure"
+        }
+      ],
+      "flags": [
+        "No WHO page on pesticide first aid was readable; skin/eye steps come from US EPA. DGHS has a pesticide poisoning guideline I did not reach. Ask a doctor to check."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "medicine-overdose",
+      "tier": "core",
+      "title": {
+        "en": "Medicine or drug overdose",
+        "bn": "ওষুধ বা মাদকের অতিরিক্ত মাত্রা"
+      },
+      "match": {
+        "en": [
+          "overdose",
+          "took too many pills",
+          "sleeping pills",
+          "drug overdose",
+          "heroin",
+          "yaba"
+        ],
+        "banglish": [
+          "onek oshudh kheye feleche",
+          "ghumer oshudh kheyeche",
+          "overdose",
+          "besi oshudh khaise"
+        ],
+        "bn": [
+          "অনেক ওষুধ খেয়ে ফেলেছে",
+          "ঘুমের ওষুধ খেয়েছে",
+          "ওভারডোজ",
+          "বেশি ওষুধ খেয়েছে"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now for any overdose, even if they seem fine.",
+        "bn": "যেকোনো ওভারডোজে, ভালো দেখালেও, এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "If they do not respond and breathe abnormally, snore or gurgle, start CPR at once and call 999 on speaker.",
+          "If they are breathing, lay them on their left side and stay with them.",
+          "Keep the pill strips, bottles or packets and take them to hospital.",
+          "If you have naloxone for an opioid overdose, give it as instructed."
+        ],
+        "bn": [
+          "সাড়া না দিলে এবং অস্বাভাবিক শ্বাস, নাক ডাকা বা গড়গড় শব্দ হলে সঙ্গে সঙ্গে সিপিআর শুরু করুন, স্পিকারে ৯৯৯-এ ফোন দিন।",
+          "শ্বাস নিলে বাম পাশে কাত করে শোয়ান, পাশে থাকুন।",
+          "ওষুধের পাতা, বোতল বা প্যাকেট রেখে হাসপাতালে নিন।",
+          "আফিমজাত মাদকের ওভারডোজে ন্যালোক্সোন থাকলে নির্দেশমতো দিন।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not make them vomit.",
+          "Do not leave them alone to 'sleep it off'."
+        ],
+        "bn": [
+          "বমি করাবেন না।",
+          "'ঘুমিয়ে ঠিক হয়ে যাবে' ভেবে একা রেখে যাবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 209",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        },
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 346-347",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [
+        "If the overdose may be self-harm, the backend should also show the suicidal-thoughts card."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "chest-pain",
+      "tier": "core",
+      "title": {
+        "en": "Chest pain or possible heart attack",
+        "bn": "বুকে ব্যথা বা হার্ট অ্যাটাক"
+      },
+      "match": {
+        "en": [
+          "chest pain",
+          "heart attack",
+          "chest tightness",
+          "pain in left arm"
+        ],
+        "banglish": [
+          "buke betha",
+          "buk betha korche",
+          "heart attack",
+          "buke chap",
+          "bam hat e betha"
+        ],
+        "bn": [
+          "বুকে ব্যথা",
+          "বুক ব্যথা",
+          "হার্ট অ্যাটাক",
+          "বুকে চাপ",
+          "বাম হাতে ব্যথা"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now, even if the pain lasted only a few minutes, especially with sweating, shortness of breath, pale skin, or pain spreading to the arm, jaw or back.",
+        "bn": "কয়েক মিনিটের ব্যথা হলেও এখনই ৯৯৯-এ ফোন করুন, বিশেষ করে ঘাম, শ্বাসকষ্ট, ফ্যাকাশে চামড়া, বা ব্যথা হাত, চোয়াল বা পিঠে ছড়ালে।"
+      },
+      "do": {
+        "en": [
+          "Stop all activity. Help them sit or rest in the most comfortable position.",
+          "If they have their own heart medicine (for example, a spray under the tongue), help them take it.",
+          "If they are not allergic to aspirin and have not already taken it today, an adult can chew one aspirin tablet while waiting.",
+          "Loosen tight clothes and keep them calm. If they stop breathing normally, start CPR."
+        ],
+        "bn": [
+          "সব কাজ থামান। সবচেয়ে আরামদায়কভাবে বসতে বা বিশ্রাম নিতে সাহায্য করুন।",
+          "নিজের হার্টের ওষুধ থাকলে (যেমন জিভের নিচের স্প্রে) খেতে সাহায্য করুন।",
+          "অ্যাসপিরিনে অ্যালার্জি না থাকলে এবং আজ আগে না খেয়ে থাকলে, অপেক্ষার সময় প্রাপ্তবয়স্ক একটি অ্যাসপিরিন চিবিয়ে খেতে পারেন।",
+          "আঁটসাঁট কাপড় ঢিলা করুন, শান্ত রাখুন। স্বাভাবিক শ্বাস বন্ধ হলে সিপিআর শুরু করুন।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not let them walk, climb stairs or drive themselves to hospital.",
+          "Do not wait to see if the pain goes away."
+        ],
+        "bn": [
+          "হাঁটতে, সিঁড়ি ভাঙতে বা নিজে গাড়ি চালিয়ে হাসপাতালে যেতে দেবেন না।",
+          "ব্যথা চলে যায় কি না দেখার জন্য অপেক্ষা করবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 358",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [
+        "ASPIRIN DOSE: IFRC 2025 says 150-500 mg (2016 said 150-300 mg chewed). BD tablets are often 75 mg or 300 mg dispersible. Card says 'one aspirin tablet' without a dose; a doctor should decide the wording. Consider removing aspirin if unsure."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "stroke",
+      "tier": "core",
+      "title": {
+        "en": "Stroke",
+        "bn": "স্ট্রোক"
+      },
+      "match": {
+        "en": [
+          "stroke",
+          "face drooping",
+          "one side weak",
+          "slurred speech",
+          "paralysis"
+        ],
+        "banglish": [
+          "stroke korse",
+          "mukh beke gese",
+          "ek pash olosh",
+          "kotha jorie jacche",
+          "hat pa olosh"
+        ],
+        "bn": [
+          "স্ট্রোক",
+          "মুখ বেঁকে গেছে",
+          "এক পাশ অবশ",
+          "কথা জড়িয়ে যাচ্ছে",
+          "হাত-পা অবশ"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if the face droops, an arm is weak, or speech is strange. Note the time it started.",
+        "bn": "মুখ বেঁকে গেলে, এক হাত দুর্বল হলে, বা কথা অস্বাভাবিক হলে এখনই ৯৯৯-এ ফোন করুন। কখন শুরু হলো সময়টা লিখে রাখুন।"
+      },
+      "do": {
+        "en": [
+          "Check FAST: Face (ask them to smile; one side droops?), Arm (raise both; one drifts down?), Speech (slurred or strange?), Time (call now).",
+          "Note the time the signs started and tell the doctor. Treatment depends on it.",
+          "Help them rest lying down or sitting, whichever is comfortable. If they vomit or are drowsy, lay them on their side.",
+          "Even if the signs go away, they still need a doctor today."
+        ],
+        "bn": [
+          "ফাস্ট (FAST) দেখুন: মুখ (হাসতে বলুন; এক পাশ ঝুলে যায়?), হাত (দুই হাত তুলতে বলুন; একটি নেমে যায়?), কথা (জড়ানো বা অদ্ভুত?), সময় (এখনই ফোন)।",
+          "লক্ষণ কখন শুরু হলো সময় লিখে ডাক্তারকে জানান। চিকিৎসা এর ওপর নির্ভর করে।",
+          "আরামমতো শুইয়ে বা বসিয়ে বিশ্রাম দিন। বমি করলে বা ঝিমালে এক পাশে কাত করে শোয়ান।",
+          "লক্ষণ চলে গেলেও আজই ডাক্তার দেখাতে হবে।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not give food, drink or medicine by mouth; swallowing may be affected.",
+          "Do not wait to see if it gets better."
+        ],
+        "bn": [
+          "মুখে খাবার, পানীয় বা ওষুধ দেবেন না; গিলতে সমস্যা হতে পারে।",
+          "ভালো হয় কি না দেখার জন্য অপেক্ষা করবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 366-367",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [
+        "'Nothing by mouth' is standard but I did not see it written on the IFRC stroke pages. Check."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "severe-allergy",
+      "tier": "core",
+      "title": {
+        "en": "Severe allergic reaction",
+        "bn": "মারাত্মক অ্যালার্জি"
+      },
+      "match": {
+        "en": [
+          "allergic reaction",
+          "anaphylaxis",
+          "swelling face",
+          "throat swelling",
+          "hives"
+        ],
+        "banglish": [
+          "allergy hoise",
+          "mukh fule gese",
+          "gola fule gese",
+          "chulkani shash koshto",
+          "ghamachi fule gese"
+        ],
+        "bn": [
+          "অ্যালার্জি",
+          "মুখ ফুলে গেছে",
+          "গলা ফুলে গেছে",
+          "চুলকানি আর শ্বাসকষ্ট"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if there is trouble breathing or swallowing, swelling of the tongue or throat, a hoarse voice, or they turn pale and faint.",
+        "bn": "শ্বাস নিতে বা গিলতে কষ্ট হলে, জিভ বা গলা ফুলে গেলে, গলা ভেঙে গেলে, বা ফ্যাকাশে হয়ে অজ্ঞান হয়ে পড়লে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Lay them down. If they have trouble breathing, let them sit up instead.",
+          "If they carry an adrenaline auto-injector, help them use it in the middle of the outer thigh, through thin clothes.",
+          "If there is no improvement after 5 to 10 minutes and they have a second injector, it can be used.",
+          "Remove the cause if you can (rinse it off the skin) and keep watching breathing until help arrives."
+        ],
+        "bn": [
+          "শুইয়ে দিন। শ্বাসকষ্ট হলে বরং বসিয়ে দিন।",
+          "অ্যাড্রেনালিন অটো-ইনজেক্টর সঙ্গে থাকলে উরুর বাইরের দিকের মাঝখানে, পাতলা কাপড়ের ওপর দিয়ে দিতে সাহায্য করুন।",
+          "৫ থেকে ১০ মিনিটে উন্নতি না হলে এবং দ্বিতীয় ইনজেক্টর থাকলে সেটি দেওয়া যায়।",
+          "সম্ভব হলে কারণটি সরান (চামড়া থেকে ধুয়ে ফেলুন), সাহায্য আসা পর্যন্ত শ্বাস খেয়াল করুন।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not make them stand or walk.",
+          "Do not wait for a rash to appear before acting."
+        ],
+        "bn": [
+          "দাঁড়াতে বা হাঁটতে দেবেন না।",
+          "ব্যবস্থা নিতে ফুসকুড়ি ওঠার অপেক্ষা করবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 378-379",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "shock",
+      "tier": "core",
+      "title": {
+        "en": "Shock (pale, cold, weak after injury or illness)",
+        "bn": "শক (আঘাত বা অসুখের পর ফ্যাকাশে, ঠান্ডা, দুর্বল)"
+      },
+      "match": {
+        "en": [
+          "shock",
+          "pale and cold",
+          "clammy",
+          "very weak after injury"
+        ],
+        "banglish": [
+          "shorir thanda hoye gese",
+          "fakashe hoye gese",
+          "ghame vije thanda",
+          "shock e gese"
+        ],
+        "bn": [
+          "শরীর ঠান্ডা হয়ে গেছে",
+          "ফ্যাকাশে হয়ে গেছে",
+          "ঘামে ভেজা ঠান্ডা",
+          "শকে চলে গেছে"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now. Shock is life-threatening.",
+        "bn": "এখনই ৯৯৯-এ ফোন করুন। শক প্রাণঘাতী।"
+      },
+      "do": {
+        "en": [
+          "Help them lie down on their back.",
+          "Treat the cause if you can: press on heavy bleeding, help with their allergy medicine.",
+          "Keep them warm: cover them and put something between them and the ground.",
+          "If they are not injured and it helps, raise their legs a little. Talk to them and watch their breathing."
+        ],
+        "bn": [
+          "চিত করে শুইয়ে দিন।",
+          "সম্ভব হলে কারণের চিকিৎসা করুন: বেশি রক্ত পড়লে চাপ দিন, অ্যালার্জির ওষুধে সাহায্য করুন।",
+          "গরম রাখুন: ঢেকে দিন, মাটি ও শরীরের মাঝে কিছু বিছিয়ে দিন।",
+          "আঘাত না থাকলে এবং আরাম পেলে পা একটু উঁচু করে দিন। কথা বলুন, শ্বাস খেয়াল করুন।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not give food or drink.",
+          "Do not leave them alone."
+        ],
+        "bn": [
+          "খাবার বা পানীয় দেবেন না।",
+          "একা রেখে যাবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 389",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [
+        "'No food or drink' for shock is standard practice; not seen word-for-word in IFRC p389. Check."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "low-blood-sugar",
+      "tier": "core",
+      "title": {
+        "en": "Low blood sugar (diabetes)",
+        "bn": "রক্তে চিনি কমে যাওয়া (ডায়াবেটিস)"
+      },
+      "match": {
+        "en": [
+          "low sugar",
+          "hypoglycemia",
+          "diabetic",
+          "sugar dropped",
+          "diabetes shaking sweating"
+        ],
+        "banglish": [
+          "sugar kome gese",
+          "diabetes er rogi kapche",
+          "sugar low",
+          "ghame bhije kapche"
+        ],
+        "bn": [
+          "সুগার কমে গেছে",
+          "ডায়াবেটিস",
+          "সুগার লো",
+          "ঘেমে কাঁপছে"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if they cannot swallow, become unconscious, have a fit, or are not better about 30 minutes after sugar.",
+        "bn": "গিলতে না পারলে, অজ্ঞান হলে, খিঁচুনি হলে, বা চিনি দেওয়ার প্রায় ৩০ মিনিট পরেও ভালো না হলে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Help them sit or lie down.",
+          "If they are awake and can swallow, give sugar fast: their glucose tablets, a glass of juice or sweet drink (not diet), or 3 teaspoons of sugar in water.",
+          "If not better after 15 minutes, give the same amount again.",
+          "When they feel better, give some food like bread or biscuits, and check their sugar if they have a meter."
+        ],
+        "bn": [
+          "বসতে বা শুতে সাহায্য করুন।",
+          "জেগে থাকলে ও গিলতে পারলে দ্রুত চিনি দিন: নিজের গ্লুকোজ ট্যাবলেট, এক গ্লাস জুস বা মিষ্টি পানীয় (ডায়েট নয়), বা পানিতে ৩ চা-চামচ চিনি।",
+          "১৫ মিনিটে ভালো না হলে আবার একই পরিমাণ দিন।",
+          "ভালো লাগলে রুটি বা বিস্কুটের মতো খাবার দিন, মিটার থাকলে সুগার মেপে দেখুন।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not give anything by mouth if they are unconscious or cannot swallow.",
+          "Do not give an insulin injection."
+        ],
+        "bn": [
+          "অজ্ঞান হলে বা গিলতে না পারলে মুখে কিছু দেবেন না।",
+          "ইনসুলিন ইনজেকশন দেবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 392",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [
+        "'Do not give insulin' is my addition (common mistake). Check."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "seizure",
+      "tier": "core",
+      "title": {
+        "en": "Fits or seizure (also child with fever)",
+        "bn": "খিঁচুনি (জ্বরে বাচ্চার খিঁচুনিসহ)"
+      },
+      "match": {
+        "en": [
+          "seizure",
+          "fits",
+          "convulsion",
+          "epilepsy",
+          "febrile seizure",
+          "shaking unconscious"
+        ],
+        "banglish": [
+          "khichuni",
+          "khichuni hocche",
+          "mirgi",
+          "jor e khichuni",
+          "hat pa shokto"
+        ],
+        "bn": [
+          "খিঁচুনি",
+          "মৃগী",
+          "জ্বরে খিঁচুনি",
+          "হাত-পা শক্ত হয়ে কাঁপছে"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if it is their first fit, lasts more than 5 minutes, they do not wake up after, have another fit, are hurt, pregnant, diabetic, have a high fever, or you are unsure.",
+        "bn": "প্রথমবার খিঁচুনি হলে, ৫ মিনিটের বেশি চললে, পরে জ্ঞান না ফিরলে, আবার খিঁচুনি হলে, আঘাত পেলে, গর্ভবতী বা ডায়াবেটিস থাকলে, তীব্র জ্বর থাকলে, বা নিশ্চিত না হলে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Move hard or sharp things away. Only move them if they are in danger, like near fire or water.",
+          "Put something soft under the head, remove glasses and loosen anything tight around the neck.",
+          "Note the time it starts and stops.",
+          "When the shaking stops, check breathing and turn them onto their side. Stay until they are fully awake.",
+          "For a child with fever, take off extra clothes and let cool air reach them."
+        ],
+        "bn": [
+          "শক্ত বা ধারালো জিনিস সরিয়ে দিন। আগুন বা পানির কাছে থাকলে তবেই সরান।",
+          "মাথার নিচে নরম কিছু দিন, চশমা খুলুন, গলার কাছে আঁটসাঁট কিছু থাকলে ঢিলা করুন।",
+          "কখন শুরু ও শেষ হলো সময় লিখে রাখুন।",
+          "কাঁপুনি থামলে শ্বাস দেখুন, এক পাশে কাত করে শোয়ান। পুরো জ্ঞান না ফেরা পর্যন্ত পাশে থাকুন।",
+          "জ্বরে বাচ্চার খিঁচুনি হলে বাড়তি কাপড় খুলে ঠান্ডা বাতাস লাগতে দিন।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not put a spoon, finger, shoe, onion or anything else in their mouth, and do not make them smell a shoe.",
+          "Do not hold them down or pour water on the face.",
+          "Do not give anything to drink until fully awake."
+        ],
+        "bn": [
+          "মুখে চামচ, আঙুল, জুতা, পেঁয়াজ বা অন্য কিছু দেবেন না, জুতা শোঁকাবেন না।",
+          "চেপে ধরবেন না, মুখে পানি ছিটাবেন না।",
+          "পুরো জ্ঞান না ফেরা পর্যন্ত কিছু খাওয়াবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 397-398",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        },
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 406",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [
+        "Shoe-smelling and putting things in the mouth are common BD practices; wording is mine. IFRC says 'do not force anything into the mouth'."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "fainting",
+      "tier": "extra",
+      "title": {
+        "en": "Fainting or feeling faint",
+        "bn": "অজ্ঞান হয়ে পড়া বা মাথা ঘোরা"
+      },
+      "match": {
+        "en": [
+          "fainted",
+          "feeling faint",
+          "dizzy",
+          "passed out briefly"
+        ],
+        "banglish": [
+          "matha ghurche",
+          "oggan hoye pore gese",
+          "chokhe ondhokar dekhche",
+          "jhimuni"
+        ],
+        "bn": [
+          "মাথা ঘুরছে",
+          "অজ্ঞান হয়ে পড়ে গেছে",
+          "চোখে অন্ধকার দেখছে"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if they do not wake up within a minute, have chest pain, a fit, or are hurt from the fall.",
+        "bn": "এক মিনিটের মধ্যে জ্ঞান না ফিরলে, বুকে ব্যথা, খিঁচুনি থাকলে, বা পড়ে আঘাত পেলে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Help them sit or lie down somewhere they cannot fall.",
+          "If lying down, raise their legs. If sitting, ask them to cross their legs and squeeze their thighs and buttocks.",
+          "Reassure them and watch their breathing. They should wake quickly; if not, use the unconscious card.",
+          "Let them get up slowly, and check for injuries if they fell."
+        ],
+        "bn": [
+          "এমন জায়গায় বসতে বা শুতে সাহায্য করুন যেখানে পড়ে যাবে না।",
+          "শোয়া থাকলে পা উঁচু করে দিন। বসা থাকলে পা ক্রস করে উরু ও নিতম্ব শক্ত করে চাপতে বলুন।",
+          "আশ্বস্ত করুন, শ্বাস খেয়াল করুন। দ্রুত জ্ঞান ফেরার কথা; না ফিরলে অজ্ঞান কার্ড দেখুন।",
+          "ধীরে ধীরে উঠতে দিন, পড়ে গেলে আঘাত দেখুন।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not splash water on the face or make them sit up quickly.",
+          "Do not give food or drink until fully awake."
+        ],
+        "bn": [
+          "মুখে পানি ছিটাবেন না, তাড়াতাড়ি উঠিয়ে বসাবেন না।",
+          "পুরো জ্ঞান না ফেরা পর্যন্ত খাবার বা পানীয় দেবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 402",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "high-fever",
+      "tier": "core",
+      "title": {
+        "en": "High fever",
+        "bn": "তীব্র জ্বর"
+      },
+      "match": {
+        "en": [
+          "high fever",
+          "fever",
+          "temperature",
+          "child fever",
+          "baby fever"
+        ],
+        "banglish": [
+          "jor",
+          "onek jor",
+          "boro jor",
+          "baccha r jor",
+          "gaye onek tap"
+        ],
+        "bn": [
+          "জ্বর",
+          "অনেক জ্বর",
+          "বাচ্চার জ্বর",
+          "গায়ে অনেক তাপ"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if fever comes with a rash, stiff neck, confusion or drowsiness, trouble breathing, severe belly pain, fits, or signs of shock.",
+        "bn": "জ্বরের সঙ্গে ফুসকুড়ি, ঘাড় শক্ত, এলোমেলো বা ঝিমানো ভাব, শ্বাসকষ্ট, পেটে তীব্র ব্যথা, খিঁচুনি বা শকের লক্ষণ থাকলে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Let them rest in light clothes.",
+          "Give plenty of fluids. Keep breastfeeding a baby.",
+          "If they feel unwell, give paracetamol at the dose on the pack for their age or weight.",
+          "You can sponge with lukewarm (not cold) water if it comforts them.",
+          "See a doctor soon for a baby under 3 months, a child over 39 °C, an older person, or fever lasting more than 3 days. In dengue or malaria season, see a doctor for any fever."
+        ],
+        "bn": [
+          "হালকা কাপড়ে বিশ্রাম নিতে দিন।",
+          "প্রচুর তরল দিন। শিশুকে বুকের দুধ খাওয়ানো চালিয়ে যান।",
+          "খারাপ লাগলে বয়স বা ওজন অনুযায়ী প্যাকেটে লেখা মাত্রায় প্যারাসিটামল দিন।",
+          "আরাম পেলে কুসুম গরম (ঠান্ডা নয়) পানিতে গা মুছে দিতে পারেন।",
+          "৩ মাসের কম শিশু, ৩৯ °সে-র বেশি জ্বরে বাচ্চা, বয়স্ক মানুষ, বা ৩ দিনের বেশি জ্বর হলে শিগগির ডাক্তার দেখান। ডেঙ্গু বা ম্যালেরিয়ার মৌসুমে যেকোনো জ্বরে ডাক্তার দেখান।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not sponge with cold water or bathe in ice water.",
+          "Do not wrap them in thick blankets.",
+          "Do not give aspirin or ibuprofen if dengue is possible."
+        ],
+        "bn": [
+          "ঠান্ডা পানিতে গা মুছবেন না বা বরফ-পানিতে গোসল করাবেন না।",
+          "মোটা কম্বলে জড়িয়ে রাখবেন না।",
+          "ডেঙ্গু হতে পারে মনে হলে অ্যাসপিরিন বা আইবুপ্রোফেন দেবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 406-407",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        },
+        {
+          "name": "WHO fact sheet, Dengue and severe dengue",
+          "url": "https://who.int/news-room/fact-sheets/detail/dengue-and-severe-dengue"
+        }
+      ],
+      "flags": [],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "dengue-warning",
+      "tier": "core",
+      "title": {
+        "en": "Dengue warning signs",
+        "bn": "ডেঙ্গুর বিপদ-লক্ষণ"
+      },
+      "match": {
+        "en": [
+          "dengue",
+          "dengue fever",
+          "platelet low",
+          "bleeding gums with fever"
+        ],
+        "banglish": [
+          "dengue",
+          "dengu",
+          "platelet kome gese",
+          "dengue jor",
+          "mari diye rokto"
+        ],
+        "bn": [
+          "ডেঙ্গু",
+          "ডেঙ্গু জ্বর",
+          "প্লাটিলেট কমে গেছে",
+          "মাড়ি দিয়ে রক্ত"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 or go to hospital now if, often after the fever goes down, there is severe belly pain, repeated vomiting, fast breathing, bleeding from gums or nose, blood in vomit or stool, restlessness, cold pale skin, great thirst or weakness.",
+        "bn": "প্রায়ই জ্বর কমার পরে পেটে তীব্র ব্যথা, বারবার বমি, দ্রুত শ্বাস, মাড়ি বা নাক দিয়ে রক্ত, বমি বা পায়খানায় রক্ত, অস্থিরতা, ঠান্ডা ফ্যাকাশে চামড়া, খুব পিপাসা বা দুর্বলতা হলে এখনই ৯৯৯-এ ফোন করুন বা হাসপাতালে যান।"
+      },
+      "do": {
+        "en": [
+          "Rest and drink plenty of fluids: water, ORS, soup, coconut water.",
+          "Use paracetamol for fever and pain, at the dose on the pack.",
+          "Watch closely for warning signs for 2 to 3 days after the fever drops; that is the most dangerous time.",
+          "See a doctor for a blood test if dengue is possible."
+        ],
+        "bn": [
+          "বিশ্রাম নিন, প্রচুর তরল খান: পানি, ওআরএস, স্যুপ, ডাবের পানি।",
+          "জ্বর ও ব্যথায় প্যাকেটে লেখা মাত্রায় প্যারাসিটামল দিন।",
+          "জ্বর কমার পর ২ থেকে ৩ দিন বিপদ-লক্ষণ ভালো করে খেয়াল করুন; এটাই সবচেয়ে বিপজ্জনক সময়।",
+          "ডেঙ্গু হতে পারে মনে হলে রক্ত পরীক্ষার জন্য ডাক্তার দেখান।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not take aspirin, ibuprofen or other painkillers like diclofenac; they raise bleeding risk.",
+          "Do not think the danger is over just because the fever went down."
+        ],
+        "bn": [
+          "অ্যাসপিরিন, আইবুপ্রোফেন বা ডাইক্লোফেনাকের মতো ব্যথানাশক খাবেন না; রক্তপাতের ঝুঁকি বাড়ে।",
+          "জ্বর কমেছে বলে বিপদ কেটে গেছে ভাববেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "WHO fact sheet, Dengue and severe dengue",
+          "url": "https://who.int/news-room/fact-sheets/detail/dengue-and-severe-dengue"
+        }
+      ],
+      "flags": [
+        "'2 to 3 days after the fever drops' (critical phase) is not word-for-word in the WHO fact sheet, which says signs often come after the fever goes away. DGHS dengue guideline not read. Check."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "belly-pain",
+      "tier": "core",
+      "title": {
+        "en": "Severe belly pain",
+        "bn": "পেটে তীব্র ব্যথা"
+      },
+      "match": {
+        "en": [
+          "stomach pain",
+          "belly pain",
+          "abdominal pain",
+          "appendix",
+          "vomiting blood"
+        ],
+        "banglish": [
+          "pet betha",
+          "pete onek betha",
+          "pet e kamor",
+          "appendix",
+          "rokto bomi"
+        ],
+        "bn": [
+          "পেট ব্যথা",
+          "পেটে অনেক ব্যথা",
+          "অ্যাপেন্ডিক্স",
+          "রক্তবমি"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if the pain is severe, they vomit blood, have black or bloody stool, chest pain, a recent injury, are pregnant and bleeding, look pale and cold, or are drowsy.",
+        "bn": "ব্যথা তীব্র হলে, রক্তবমি হলে, কালো বা রক্তমাখা পায়খানা হলে, বুকে ব্যথা, সাম্প্রতিক আঘাত, গর্ভাবস্থায় রক্তপাত, ফ্যাকাশে ঠান্ডা ভাব, বা ঝিমানো থাকলে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Reassure them and help them into the most comfortable position, sitting or lying on the right side.",
+          "If they vomit or have diarrhoea, give small sips of water or ORS often.",
+          "Upper belly pain with nausea in an older person or a woman can be a heart attack; treat it seriously.",
+          "See a doctor if the pain does not go away, the belly is tender, or there is fever."
+        ],
+        "bn": [
+          "আশ্বস্ত করুন, সবচেয়ে আরামদায়ক অবস্থানে, বসে বা ডান পাশে কাত হয়ে শুতে সাহায্য করুন।",
+          "বমি বা পাতলা পায়খানা হলে বারবার অল্প অল্প পানি বা ওআরএস দিন।",
+          "বয়স্ক মানুষ বা নারীর পেটের ওপরের দিকে ব্যথা ও বমিভাব হার্ট অ্যাটাক হতে পারে; গুরুত্ব দিন।",
+          "ব্যথা না কমলে, পেটে চাপ দিলে ব্যথা হলে, বা জ্বর থাকলে ডাক্তার দেখান।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not give painkillers or laxatives for belly pain before a doctor sees it (period pain is the exception).",
+          "Do not press or massage the belly hard."
+        ],
+        "bn": [
+          "ডাক্তার দেখার আগে পেট ব্যথায় ব্যথানাশক বা জোলাপ দেবেন না (মাসিকের ব্যথা ছাড়া)।",
+          "পেটে জোরে চাপ বা মালিশ দেবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 412-414",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [
+        "'Do not massage hard' is my addition. Check."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "childbirth",
+      "tier": "core",
+      "title": {
+        "en": "Baby coming (labour) before reaching hospital",
+        "bn": "হাসপাতালে পৌঁছানোর আগেই প্রসব শুরু"
+      },
+      "match": {
+        "en": [
+          "labour",
+          "giving birth",
+          "baby coming",
+          "delivery at home",
+          "contractions"
+        ],
+        "banglish": [
+          "bacha hocche",
+          "prosob betha",
+          "delivery hocche",
+          "pani bhenge gese",
+          "bacha beriye ashche"
+        ],
+        "bn": [
+          "প্রসব বেদনা",
+          "বাচ্চা হচ্ছে",
+          "ডেলিভারি হচ্ছে",
+          "পানি ভেঙে গেছে"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now, and a midwife or health worker if you can. Call again at once if the mother bleeds heavily or the baby is not breathing well.",
+        "bn": "এখনই ৯৯৯-এ ফোন করুন, পারলে ধাত্রী বা স্বাস্থ্যকর্মীকেও। মায়ের বেশি রক্তপাত হলে বা বাচ্চা ঠিকমতো শ্বাস না নিলে সঙ্গে সঙ্গে আবার ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Make a clean, private, warm space. Wash your hands with soap and put a clean cloth under the mother.",
+          "Let her take the position she finds comfortable. If she lies on her back, put a small pillow under her right hip.",
+          "Support the baby's head as it comes out; babies are slippery. Wipe the mouth and nose.",
+          "Dry the baby with a clean cloth, cover the head, and put the baby skin to skin on the mother's chest. Keep both warm.",
+          "Let the afterbirth come by itself and keep it for the health worker. If she bleeds heavily, lay her down and keep her warm."
+        ],
+        "bn": [
+          "পরিষ্কার, আড়াল ও গরম জায়গা করুন। সাবান দিয়ে হাত ধুয়ে মায়ের নিচে পরিষ্কার কাপড় বিছান।",
+          "মা যে অবস্থানে আরাম পান সেভাবে থাকতে দিন। চিত হয়ে শুলে ডান নিতম্বের নিচে ছোট বালিশ দিন।",
+          "বাচ্চার মাথা বের হলে ভর দিয়ে ধরুন; বাচ্চা পিছলে যায়। মুখ ও নাক মুছে দিন।",
+          "পরিষ্কার কাপড়ে বাচ্চাকে মুছে, মাথা ঢেকে, মায়ের বুকে চামড়ার সঙ্গে চামড়া লাগিয়ে রাখুন। দুজনকেই গরম রাখুন।",
+          "গর্ভফুল নিজে থেকে বের হতে দিন, স্বাস্থ্যকর্মীর জন্য রেখে দিন। বেশি রক্তপাত হলে শুইয়ে গরম রাখুন।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not pull the baby's head or shoulders, or press on the mother's belly.",
+          "Do not pull the cord. If it is around the baby's neck, gently ease it over the head.",
+          "Do not cut the cord if the baby is fine; leave it for a health worker."
+        ],
+        "bn": [
+          "বাচ্চার মাথা বা কাঁধ টানবেন না, মায়ের পেটে চাপ দেবেন না।",
+          "নাড়ি টানবেন না। বাচ্চার গলায় পেঁচানো থাকলে আলতো করে মাথার ওপর দিয়ে সরিয়ে দিন।",
+          "বাচ্চা ভালো থাকলে নাড়ি কাটবেন না; স্বাস্থ্যকর্মীর জন্য রেখে দিন।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 418-421",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "pregnancy-bleeding",
+      "tier": "core",
+      "title": {
+        "en": "Bleeding or severe pain in pregnancy",
+        "bn": "গর্ভাবস্থায় রক্তপাত বা তীব্র ব্যথা"
+      },
+      "match": {
+        "en": [
+          "pregnancy bleeding",
+          "bleeding while pregnant",
+          "miscarriage",
+          "pregnant belly pain",
+          "bleeding after delivery"
+        ],
+        "banglish": [
+          "pet e baccha rokto jacche",
+          "pregnant rokto",
+          "gorbhopat",
+          "delivery er por rokto"
+        ],
+        "bn": [
+          "গর্ভাবস্থায় রক্তপাত",
+          "পেটে বাচ্চা, রক্ত যাচ্ছে",
+          "গর্ভপাত",
+          "প্রসবের পর রক্ত"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now for any bleeding or severe belly pain in pregnancy, or heavy bleeding after birth.",
+        "bn": "গর্ভাবস্থায় যেকোনো রক্তপাত বা পেটে তীব্র ব্যথা, বা প্রসবের পর বেশি রক্তপাত হলে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Help her lie down on her left side.",
+          "Keep her warm with a blanket and stay with her.",
+          "Put a clean pad or cloth in place and keep used ones to show the doctor how much blood was lost.",
+          "Watch for shock: pale, cold, sweaty, fast breathing, drowsy."
+        ],
+        "bn": [
+          "বাম পাশে কাত করে শুতে সাহায্য করুন।",
+          "কম্বলে গরম রাখুন, পাশে থাকুন।",
+          "পরিষ্কার প্যাড বা কাপড় দিন, ব্যবহার করা প্যাড রেখে দিন যাতে ডাক্তার রক্তের পরিমাণ বুঝতে পারেন।",
+          "শকের লক্ষণ খেয়াল করুন: ফ্যাকাশে, ঠান্ডা, ঘামে ভেজা, দ্রুত শ্বাস, ঝিমানো।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not put anything inside the vagina.",
+          "Do not wait to see if the bleeding stops by itself."
+        ],
+        "bn": [
+          "যোনিপথে কিছু ঢোকাবেন না।",
+          "রক্ত নিজে থেকে থামে কি না দেখার জন্য অপেক্ষা করবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 412-414",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        },
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 389",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        },
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 420",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [
+        "IFRC has no stand-alone pregnancy-bleeding section. Built from: abdominal pain (bleeding in pregnancy = EMS), shock, childbirth. 'Left side' and 'keep pads' are my additions. Needs a doctor's check."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "newborn-not-breathing",
+      "tier": "core",
+      "title": {
+        "en": "Newborn not breathing well",
+        "bn": "নবজাতক ঠিকমতো শ্বাস নিচ্ছে না"
+      },
+      "match": {
+        "en": [
+          "newborn not breathing",
+          "baby not crying at birth",
+          "newborn blue",
+          "newborn limp"
+        ],
+        "banglish": [
+          "notun baccha shash nicche na",
+          "jonmer por kande ni",
+          "baccha nil hoye gese jonmer por"
+        ],
+        "bn": [
+          "নবজাতক শ্বাস নিচ্ছে না",
+          "জন্মের পর কাঁদেনি",
+          "নবজাতক নীল হয়ে গেছে"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now.",
+        "bn": "এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Dry the baby firmly with a clean cloth and wipe the mouth and nose.",
+          "If the baby is still quiet and not breathing normally, lay the baby on a firm, flat surface with the head straight.",
+          "Start baby CPR: 2 fingers in the centre of the chest, 30 pushes about 4 cm deep, then 2 gentle breaths over mouth and nose (see the child or baby CPR card).",
+          "Keep the baby warm and keep going until help comes or the baby breathes. If the cord makes CPR hard, tie it tightly in two places and cut between."
+        ],
+        "bn": [
+          "পরিষ্কার কাপড় দিয়ে বাচ্চাকে জোরে মুছুন, মুখ ও নাক মুছে দিন।",
+          "তবুও চুপ থাকলে ও স্বাভাবিক শ্বাস না নিলে শক্ত, সমান জায়গায় মাথা সোজা রেখে শোয়ান।",
+          "শিশুর সিপিআর শুরু করুন: বুকের মাঝখানে ২ আঙুলে ৩০ বার প্রায় ৪ সেমি চাপ, তারপর মুখ ও নাক ঢেকে ২টি আলতো শ্বাস (শিশুর সিপিআর কার্ড দেখুন)।",
+          "বাচ্চাকে গরম রাখুন, সাহায্য না আসা বা শ্বাস না নেওয়া পর্যন্ত চালিয়ে যান। নাড়ির জন্য সিপিআর কঠিন হলে দুই জায়গায় শক্ত করে বেঁধে মাঝখানে কাটুন।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not hold the baby upside down or slap the baby.",
+          "Do not leave the baby wet and cold."
+        ],
+        "bn": [
+          "বাচ্চাকে উল্টো করে ঝোলাবেন না বা চড় দেবেন না।",
+          "বাচ্চাকে ভেজা ও ঠান্ডা অবস্থায় রাখবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 421",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        },
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 186-187",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "headache-severe",
+      "tier": "extra",
+      "title": {
+        "en": "Sudden or severe headache",
+        "bn": "হঠাৎ বা তীব্র মাথাব্যথা"
+      },
+      "match": {
+        "en": [
+          "headache",
+          "severe headache",
+          "migraine",
+          "worst headache"
+        ],
+        "banglish": [
+          "matha betha",
+          "matha fete jacche",
+          "onek matha betha"
+        ],
+        "bn": [
+          "মাথাব্যথা",
+          "মাথা ফেটে যাচ্ছে",
+          "অনেক মাথাব্যথা"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if a severe headache comes with vomiting, a stiff neck, a rash, fever, confusion, memory loss, blurred or double vision, stroke signs, or after a head injury.",
+        "bn": "তীব্র মাথাব্যথার সঙ্গে বমি, ঘাড় শক্ত, ফুসকুড়ি, জ্বর, এলোমেলো ভাব, ভুলে যাওয়া, ঝাপসা বা দুটো দেখা, স্ট্রোকের লক্ষণ থাকলে, বা মাথায় আঘাতের পরে হলে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Move them to a quiet, dim place away from noise and sun.",
+          "An adult can take paracetamol at the dose on the pack.",
+          "A cold cloth on the forehead or neck may help. Offer water.",
+          "Check for stroke signs (see the stroke card)."
+        ],
+        "bn": [
+          "শব্দ ও রোদ থেকে দূরে শান্ত, কম আলোর জায়গায় নিন।",
+          "প্রাপ্তবয়স্ক প্যাকেটে লেখা মাত্রায় প্যারাসিটামল খেতে পারেন।",
+          "কপালে বা ঘাড়ে ঠান্ডা কাপড় দিলে আরাম পেতে পারেন। পানি দিন।",
+          "স্ট্রোকের লক্ষণ দেখুন (স্ট্রোক কার্ড দেখুন)।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not keep giving painkillers if the headache is severe or unusual; get help instead."
+        ],
+        "bn": [
+          "মাথাব্যথা তীব্র বা অস্বাভাবিক হলে বারবার ব্যথানাশক না দিয়ে সাহায্য নিন।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 436-437",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "heatstroke",
+      "tier": "core",
+      "title": {
+        "en": "Heatstroke",
+        "bn": "হিটস্ট্রোক"
+      },
+      "match": {
+        "en": [
+          "heatstroke",
+          "heat stroke",
+          "too hot",
+          "collapsed in heat",
+          "sunstroke"
+        ],
+        "banglish": [
+          "heat stroke",
+          "gorome oggan",
+          "rode pore gese",
+          "gorom lege gese",
+          "lu lege gese"
+        ],
+        "bn": [
+          "হিটস্ট্রোক",
+          "গরমে অজ্ঞান",
+          "রোদে পড়ে গেছে",
+          "গরম লেগেছে",
+          "লু লেগেছে"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if they are confused, aggressive, very sleepy, have a fit or collapse in the heat.",
+        "bn": "গরমে এলোমেলো, রাগী বা খুব ঘুম-ঘুম ভাব হলে, খিঁচুনি হলে বা পড়ে গেলে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Stop all activity. Move them to the coolest shade and take off extra clothes.",
+          "Cool them fast: put them in cold water up to the neck for about 15 minutes if you can, or cover with cold wet sheets and fan hard.",
+          "Put cold packs or cold wet cloths on the neck, armpits and groin.",
+          "If awake and not vomiting, give sips of water or ORS.",
+          "When they feel cool, watch for shivering and cover them lightly."
+        ],
+        "bn": [
+          "সব কাজ থামান। সবচেয়ে ঠান্ডা ছায়ায় নিন, বাড়তি কাপড় খুলে দিন।",
+          "দ্রুত ঠান্ডা করুন: পারলে গলা পর্যন্ত ঠান্ডা পানিতে প্রায় ১৫ মিনিট রাখুন, না হলে ঠান্ডা ভেজা চাদরে ঢেকে জোরে বাতাস দিন।",
+          "ঘাড়, বগল ও কুঁচকিতে ঠান্ডা প্যাক বা ঠান্ডা ভেজা কাপড় দিন।",
+          "জেগে থাকলে ও বমি না করলে অল্প অল্প পানি বা ওআরএস দিন।",
+          "ঠান্ডা হয়ে এলে কাঁপুনি খেয়াল করুন, হালকা করে ঢেকে দিন।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not give drinks to someone who is confused or unconscious.",
+          "Do not wait for help before starting to cool them."
+        ],
+        "bn": [
+          "এলোমেলো বা অজ্ঞান মানুষকে পানীয় দেবেন না।",
+          "ঠান্ডা করা শুরু করতে সাহায্যের অপেক্ষা করবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 448",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "diarrhoea-dehydration",
+      "tier": "core",
+      "title": {
+        "en": "Diarrhoea and dehydration (child or adult)",
+        "bn": "ডায়রিয়া ও পানিশূন্যতা (শিশু বা বড়)"
+      },
+      "match": {
+        "en": [
+          "diarrhoea",
+          "diarrhea",
+          "loose motion",
+          "vomiting",
+          "dehydration",
+          "cholera"
+        ],
+        "banglish": [
+          "patla paikhana",
+          "diarrhea",
+          "bomi o patla paikhana",
+          "pani shunnota",
+          "saline lagbe"
+        ],
+        "bn": [
+          "পাতলা পায়খানা",
+          "ডায়রিয়া",
+          "বমি ও পাতলা পায়খানা",
+          "পানিশূন্যতা",
+          "কলেরা"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if the person is very sleepy, confused or unconscious, cannot drink, or a baby has a sunken soft spot, no tears and no wet nappy for many hours.",
+        "bn": "খুব ঘুম-ঘুম, এলোমেলো বা অজ্ঞান হলে, পান করতে না পারলে, বা শিশুর মাথার তালু বসে গেলে, চোখে পানি না এলে ও অনেক ঘণ্টা প্রস্রাব না হলে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Give ORS (orsaline) after every loose stool, in small sips with a spoon or cup. If vomiting, wait 10 minutes and start again slowly.",
+          "Keep breastfeeding, more often than usual. Keep giving normal food.",
+          "If no ORS packet: mix half a teaspoon of salt and 6 level teaspoons of sugar in 1 litre of clean drinking water.",
+          "Children need zinc tablets for 10 to 14 days; get them from a health worker.",
+          "See a doctor for a baby or older person, blood in the stool, very little or dark urine, fever, or if it is not getting better."
+        ],
+        "bn": [
+          "প্রতিবার পাতলা পায়খানার পর চামচ বা কাপে অল্প অল্প করে ওআরএস (খাবার স্যালাইন) দিন। বমি করলে ১০ মিনিট অপেক্ষা করে আবার ধীরে শুরু করুন।",
+          "বুকের দুধ খাওয়ানো চালিয়ে যান, স্বাভাবিকের চেয়ে বেশিবার। স্বাভাবিক খাবার দিতে থাকুন।",
+          "ওআরএস প্যাকেট না থাকলে: ১ লিটার পরিষ্কার খাবার পানিতে আধা চা-চামচ লবণ ও ৬ সমান চা-চামচ চিনি মেশান।",
+          "বাচ্চাদের ১০ থেকে ১৪ দিন জিংক ট্যাবলেট লাগে; স্বাস্থ্যকর্মীর কাছ থেকে নিন।",
+          "শিশু বা বয়স্ক হলে, পায়খানায় রক্ত, খুব কম বা গাঢ় প্রস্রাব, জ্বর থাকলে, বা ভালো না হলে ডাক্তার দেখান।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not mix ORS in less water than the packet says, or add extra sugar or salt.",
+          "Do not stop feeding or breastfeeding.",
+          "Do not give medicines to stop diarrhoea to children unless a doctor says so."
+        ],
+        "bn": [
+          "প্যাকেটে যতটা লেখা তার চেয়ে কম পানিতে ওআরএস গুলবেন না, বাড়তি চিনি বা লবণ দেবেন না।",
+          "খাওয়ানো বা বুকের দুধ বন্ধ করবেন না।",
+          "ডাক্তার না বললে বাচ্চাকে পাতলা পায়খানা বন্ধের ওষুধ দেবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 456",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        },
+        {
+          "name": "WHO fact sheet, Diarrhoeal disease",
+          "url": "https://www.who.int/News-Room/Fact-Sheets/Detail/Diarrhoeal-Disease"
+        }
+      ],
+      "flags": [
+        "Home ORS recipe from IFRC (1/2 tsp salt + 6 tsp sugar in 1 L). BD families mostly use packet 'orsaline'; the recipe line could be dropped. 'Do not give anti-diarrhoea medicine to children' is standard WHO advice but not on the fact sheet I read. Check."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "hypothermia",
+      "tier": "extra",
+      "title": {
+        "en": "Very cold body (hypothermia)",
+        "bn": "শরীর অতিরিক্ত ঠান্ডা হয়ে যাওয়া (হাইপোথার্মিয়া)"
+      },
+      "match": {
+        "en": [
+          "hypothermia",
+          "very cold",
+          "shivering badly",
+          "cold wave",
+          "baby too cold"
+        ],
+        "banglish": [
+          "shorir thanda hoye gese",
+          "sheete kapche",
+          "thanda lege gese",
+          "shoitto probaho"
+        ],
+        "bn": [
+          "শরীর ঠান্ডা হয়ে গেছে",
+          "শীতে কাঁপছে",
+          "ঠান্ডা লেগে গেছে",
+          "শৈত্যপ্রবাহ"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now for an older person, baby or anyone who is very cold and confused, sleepy, has stopped shivering, or does not respond.",
+        "bn": "বয়স্ক মানুষ, শিশু বা যে কেউ খুব ঠান্ডা হয়ে এলোমেলো, ঘুম-ঘুম হলে, কাঁপুনি থেমে গেলে, বা সাড়া না দিলে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Move them out of the cold, wind and rain.",
+          "Take off wet clothes, dry them and cover with blankets, including the head. Put something under them on the floor.",
+          "If awake and able to swallow, give a warm sweet drink.",
+          "For a baby, hold skin to skin against an adult's chest under a blanket.",
+          "Warm slowly. A hot water bottle can be used if wrapped in cloth."
+        ],
+        "bn": [
+          "ঠান্ডা, বাতাস ও বৃষ্টি থেকে সরিয়ে নিন।",
+          "ভেজা কাপড় খুলে, শুকিয়ে, মাথাসহ কম্বলে ঢেকে দিন। মেঝেতে নিচে কিছু বিছিয়ে দিন।",
+          "জেগে থাকলে ও গিলতে পারলে গরম মিষ্টি পানীয় দিন।",
+          "শিশু হলে বড় কারও বুকে চামড়ার সঙ্গে চামড়া লাগিয়ে কম্বলের নিচে রাখুন।",
+          "ধীরে ধীরে গরম করুন। কাপড়ে মোড়ানো গরম পানির বোতল দেওয়া যায়।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not rub their skin or put them close to a fire or heater.",
+          "Do not put hot things directly on the skin."
+        ],
+        "bn": [
+          "চামড়া ঘষবেন না, আগুন বা হিটারের খুব কাছে নেবেন না।",
+          "গরম কিছু সরাসরি চামড়ায় লাগাবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 462-463",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [
+        "'Skin to skin for a baby' is standard newborn care, not from the IFRC hypothermia pages. Check."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "electric-shock",
+      "tier": "core",
+      "title": {
+        "en": "Electric shock",
+        "bn": "বিদ্যুৎস্পৃষ্ট হওয়া"
+      },
+      "match": {
+        "en": [
+          "electric shock",
+          "electrocuted",
+          "current",
+          "touched live wire"
+        ],
+        "banglish": [
+          "current khaise",
+          "bidyut e shock",
+          "karent lagse",
+          "tar e haat lagse"
+        ],
+        "bn": [
+          "কারেন্ট লেগেছে",
+          "বিদ্যুৎস্পৃষ্ট",
+          "শক খেয়েছে",
+          "তারে হাত লেগেছে"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now after any electric shock that caused a burn, unconsciousness, trouble breathing or a fall, or any high-voltage shock.",
+        "bn": "বিদ্যুতের শকে পোড়া, অজ্ঞান, শ্বাসকষ্ট বা পড়ে গেলে, বা উচ্চ ভোল্টেজের শক হলে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Do not touch them until the power is off. Switch off at the main switch or pull the plug.",
+          "If you cannot switch it off, push the wire or person away with something dry that does not carry electricity, like a dry wooden stick, while standing on something dry.",
+          "Stay at least 8 to 10 metres from fallen power lines.",
+          "If they do not respond and are not breathing normally, start CPR.",
+          "Cool any burns under running water for 20 minutes. Everyone with an electric burn needs a doctor."
+        ],
+        "bn": [
+          "বিদ্যুৎ বন্ধ না হওয়া পর্যন্ত ছোঁবেন না। মেইন সুইচ বন্ধ করুন বা প্লাগ খুলে দিন।",
+          "বন্ধ করতে না পারলে শুকনো কিছুর ওপর দাঁড়িয়ে, শুকনো কাঠের লাঠির মতো বিদ্যুৎ-অপরিবাহী কিছু দিয়ে তার বা মানুষটিকে সরিয়ে দিন।",
+          "ছিঁড়ে পড়া বিদ্যুতের তার থেকে কমপক্ষে ৮ থেকে ১০ মিটার দূরে থাকুন।",
+          "সাড়া না দিলে ও স্বাভাবিক শ্বাস না নিলে সিপিআর শুরু করুন।",
+          "পোড়া জায়গা চলমান পানিতে ২০ মিনিট ঠান্ডা করুন। বিদ্যুতে পোড়া সবাইকে ডাক্তার দেখাতে হবে।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not touch the person with bare hands while the power is on.",
+          "Do not use anything wet or metal to move the wire."
+        ],
+        "bn": [
+          "বিদ্যুৎ চালু থাকা অবস্থায় খালি হাতে মানুষটিকে ছোঁবেন না।",
+          "তার সরাতে ভেজা বা ধাতব কিছু ব্যবহার করবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "Better Health Channel (Victoria Govt), Electric shock",
+          "url": "https://betterhealth.vic.gov.au/health/healthyliving/electric-shock"
+        },
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 288-291",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        },
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 159-160",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [
+        "IFRC has no stand-alone electric shock section that I found; safety steps come from the Victoria (Australia) government health site. Check."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "suicidal-thoughts",
+      "tier": "core",
+      "title": {
+        "en": "Someone talking about ending their life",
+        "bn": "কেউ নিজের জীবন শেষ করার কথা বলছে"
+      },
+      "match": {
+        "en": [
+          "suicide",
+          "wants to die",
+          "self harm",
+          "kill myself",
+          "took poison on purpose"
+        ],
+        "banglish": [
+          "morte chay",
+          "atmohotta",
+          "nijeke shesh kore dibo",
+          "bachte chai na"
+        ],
+        "bn": [
+          "আত্মহত্যা",
+          "মরতে চায়",
+          "নিজেকে শেষ করে দেব",
+          "বাঁচতে চাই না"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if they have already hurt themselves, taken pills or poison, or say they will act now.",
+        "bn": "নিজেকে আঘাত করে থাকলে, ওষুধ বা বিষ খেয়ে থাকলে, বা এখনই কিছু করবে বললে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Stay with them. Do not leave them alone.",
+          "Gently remove things they could use to hurt themselves, like pills, poison, ropes or blades.",
+          "Talk calmly and listen without judging. It is okay to ask directly if they are thinking of suicide.",
+          "Bring in a trusted family member or friend.",
+          "Get professional help: the government health line 16263 offers mental health advice, and the National Institute of Mental Health, Dhaka, has emergency care (+880 2 223374409)."
+        ],
+        "bn": [
+          "পাশে থাকুন। একা রেখে যাবেন না।",
+          "নিজের ক্ষতি করতে পারে এমন জিনিস, যেমন ওষুধ, বিষ, দড়ি বা ব্লেড আলতো করে সরিয়ে ফেলুন।",
+          "শান্তভাবে কথা বলুন, বিচার না করে শুনুন। সরাসরি জিজ্ঞেস করা ঠিক আছে যে সে আত্মহত্যার কথা ভাবছে কি না।",
+          "বিশ্বস্ত কোনো আত্মীয় বা বন্ধুকে ডাকুন।",
+          "পেশাদার সাহায্য নিন: সরকারি স্বাস্থ্য বাতায়ন ১৬২৬৩ মানসিক স্বাস্থ্য পরামর্শ দেয়, এবং জাতীয় মানসিক স্বাস্থ্য ইনস্টিটিউট, ঢাকা জরুরি সেবা দেয় (+৮৮০ ২ ২২৩৩৭৪৪০৯)।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not leave them alone, even for a short time.",
+          "Do not argue, blame, or promise to keep it a secret."
+        ],
+        "bn": [
+          "অল্প সময়ের জন্যও একা রেখে যাবেন না।",
+          "তর্ক করবেন না, দোষ দেবেন না, গোপন রাখার প্রতিশ্রুতি দেবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 495",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        },
+        {
+          "name": "National Institute of Mental Health, Bangladesh (emergency contacts)",
+          "url": "https://nimh.gov.bd/index_en.php"
+        },
+        {
+          "name": "The Financial Express, 11 Dec 2026: health hotline 16263 back in service",
+          "url": "https://thefinancialexpress.com.bd/health/bangladesh-health-hotline-back-in-service-after-month-long-suspension"
+        }
+      ],
+      "flags": [
+        "Helplines: 999 confirmed on nimh.gov.bd. NIMH number from nimh.gov.bd and GOV.UK. 16263 (Shastho Batayon) is the DGHS health line; it covers mental health per The Financial Express (11 Dec 2026) and was suspended for a month before that. I did not find an official 24/7 national suicide line. Kaan Pete Roi is listed by findahelpline but is not official, so it is left out. Please confirm both numbers before launch."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "panic-attack",
+      "tier": "extra",
+      "title": {
+        "en": "Panic attack or severe distress after a shock",
+        "bn": "প্যানিক অ্যাটাক বা ভয়ংকর ঘটনার পর তীব্র অস্থিরতা"
+      },
+      "match": {
+        "en": [
+          "panic attack",
+          "anxiety attack",
+          "can't calm down",
+          "hyperventilating",
+          "trauma shock"
+        ],
+        "banglish": [
+          "bhoy peye kapche",
+          "panic attack",
+          "ostirota",
+          "dom atke ashche bhoy e"
+        ],
+        "bn": [
+          "ভয়ে কাঁপছে",
+          "প্যানিক অ্যাটাক",
+          "অস্থিরতা",
+          "ভয়ে দম আটকে আসছে"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if you are not sure whether it is panic or a medical emergency, for example chest pain, or if they faint.",
+        "bn": "এটা প্যানিক না কি জরুরি অসুস্থতা নিশ্চিত না হলে, যেমন বুকে ব্যথা থাকলে, বা অজ্ঞান হলে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Take them to a quiet, safe place away from crowds.",
+          "Tell them they are safe, a panic attack will pass, and there is nothing to be ashamed of.",
+          "Breathe slowly with them: in and out, slow and even.",
+          "Speak calmly in short sentences and listen. Ask if there is someone they want you to call."
+        ],
+        "bn": [
+          "ভিড় থেকে দূরে শান্ত, নিরাপদ জায়গায় নিন।",
+          "বলুন যে সে নিরাপদ, প্যানিক অ্যাটাক কেটে যাবে, লজ্জার কিছু নেই।",
+          "তার সঙ্গে ধীরে শ্বাস নিন: ভেতরে-বাইরে, ধীরে ও সমানভাবে।",
+          "ছোট ছোট বাক্যে শান্তভাবে কথা বলুন, শুনুন। কাউকে ডাকতে চায় কি না জিজ্ঞেস করুন।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not tell them to just calm down or that it is nothing.",
+          "Do not make them breathe into a paper bag."
+        ],
+        "bn": [
+          "'শান্ত হও' বা 'কিছুই হয়নি' বলবেন না।",
+          "কাগজের ব্যাগে শ্বাস নেওয়াবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 517",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [
+        "Paper bag line is my addition (common outdated practice). Check."
+      ],
+      "bn_status": "needs native speaker check"
+    },
+    {
+      "id": "general",
+      "tier": "general",
+      "title": {
+        "en": "Any other emergency (no card matched)",
+        "bn": "অন্য যেকোনো জরুরি অবস্থা (কোনো কার্ড মেলেনি)"
+      },
+      "match": {
+        "en": [
+          "emergency",
+          "help",
+          "sick",
+          "injured",
+          "not well"
+        ],
+        "banglish": [
+          "help",
+          "oshustho",
+          "bipode",
+          "kichu ekta hoise"
+        ],
+        "bn": [
+          "সাহায্য",
+          "অসুস্থ",
+          "বিপদে",
+          "জরুরি"
+        ]
+      },
+      "call_999_if": {
+        "en": "Call 999 now if the person does not respond, is not breathing normally, has heavy bleeding, chest pain, trouble breathing, a fit, sudden weakness on one side, or you are worried.",
+        "bn": "সাড়া না দিলে, স্বাভাবিক শ্বাস না নিলে, বেশি রক্তপাত, বুকে ব্যথা, শ্বাসকষ্ট, খিঁচুনি, হঠাৎ এক পাশ দুর্বল হলে, বা আপনার চিন্তা হলে এখনই ৯৯৯-এ ফোন করুন।"
+      },
+      "do": {
+        "en": [
+          "Make sure the place is safe for you and them.",
+          "Check if they respond and are breathing. If not breathing normally, start CPR.",
+          "If they respond, keep them still and comfortable, and stay with them.",
+          "Keep them warm and talk calmly. Note what happened and when, to tell the doctor."
+        ],
+        "bn": [
+          "আপনার ও তাদের জন্য জায়গাটা নিরাপদ কি না দেখুন।",
+          "সাড়া দেয় কি না ও শ্বাস নেয় কি না দেখুন। স্বাভাবিক শ্বাস না নিলে সিপিআর শুরু করুন।",
+          "সাড়া দিলে নড়াচড়া না করিয়ে আরামে রাখুন, পাশে থাকুন।",
+          "গরম রাখুন, শান্তভাবে কথা বলুন। কী হয়েছে ও কখন, ডাক্তারকে বলার জন্য মনে রাখুন।"
+        ]
+      },
+      "dont": {
+        "en": [
+          "Do not give food or drink to someone who is drowsy or unconscious.",
+          "Do not give medicines unless you know they are safe for this person."
+        ],
+        "bn": [
+          "ঘুম-ঘুম বা অজ্ঞান মানুষকে খাবার বা পানীয় দেবেন না।",
+          "এই মানুষের জন্য নিরাপদ না জানলে কোনো ওষুধ দেবেন না।"
+        ]
+      },
+      "sources": [
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 152",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        },
+        {
+          "name": "IFRC International First Aid, Resuscitation and Education Guidelines 2025, p. 159-160",
+          "url": "https://www.ifrc.org/sites/default/files/2026-03/IFRC%20International%20First%20Aid%2C%20Resuscitation%20and%20Education%20Guidelines%202025.pdf"
+        }
+      ],
+      "flags": [
+        "Fallback card built from the IFRC unresponsive-person and CPR pages; IFRC has no single general-approach card."
+      ],
+      "bn_status": "needs native speaker check"
+    }
+  ]
+}

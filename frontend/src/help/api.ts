@@ -189,6 +189,21 @@ export const sendLocation = (code: string, p: { lat: number; lng: number; accura
 /** The road route to the hospital that accepted (null: draw a straight line). */
 export const getRoute = (code: string) => call<{ route: RoadRoute | null }>(`/cases/${encodeURIComponent(code)}/route`);
 
+/** The first-aid card while hospitals are asked: 2 or 3 steps from a draft card, never a diagnosis. */
+export interface FirstAidCard {
+  id: string;
+  title: string;
+  steps: string[];
+  call999: string;
+  disclaimer: string;
+  /** Short names, e.g. ["IFRC", "WHO"]. */
+  sources: string[];
+  wording: "ai" | "card";
+  reviewed: boolean;
+}
+export const getFirstAid = (code: string, lang: "en" | "bn") =>
+  call<{ card: FirstAidCard }>(`/cases/${encodeURIComponent(code)}/first-aid?lang=${lang}`);
+
 /** The family cancels the request (after "Are you sure?"). */
 export const cancelCase = (code: string) => call<{ status: string }>(`/cases/${encodeURIComponent(code)}/cancel`, { method: "POST", body: "{}" });
 

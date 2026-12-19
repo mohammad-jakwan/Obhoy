@@ -1,5 +1,6 @@
 import { Router, type Request } from "express";
 import { RoadRouter } from "../lib/roadRoute.js";
+import { FirstAid } from "../firstAid/firstAid.js";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { BLOOD_FROM_LABEL, DANGER_NOW, DANGER_QUESTIONS, EMERGENCY_TYPES, assessDanger } from "../lib/catalog.js";
@@ -93,7 +94,9 @@ const isRedCase = (req: Request) => {
   return b.success && assessDanger(b.data.type, b.data.danger, b.data.freeText).red;
 };
 
-export function caseRoutes(service: CaseService, limiter = new CaseLimiter(), requestLimit: RequestLimit = REQUEST_LIMIT, roads: RoadRouter = new RoadRouter()): Router {
+const FirstAidLang = z.enum(["en", "bn"]);
+
+export function caseRoutes(service: CaseService, limiter = new CaseLimiter(), requestLimit: RequestLimit = REQUEST_LIMIT, roads: RoadRouter = new RoadRouter(), firstAid: FirstAid = new FirstAid()): Router {
   const r = Router();
   const common = { ...requestLimit, standardHeaders: "draft-8", legacyHeaders: false } as const;
 
@@ -200,6 +203,17 @@ export function caseRoutes(service: CaseService, limiter = new CaseLimiter(), re
   r.get("/:code/route", answerLimit, async (req, res) => {
     const ends = await service.routeEnds(param(req.params.code));
     res.json({ route: await roads.route(ends.key, ends.from, ends.to) });
+  });
+
+  /**
+   * The first-aid card for the case while hospitals are asked (src/firstAid):
+   * 2 or 3 Do steps from the matching card, the call-999 line and the
+   * disclaimer, in Bangla or English. Cached per case and language.
+   */
+  r.get("/:code/first-aid", answerLimit, async (req, res) => {
+    const lang = FirstAidLang.parse(req.query.lang ?? "en");
+    const input = await service.firstAidInput(param(req.params.code));
+    res.json({ card: await firstAid.forCase(input, lang) });
   });
 
   /** Live status for the family. A wrong and a malformed code get the same 404. */

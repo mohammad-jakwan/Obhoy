@@ -9,6 +9,7 @@ import { authRoutes } from "./routes/auth.js";
 import { caseRoutes, REQUEST_LIMIT, type RequestLimit } from "./routes/cases.js";
 import { triageRoutes } from "./routes/triage.js";
 import { RoadRouter } from "./lib/roadRoute.js";
+import { FirstAid } from "./firstAid/firstAid.js";
 import { radarRoutes } from "./routes/radar.js";
 import { placeRoutes } from "./routes/places.js";
 import { CaseService } from "./cases/service.js";
@@ -27,6 +28,8 @@ export interface AppDeps {
   requestLimit?: RequestLimit;
   /** Road routes from OSRM (tests pass one with a fake fetch). */
   roads?: RoadRouter;
+  /** First-aid cards (tests pass one with fake LLMs). */
+  firstAid?: FirstAid;
 }
 
 /**
@@ -38,6 +41,7 @@ export interface AppDeps {
  *   POST /cases/assess                     family, before sending: level, questions, danger words
  *   GET  /cases/:code                      family, the code is the key
  *   GET  /cases/:code/route                family, after an accept: the road route (shared with the desk)
+ *   GET  /cases/:code/first-aid?lang=      family: the first-aid card (2 or 3 steps, call-999 line, disclaimer)
  *   GET  /places/areas                     family: areas to pick by hand
  *   /triage/...                            HOSPITAL_STAFF (own hospital); ADMIN only /me and stock (read),
  *                                          never a request, case or family detail
@@ -62,6 +66,7 @@ export function createApp({
   requestLimit = REQUEST_LIMIT,
   radarDemo = config.radarDemo,
   roads = new RoadRouter(),
+  firstAid = new FirstAid(),
 }: AppDeps) {
   const app = express();
   // Behind a proxy (Render, Railway ...) req.ip must be the caller, not the proxy.
@@ -74,7 +79,7 @@ export function createApp({
   });
 
   app.use("/auth", authRoutes(prisma, limiter));
-  app.use("/cases", caseRoutes(cases, caseLimiter, requestLimit, roads));
+  app.use("/cases", caseRoutes(cases, caseLimiter, requestLimit, roads, firstAid));
   app.use("/places", placeRoutes(prisma));
   app.use("/triage", requireAuth(prisma), requireRole("HOSPITAL_STAFF", "ADMIN"), triageRoutes(prisma, cases, roads));
   app.use("/radar", requireAuth(prisma), requireRole("ADMIN"), radarRoutes(prisma, cases.notifier, { demo: radarDemo }));

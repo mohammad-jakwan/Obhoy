@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { io } from "socket.io-client";
 import { DEMO_TRIP_MAX_MS, ambulanceAt, demoTripMs, type RoadRoute } from "./ambulance";
-import { ApiError, SOCKET_URL, answerBloodGroup, cancelCase, getRoute, getStatus, sendLocation, type BloodInfo, type FamilyStatus, type HospitalBrief, type Missing } from "./api";
+import { ApiError, SOCKET_URL, answerBloodGroup, cancelCase, getFirstAid, getRoute, getStatus, sendLocation, type BloodInfo, type FamilyStatus, type FirstAidCard, type HospitalBrief, type Missing } from "./api";
 import { PhoneIcon } from "./icons";
 import { Note, type CaseTone } from "./Shell";
 import { StatusMap } from "./StatusMap";
@@ -244,6 +244,31 @@ function CancelBox({ lang, code, accepted, onDone }: { lang: Lang; code: string;
  * hold ran out, or no hospital nearby has everything), else the case's level.
  * Neutral after the family cancelled.
  */
+/** "While you wait": the card's 2 or 3 steps, its call-999 line, the sources and the disclaimer. */
+function FirstAidBox({ lang, card }: { lang: Lang; card: FirstAidCard }) {
+  const sources = card.sources.join(t(lang, "aid.and"));
+  return (
+    <section className="glass p-4" aria-label={t(lang, "status.tip")}>
+      <p className="text-lg font-semibold">{t(lang, "status.tip")}</p>
+      <ol className="mt-3 space-y-3">
+        {card.steps.map((step, i) => (
+          <li key={i} className="flex items-start gap-3">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-wine text-sm font-semibold text-wine" aria-hidden>
+              {num(lang, i + 1)}
+            </span>
+            <span className="pt-1 text-[15px] text-ink">{step}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-3 text-sm font-semibold text-danger">{card.call999}</p>
+      <p className="mt-2 text-xs text-ink-2">
+        {sources ? `${t(lang, "aid.from", { sources })} ` : ""}
+        {card.disclaimer}
+      </p>
+    </section>
+  );
+}
+
 export function statusTone(s: FamilyStatus): CaseTone | null {
   if (s.status === "accepted" || s.status === "arrived") return "green";
   if (s.status === "cancelled") return null;
@@ -365,6 +390,24 @@ export function StatusView({
       alive = false;
     };
   }, [code, acceptedAt]);
+  // While hospitals are asked: the first-aid card, once per language (the
+  // backend keeps it too). No card yet, or none: the short tip as before.
+  const asking = s?.status === "asking";
+  const [aid, setAid] = useState<Partial<Record<Lang, FirstAidCard>>>({});
+  const haveAid = !!aid[lang];
+  useEffect(() => {
+    if (!asking || haveAid) return;
+    let alive = true;
+    getFirstAid(code, lang).then(
+      (r) => alive && setAid((m) => ({ ...m, [lang]: r.card })),
+      () => undefined,
+    );
+    return () => {
+      alive = false;
+    };
+  }, [asking, haveAid, code, lang]);
+  const aidCard = asking ? (aid[lang] ?? null) : null;
+
   const route = road && road.at === acceptedAt ? road.route : null;
   const roadKnown = !!road && road.at === acceptedAt;
   const rounds = useMemo(() => {
@@ -554,10 +597,14 @@ export function StatusView({
         <CancelBox lang={lang} code={code} accepted={s.status === "accepted"} onDone={() => getStatus(code).then(setS, () => undefined)} />
       ) : null}
 
-      <section className="glass p-4">
-        <p className="font-semibold">{t(lang, "status.tip")}</p>
-        <p className="text-[15px] text-ink">{pick(lang, TIPS[s.type])}</p>
-      </section>
+      {aidCard ? (
+        <FirstAidBox lang={lang} card={aidCard} />
+      ) : (
+        <section className="glass p-4">
+          <p className="font-semibold">{t(lang, "status.tip")}</p>
+          <p className="text-[15px] text-ink">{pick(lang, TIPS[s.type])}</p>
+        </section>
+      )}
     </div>
   );
 }

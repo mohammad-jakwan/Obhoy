@@ -96,7 +96,7 @@ export function parseLlmJson(reply: unknown): Omit<ProviderAnswer, "model"> {
   return { type: ok.data.type, urgency: ok.data.urgency, why: { en: ok.data.why_en, bn: ok.data.why_bn }, label };
 }
 
-async function postJson(fetchImpl: Fetch, url: string, headers: Record<string, string>, body: unknown, signal: AbortSignal): Promise<unknown> {
+export async function postJson(fetchImpl: Fetch, url: string, headers: Record<string, string>, body: unknown, signal: AbortSignal): Promise<unknown> {
   const res = await fetchImpl(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body), signal });
   if (!res.ok) throw new ProviderError(`http_${res.status}`);
   try {
@@ -241,15 +241,15 @@ const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
 // got every type right and missed no emergency the danger words don't catch
 // (about 0.9 s); gpt-oss-20b next; qwen is fastest but called a snakebite
 // routine, so it comes last.
-const DEFAULT_GROQ_MODELS = "openai/gpt-oss-120b,openai/gpt-oss-20b,qwen/qwen3.8-27b";
+export const DEFAULT_GROQ_MODELS = "openai/gpt-oss-120b,openai/gpt-oss-20b,qwen/qwen3.8-27b";
 // Cerebras's public model list (December 2026) has gpt-oss-120b, the model that
 // did best on Groq; qwen-3.8-27b is its closest Qwen and comes second.
-const DEFAULT_CEREBRAS_MODELS = "gpt-oss-120b,qwen-3.8-27b";
+export const DEFAULT_CEREBRAS_MODELS = "gpt-oss-120b,qwen-3.8-27b";
 const DEFAULT_OBHOY_AI_URL = "https://obhoy-ai.vercel.app";
 
 const set = (v: string | undefined) => (v ?? "").trim();
 /** "a, b ,a" → ["a", "b"] */
-const modelList = (v: string) => [...new Set(v.split(",").map((m) => m.trim()).filter(Boolean))];
+export const modelList = (v: string) => [...new Set(v.split(",").map((m) => m.trim()).filter(Boolean))];
 
 /** The providers to try, in order, from whichever keys are set. */
 export function providersFromEnv(env: AiEnv, fetchImpl: Fetch = fetch): Provider[] {
