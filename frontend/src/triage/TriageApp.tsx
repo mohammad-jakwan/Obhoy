@@ -12,6 +12,7 @@ import { CaseDetail, CaseRow, isComing, isWaiting, type Actions } from "./CaseVi
 import { BedsPage, BloodPage, DoctorsPage, Empty, ForecastPage, LangSwitch, PricesPage, SettingsPage, StatCards, lowBlood } from "./pages";
 import { SignIn } from "./SignIn";
 import { ago, deskDateTime, initials, num, tt, type TriageKey } from "./texts";
+import { fresh } from "./fresh";
 import { urgentFirst } from "./sort";
 import { bellEvents, unreadSince } from "./bell";
 import { BellPanel } from "./BellPanel";
@@ -198,14 +199,21 @@ function Desk() {
 
   const token = session?.token ?? null;
 
+  // Lists and desk answers can land out of order (socket, poll and each action
+  // all reload). Each call gets a number; an answer older than the one already
+  // shown is dropped, so the list never jumps back to old data.
+  const requestsSeq = useRef({ sent: 0, shown: 0 });
+  const deskSeq = useRef({ sent: 0, shown: 0 });
+
   // Who we are, the lists, the hospital at a glance, live updates and slow polls.
   useEffect(() => {
     if (!token) return;
     let alive = true;
-    const load = () =>
-      api.getRequests(token).then(
+    const load = () => {
+      const newest = fresh(requestsSeq);
+      return api.getRequests(token).then(
         (r) => {
-          if (!alive) return;
+          if (!alive || !newest()) return;
           setRequests(oneRowPerCase(r.requests));
           setUnread(r.unread ?? 0);
           setOffset(clockOffset(r.serverTime));
@@ -217,15 +225,18 @@ function Desk() {
           else setOnline(false);
         },
       );
-    const loadDesk = () =>
-      api.getDesk(token).then(
+    };
+    const loadDesk = () => {
+      const newest = fresh(deskSeq);
+      return api.getDesk(token).then(
         (d) => {
-          if (!alive) return;
+          if (!alive || !newest()) return;
           setDesk(d);
           setDeskFailed(false);
         },
         () => alive && setDeskFailed(true),
       );
+    };
     api.getMe(token).then((m) => alive && setMe(m), () => undefined);
     void load();
     void loadDesk();
@@ -273,16 +284,18 @@ function Desk() {
   useEffect(() => {
     if (!token || reloads === 0) return;
     let alive = true;
+    const newestRequests = fresh(requestsSeq);
+    const newestDesk = fresh(deskSeq);
     api.getRequests(token).then(
       (r) => {
-        if (!alive) return;
+        if (!alive || !newestRequests()) return;
         setRequests(oneRowPerCase(r.requests));
         setUnread(r.unread ?? 0);
         setOffset(clockOffset(r.serverTime));
       },
       () => undefined,
     );
-    api.getDesk(token).then((d) => alive && setDesk(d), () => undefined);
+    api.getDesk(token).then((d) => alive && newestDesk() && setDesk(d), () => undefined);
     return () => {
       alive = false;
     };
