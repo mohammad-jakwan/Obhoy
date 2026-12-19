@@ -188,7 +188,8 @@ export const getRequests = (token: string) =>
 export const markRead = (token: string, id: string) => post(`/triage/requests/${id}/read`, token);
 export const accept = (token: string, id: string, doctorName: string) =>
   post<{ status: "accepted"; holdUntil: string }>(`/triage/requests/${id}/accept`, token, { doctorName });
-export const redirect = (token: string, id: string, reason: string) => post(`/triage/requests/${id}/redirect`, token, { reason });
+/** Forward: the next best hospital is asked at once (asked 0: nobody left to ask). */
+export const redirect = (token: string, id: string, reason: string) => post<{ status: string; asked?: number }>(`/triage/requests/${id}/redirect`, token, { reason });
 export const arrived = (token: string, id: string) => post(`/triage/requests/${id}/arrived`, token);
 /** A nurse sets the level and type, with a reason; the family and Radar update at once. */
 export const changeCase = (token: string, id: string, level: Level, type: EmergencyType, reason: string) =>

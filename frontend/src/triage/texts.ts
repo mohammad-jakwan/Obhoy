@@ -172,6 +172,10 @@ const T = {
   "forward.r.equipment": { en: "Equipment not working", bn: "যন্ত্র কাজ করছে না" },
   "forward.r.blood": { en: "No matching blood", bn: "মেলে এমন রক্ত নেই" },
   "forward.r.full": { en: "Emergency room is full", bn: "জরুরি বিভাগ ভর্তি" },
+  // NEW
+  "forward.done": { en: "Forwarded: the next hospital is being asked now.", bn: "পাঠানো হয়েছে: এখন পরের হাসপাতালকে জিজ্ঞেস করা হচ্ছে।" },
+  // NEW
+  "forward.doneNone": { en: "Forwarded. No other hospital is left to ask: the family is told to call 999.", bn: "পাঠানো হয়েছে। জিজ্ঞেস করার মতো আর কোনো হাসপাতাল নেই: পরিবারকে ৯৯৯-এ কল করতে বলা হয়েছে।" },
 
   "hold.title": { en: "Bed held for this patient", bn: "এই রোগীর জন্য বেড ধরে রাখা হয়েছে" },
   "hold.left": { en: "{time} left on the bed hold", bn: "বেড ধরে রাখার {time} বাকি" },

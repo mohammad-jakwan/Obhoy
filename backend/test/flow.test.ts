@@ -164,20 +164,70 @@ describe("rounds", () => {
     assert.equal((await requestsOf(id)).length, 8, "nobody asked twice");
   });
 
-  it("when everyone in a round redirects, the next round goes out at once", async () => {
+  it("Forward asks the next best hospital at once: its desk rings and the family sees it", async () => {
     const { code, id } = await newCase();
     const round1 = await requestsOf(id, 1);
-    for (const q of round1) {
-      const res = await request(app)
-        .post(`/triage/requests/${q.id}/redirect`)
-        .set("Authorization", `Bearer ${await tokenFor(q.hospitalId)}`)
-        .send({ reason: "No ER bed right now" });
+    const plan = ((await prisma.case.findUniqueOrThrow({ where: { id } })).plan as unknown as { hospitalId: string }[]).map((p) => p.hospitalId);
+    const q = round1[0]!;
+    seconds(60);
+    sent.length = 0;
+    const res = await request(app).post(`/triage/requests/${q.id}/redirect`).set("Authorization", `Bearer ${await tokenFor(q.hospitalId)}`).send({ reason: "No ER bed right now" });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(res.body.asked, 1);
+
+    const all = await requestsOf(id);
+    assert.equal(all.length, 4);
+    const next = all[3]!;
+    assert.equal(next.hospitalId, plan[3], "the next best hospital in the plan");
+    assert.equal(next.status, "waiting");
+    assert.equal(next.round, 1);
+    assert.equal(next.deadline.getTime() - clock.getTime(), 180_000, "its own full time to answer");
+    assert.equal((await prisma.hospitalRequest.findUniqueOrThrow({ where: { id: q.id } })).status, "redirected");
+
+    // The next desk rings at once; the forwarding desk is told its case changed.
+    assert.ok(sent.some((e) => e.to === `hospital:${next.hospitalId}` && e.event === "request:new"));
+    assert.ok(sent.some((e) => e.to === `hospital:${q.hospitalId}` && e.event === "request:changed"));
+    const live = sent.find((e) => e.to === `case:${code}` && e.event === "case:status");
+    assert.ok(live?.payload.asked.some((a: any) => a.hospital.id === next.hospitalId && a.status === "waiting"));
+    const s = await status(code);
+    assert.equal(s.status, "asking");
+    assert.ok(s.asked.some((a: any) => a.status === "redirected" && a.redirectReason === "No ER bed right now"));
+    assert.equal(new Date(s.roundDeadline).getTime(), next.deadline.getTime(), "the family's countdown runs to the last one asked");
+  });
+
+  it("after a forward, each request times out on its own; the next round waits for the last", async () => {
+    const { id } = await newCase();
+    const [q] = await requestsOf(id, 1);
+    seconds(60);
+    await request(app).post(`/triage/requests/${q!.id}/redirect`).set("Authorization", `Bearer ${await tokenFor(q!.hospitalId)}`).send({ reason: "Full" });
+    const replacement = (await requestsOf(id))[3]!;
+
+    seconds(121); // 181 s in: the two first-asked ran out, the replacement has 59 s left
+    await service.tick([id]);
+    const mid = await requestsOf(id);
+    assert.deepEqual(mid.map((r) => r.status), ["redirected", "timed_out", "timed_out", "waiting"]);
+    assert.equal((await prisma.case.findUniqueOrThrow({ where: { id } })).round, 1);
+
+    seconds(60); // the replacement ran out too: round 2 goes out, without anyone asked twice
+    await service.tick([id]);
+    const after = await requestsOf(id);
+    assert.equal((await prisma.hospitalRequest.findUniqueOrThrow({ where: { id: replacement.id } })).status, "timed_out");
+    assert.equal(after.filter((r) => r.round === 2).length, 3);
+    assert.equal(new Set(after.map((r) => r.hospitalId)).size, after.length, "nobody asked twice");
+  });
+
+  it("forwarding every hospital in a round keeps asking the next ones, best first", async () => {
+    const { id } = await newCase();
+    for (let i = 0; i < 3; i++) {
+      const waiting = (await requestsOf(id)).filter((r) => r.status === "waiting" && r.round === 1);
+      const q = waiting[0]!;
+      const res = await request(app).post(`/triage/requests/${q.id}/redirect`).set("Authorization", `Bearer ${await tokenFor(q.hospitalId)}`).send({ reason: "No ER bed right now" });
       assert.equal(res.status, 200);
     }
-    assert.equal((await requestsOf(id, 2)).length, 3);
-    const s = await status(code);
-    assert.equal(s.round, 2);
-    assert.ok(s.asked.some((a: { status: string; redirectReason: string }) => a.status === "redirected" && a.redirectReason === "No ER bed right now"));
+    const all = await requestsOf(id);
+    assert.equal(all.filter((r) => r.status === "redirected").length, 3);
+    assert.equal(all.filter((r) => r.status === "waiting").length, 3);
+    assert.deepEqual(all.map((r) => r.rank), all.map((_, i) => i + 1));
   });
 });
 

@@ -390,6 +390,13 @@ export class CaseService {
     return { status: "accepted" as const, holdUntil: out.holdUntil };
   }
 
+  /**
+   * Forward: this hospital can't take the patient. The case leaves its desk and
+   * the next best hospital in the plan not yet asked is asked at once, with its
+   * own full time to answer (same round); its desk rings and the family sees
+   * it. With nobody left to ask and nobody still waiting, the case ends as
+   * no_answer (call 999).
+   */
   async redirect(user: AuthUser, requestId: string, reason: string) {
     const now = this.now();
     const out = await this.inTx(async (tx) => {
@@ -398,13 +405,11 @@ export class CaseService {
       await tx.hospitalRequest.update({ where: { id: q.id }, data: { status: "redirected", answeredAt: now, answeredById: user.userId, redirectReason: reason } });
       await this.event(tx, c.id, "redirected", { hospitalId: q.hospitalId, reason }, now);
 
-      let asked: string[] = [];
-      const stillWaiting = await tx.hospitalRequest.count({ where: { caseId: c.id, round: c.round, status: "waiting" } });
-      if (stillWaiting === 0) asked = await this.askNextRound(tx, c.id, now);
+      const asked = await this.askReplacement(tx, c.id, now, q.hospitalId);
       return { caseId: c.id, touched: [q.hospitalId, ...asked], asked };
     });
     await this.publish(out.caseId, out.touched, out.asked);
-    return { status: "redirected" as const };
+    return { status: "redirected" as const, asked: out.asked.length };
   }
 
   async arrived(user: AuthUser, requestId: string) {
@@ -678,6 +683,8 @@ export class CaseService {
         ...(only ? { id: { in: only } } : {}),
         OR: [
           { status: "asking", roundDeadline: { lte: now } },
+          // A forward gives the hospital it asks its own deadline, so requests in a round can end at different times.
+          { status: "asking", requests: { some: { status: "waiting", deadline: { lte: now } } } },
           { status: "accepted", holdUntil: { lte: now }, arrivedAt: null },
         ],
       },
@@ -689,12 +696,22 @@ export class CaseService {
     for (const { id } of due) {
       const out = await this.inTx(async (tx) => {
         const c = await this.lockCase(tx, id);
-        if (c.status === "asking" && c.roundDeadline && now >= c.roundDeadline) {
-          const late = await tx.hospitalRequest.findMany({ where: { caseId: id, round: c.round, status: "waiting" }, select: { hospitalId: true } });
-          await tx.hospitalRequest.updateMany({ where: { caseId: id, round: c.round, status: "waiting" }, data: { status: "timed_out", answeredAt: now } });
-          await this.event(tx, id, "round_timed_out", { round: c.round, hospitals: late.map((x) => x.hospitalId) }, now);
-          const asked = await this.askNextRound(tx, id, now);
-          return { touched: [...late.map((x) => x.hospitalId), ...asked], asked };
+        if (c.status === "asking") {
+          // Every request whose own time ran out; the next round only once nobody is left waiting.
+          const late = await tx.hospitalRequest.findMany({ where: { caseId: id, status: "waiting", deadline: { lte: now } }, select: { hospitalId: true } });
+          const waiting = await tx.hospitalRequest.findMany({ where: { caseId: id, status: "waiting", deadline: { gt: now } }, select: { deadline: true } });
+          if (late.length) {
+            await tx.hospitalRequest.updateMany({ where: { caseId: id, status: "waiting", deadline: { lte: now } }, data: { status: "timed_out", answeredAt: now } });
+            await this.event(tx, id, "round_timed_out", { round: c.round, hospitals: late.map((x) => x.hospitalId) }, now);
+          }
+          if (waiting.length === 0) {
+            const asked = await this.askNextRound(tx, id, now);
+            return { touched: [...late.map((x) => x.hospitalId), ...asked], asked };
+          }
+          // Others still have time: the family's countdown runs to the last of them.
+          const last = waiting.reduce((d, w) => (w.deadline > d ? w.deadline : d), waiting[0]!.deadline);
+          await tx.case.update({ where: { id }, data: { roundDeadline: last } });
+          return late.length ? { touched: late.map((x) => x.hospitalId), asked: [] } : null;
         }
         if (c.status === "accepted" && c.holdUntil && now >= c.holdUntil && !c.arrivedAt) {
           await tx.case.update({ where: { id }, data: { status: "hold_expired", closedAt: now, bedHeld: false } });
@@ -754,12 +771,46 @@ export class CaseService {
     return { q, c };
   }
 
-  /** Ask the next 3 in the plan; with nobody left (or after 3 rounds) the case ends as no_answer. */
+  /** The plan's hospitals (at most 3 rounds' worth) that haven't been asked yet, best first. */
+  private async notYetAsked(tx: Tx, caseId: string, plan: PlanItem[]): Promise<PlanItem[]> {
+    const asked = new Set((await tx.hospitalRequest.findMany({ where: { caseId }, select: { hospitalId: true } })).map((q) => q.hospitalId));
+    return plan.slice(0, MAX_ROUNDS * ROUND_SIZE).filter((p) => !asked.has(p.hospitalId));
+  }
+
+  /**
+   * After a forward: ask the next hospital not yet asked at once, in the
+   * current round, with a full answer time of its own. Nobody left to ask:
+   * once nobody is waiting either, the case ends as no_answer.
+   */
+  private async askReplacement(tx: Tx, caseId: string, now: Date, from: string): Promise<string[]> {
+    const c = await tx.case.findUniqueOrThrow({ where: { id: caseId }, select: { round: true, plan: true, roundSeconds: true, roundDeadline: true } });
+    const [p] = await this.notYetAsked(tx, caseId, c.plan as unknown as PlanItem[]);
+    if (!p) {
+      const waiting = await tx.hospitalRequest.count({ where: { caseId, status: "waiting" } });
+      if (waiting === 0) return this.askNextRound(tx, caseId, now);
+      return [];
+    }
+    const rank = (await tx.hospitalRequest.count({ where: { caseId } })) + 1;
+    const deadline = new Date(now.getTime() + c.roundSeconds * 1000);
+    await tx.hospitalRequest.create({
+      data: {
+        caseId, hospitalId: p.hospitalId, round: c.round, rank, sentAt: now, deadline, status: "waiting", unit: p.unit,
+        missing: p.missing as unknown as Prisma.InputJsonValue, score: p.score, tMin: p.tMin, km: p.km, pFree: p.pFree, pSource: p.pSource,
+      },
+    });
+    const roundDeadline = c.roundDeadline && c.roundDeadline > deadline ? c.roundDeadline : deadline;
+    await tx.case.update({ where: { id: caseId }, data: { roundDeadline } });
+    await this.event(tx, caseId, "forwarded", { from, to: p.hospitalId, round: c.round, deadline }, now);
+    return [p.hospitalId];
+  }
+
+  /** Ask the next 3 in the plan not yet asked; with nobody left (or after 3 rounds) the case ends as no_answer. */
   private async askNextRound(tx: Tx, caseId: string, now: Date): Promise<string[]> {
     const c = await tx.case.findUniqueOrThrow({ where: { id: caseId }, select: { round: true, plan: true, roundSeconds: true } });
     const next = c.round + 1;
     const plan = c.plan as unknown as PlanItem[];
-    const slice = next > MAX_ROUNDS ? [] : plan.slice((next - 1) * ROUND_SIZE, next * ROUND_SIZE);
+    const slice = next > MAX_ROUNDS ? [] : (await this.notYetAsked(tx, caseId, plan)).slice(0, ROUND_SIZE);
+    const already = await tx.hospitalRequest.count({ where: { caseId } });
 
     if (slice.length === 0) {
       await tx.case.update({ where: { id: caseId }, data: { status: "no_answer", closedReason: "no_answer", closedAt: now, roundDeadline: null } });
@@ -773,7 +824,7 @@ export class CaseService {
         caseId,
         hospitalId: p.hospitalId,
         round: next,
-        rank: (next - 1) * ROUND_SIZE + i + 1,
+        rank: already + i + 1,
         sentAt: now,
         deadline,
         status: "waiting" as const,
