@@ -125,7 +125,12 @@ export function StepCheck({
             </>
           ) : null}
         </dl>
-        <p className={`self-start rounded-full px-3 py-1 text-sm font-semibold ${LEVEL_STYLE[a.level]}`}>{t(lang, `level.${a.level}` as TextKey)}</p>
+        {/* Until the danger questions are answered, no colour: a neutral ask instead (red still shows at once). */}
+        {!a.red && a.unanswered.length ? (
+          <p className="self-start rounded-full border border-line px-3 py-1 text-sm font-semibold text-ink-2">{t(lang, "level.open")}</p>
+        ) : (
+          <p className={`self-start rounded-full px-3 py-1 text-sm font-semibold ${LEVEL_STYLE[a.level]}`}>{t(lang, `level.${a.level}` as TextKey)}</p>
+        )}
         {!a.red && !a.unanswered.length && TIME_CRITICAL.has(a.type) ? <p className="text-sm text-ink">{t(lang, "check.why.timeCritical")}</p> : null}
         {a.typeSource === "default" ? <p className="text-xs text-ink-2">{t(lang, "check.why.default")}</p> : null}
         {a.aiPending ? <p className="text-sm text-ink-2">{t(lang, "check.ai.pending")}</p> : null}

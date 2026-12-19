@@ -265,6 +265,8 @@ const T = {
   "level.red": { en: "Red: life may be at risk", bn: "লাল: জীবন ঝুঁকিতে থাকতে পারে" },
   "level.amber": { en: "Amber: urgent", bn: "হলুদ: দ্রুত দরকার" },
   "level.green": { en: "No danger signs", bn: "বিপদের লক্ষণ নেই" },
+  // NEW (Bangla): shown instead of a colour until the danger questions are answered.
+  "level.open": { en: "Answer the questions below", bn: "নিচের প্রশ্নগুলোর উত্তর দিন" },
   // NEW: the calm-case screen (Stable, a sure AI, no danger sign).
   "calm.heading": { en: "This may not be an emergency", bn: "এটি হয়তো জরুরি অবস্থা নয়" },
   "calm.because": {
