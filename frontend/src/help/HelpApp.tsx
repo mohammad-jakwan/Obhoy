@@ -282,8 +282,11 @@ function HelpFlow() {
   const aiKey = JSON.stringify({ type, text: text.trim(), lang });
   const [aiReady, setAiReady] = useState<string | null>(null);
   const assessKey = JSON.stringify({ type, text: text.trim(), answers, lang, aiReady: aiReady === aiKey });
+  // Step 3 asks too when it has no answer for this input: after a reload on step 3
+  // the draft keeps the answers but not the assessment, and Send needs it.
+  const needAssess = step === 2 || (step === 3 && assessed?.key !== assessKey);
   useEffect(() => {
-    if (step !== 2) return;
+    if (!needAssess) return;
     let current = true;
     const input = JSON.parse(assessKey) as { type: EmergencyType | null; text: string; answers: Record<string, boolean>; lang: Lang };
     const forAi = JSON.stringify({ type: input.type, text: input.text, lang: input.lang });
@@ -298,7 +301,7 @@ function HelpFlow() {
     return () => {
       current = false;
     };
-  }, [step, assessKey]);
+  }, [needAssess, assessKey]);
   const a = assessed?.a ?? null;
   const assessing = assessed?.key !== assessKey && assessFailed !== assessKey;
 
@@ -347,7 +350,8 @@ function HelpFlow() {
   }
 
   async function send() {
-    if (!a) return setStep(2);
+    // Still reading the answers again after a reload: Send waits. If that failed, step 2 asks again.
+    if (!a) return assessFailed === assessKey ? setStep(2) : undefined;
     const p = cleanPhone(phone);
     if (!PHONE_RE.test(p)) {
       setPhoneProblem(true);
@@ -462,7 +466,7 @@ function HelpFlow() {
 
   if (step === 3) {
     return (
-      <Shell {...shell} step={3} tone={a ? caseTone(a) : null} onBack={() => setStep(2)} action={{ label: sending ? t(lang, "where.sending") : t(lang, "where.send"), onClick: send, busy: sending }}>
+      <Shell {...shell} step={3} tone={a ? caseTone(a) : null} onBack={() => setStep(2)} action={{ label: sending ? t(lang, "where.sending") : a || assessFailed === assessKey ? t(lang, "where.send") : "…", onClick: send, busy: sending || (!a && assessFailed !== assessKey) }}>
         <StepWhere
           lang={lang}
           phone={phone}
