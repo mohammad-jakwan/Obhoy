@@ -27,6 +27,14 @@ function positiveInt(value: string | undefined, fallback: number): number {
   return Number.isInteger(n) && n > 0 ? n : fallback;
 }
 
+/**
+ * Whether this server runs the 1-second timer (round time-outs, bed holds).
+ * On unless TICK_ENABLED is 0, false, no or off.
+ */
+export function tickEnabledFrom(value: string | undefined): boolean {
+  return !["0", "false", "no", "off"].includes((value ?? "").trim().toLowerCase());
+}
+
 export const config = {
   port: Number(process.env.PORT ?? 4000),
   frontendOrigins: parseOrigins(process.env.FRONTEND_ORIGIN),
@@ -50,4 +58,11 @@ export const config = {
   caseLimitPerPhone: positiveInt(process.env.CASE_LIMIT_PER_PHONE, 3),
   /** Requests a minute from one network to each of POST /cases and /cases/assess. */
   requestLimitPerMin: positiveInt(process.env.REQUEST_LIMIT_PER_MIN, 60),
+  /**
+   * The round and bed-hold timer. Only one server per database should run it:
+   * a second one (a laptop on the same database as the droplet) moves rounds on
+   * and tells only its own sockets, so the live site sees it only on its poll.
+   * Set TICK_ENABLED=0 on the laptop.
+   */
+  tickEnabled: tickEnabledFrom(process.env.TICK_ENABLED),
 };

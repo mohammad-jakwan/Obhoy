@@ -22,15 +22,18 @@ const cases = new CaseService(prisma, { notifier: socketNotifier(io), demoMode: 
 app = createApp({ prisma, cases });
 
 // Round time-outs and bed holds run out on this timer (every second, never overlapping).
+// Off with TICK_ENABLED=0, for a second server on the same database (see config.ts).
 let ticking = false;
-setInterval(() => {
-  if (ticking) return;
-  ticking = true;
-  cases
-    .tick()
-    .catch((err) => console.error("tick failed", err))
-    .finally(() => (ticking = false));
-}, 1000);
+if (config.tickEnabled) {
+  setInterval(() => {
+    if (ticking) return;
+    ticking = true;
+    cases
+      .tick()
+      .catch((err) => console.error("tick failed", err))
+      .finally(() => (ticking = false));
+  }, 1000);
+}
 
 // Radar's daily history: today's real snapshot, now and every hour.
 const snapshot = () => void snapshotToday(prisma).catch((err) => console.error("radar snapshot failed", err));
@@ -38,5 +41,5 @@ snapshot();
 setInterval(snapshot, 3600_000);
 
 httpServer.listen(config.port, () => {
-  console.log(`Obhoy backend listening on http://localhost:${config.port} (${config.demoMode ? "demo mode: 20 s rounds" : "180 s rounds"})`);
+  console.log(`Obhoy backend listening on http://localhost:${config.port} (${config.demoMode ? "demo mode: 20 s rounds" : "180 s rounds"}${config.tickEnabled ? "" : ", round timer off (TICK_ENABLED=0)"})`);
 });
