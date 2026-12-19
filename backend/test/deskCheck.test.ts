@@ -210,3 +210,38 @@ describe("a nurse changes the level and type", () => {
     assert.deepEqual([res.status, res.body.reason], [409, "not_open"]);
   });
 });
+
+describe("'Something else' (other): Stable only on a sure minor reading with every question No", () => {
+  const ALL_NO = { "other.unconscious": false, "other.bleeding": false, "other.severe": false };
+
+  it("a sure routine reading, every question No: Stable, offered the helpline or clinic, and sent like any Stable case", async () => {
+    const text = "mild headache since this morning, took one paracetamol";
+    const a = await request(app).post("/cases/assess").send({ type: "other", lang: "en", text, danger: ALL_NO });
+    assert.equal(a.status, 200);
+    assert.equal(a.body.ai.modelUrgency, "routine");
+    assert.equal(a.body.level, "green");
+    assert.equal(a.body.calm, true, "the same calm screen as other Stable cases");
+    const { level, caseId } = await send(app, { type: "other", tile: "other", freeText: text, danger: ALL_NO, askedForHospital: true });
+    assert.equal(level, "green");
+    const c = await prisma.case.findUniqueOrThrow({ where: { id: caseId }, select: { level: true, status: true } });
+    assert.equal(c.level, "green");
+    assert.equal(c.status, "asking", "hospitals are asked as for any Stable case");
+  });
+
+  it("an unsure or missing AI reading stays Serious", async () => {
+    const a = await request(plainApp).post("/cases/assess").send({ type: "other", lang: "en", text: "something feels a bit off today", danger: ALL_NO });
+    assert.equal(a.body.level, "amber");
+  });
+
+  it("a sure routine reading with a question unanswered stays Serious", async () => {
+    const { "other.severe": _skip, ...twoNo } = ALL_NO;
+    const a = await request(app).post("/cases/assess").send({ type: "other", lang: "en", text: "mild headache since this morning", danger: twoNo });
+    assert.equal(a.body.level, "amber");
+  });
+
+  it("a danger word makes it Critical, whatever the AI says", async () => {
+    const a = await request(app).post("/cases/assess").send({ type: "other", lang: "en", text: "my father is unconscious", danger: ALL_NO });
+    assert.equal(a.body.red, true);
+    assert.equal(a.body.level, "red");
+  });
+});
