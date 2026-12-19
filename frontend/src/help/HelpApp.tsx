@@ -247,6 +247,61 @@ function HelpFlow() {
     window.scrollTo(0, 0);
   }, [screen]);
 
+  // The phone's back button goes one step back, as the arrow does: each screen is
+  // its own history entry ({obhoy: "2-false", n: depth}). A screen reached by the
+  // back button itself (popstate) adds no new entry.
+  const fromPop = useRef(false);
+  const shown = useRef(screen);
+  useEffect(() => {
+    shown.current = screen;
+    if (fromPop.current) {
+      fromPop.current = false;
+      return;
+    }
+    const st = window.history.state as { obhoy?: string; n?: number } | null;
+    if (st?.obhoy === screen) return;
+    const url = window.location.pathname + window.location.search + window.location.hash;
+    if (!st?.obhoy) window.history.replaceState({ ...(st ?? {}), obhoy: screen, n: 0 }, "", url);
+    else window.history.pushState({ obhoy: screen, n: (st.n ?? 0) + 1 }, "", url);
+  }, [screen]);
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => {
+      const key = (e.state as { obhoy?: string } | null)?.obhoy;
+      if (!key) return;
+      const [s, calm] = key.split("-");
+      const to = Number(s) as 1 | 2 | 3 | 4;
+      const target = code && to < 4 ? "1-false" : key;
+      // Only a screen change runs the effect above, which clears this again.
+      fromPop.current = target !== shown.current;
+      if (code && to < 4) {
+        // The request is already sent: going back never reopens its form, only
+        // the start screen with the "still running" note.
+        setTypeState(null);
+        setText("");
+        setAnswers({});
+        setBlood(null);
+        setAssessed(null);
+        setProblem(null);
+        setCalmView(false);
+        setAskedForHospital(false);
+        counted.current.clear();
+        writeDraft(null);
+        setStep(1);
+        return;
+      }
+      setCalmView(calm === "true");
+      setStep(to);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [code]);
+  /** The back arrow: one history entry back when this flow made one, else straight to `prev`. */
+  const back = (prev: () => void) => () => {
+    const st = window.history.state as { obhoy?: string; n?: number } | null;
+    if (st?.obhoy && (st.n ?? 0) > 0) window.history.back();
+    else prev();
+  };
+
   const setLang = (l: Lang) => {
     setLangState(l);
     writeStore(KEY.lang, l);
@@ -383,7 +438,7 @@ function HelpFlow() {
       const live = place.source === "gps";
       writeStore(KEY.case, JSON.stringify({ code: out.code, at: Date.now(), live }));
       setShareLive(live);
-      window.history.replaceState(null, "", `#case=${out.code}`);
+      window.history.replaceState(window.history.state, "", `#case=${out.code}`);
       setCaseStatus(null);
       setStatusColour(null);
       setCode(out.code);
@@ -409,7 +464,7 @@ function HelpFlow() {
 
   function startOver() {
     forgetCase();
-    window.history.replaceState(null, "", window.location.pathname);
+    window.history.replaceState(window.history.state, "", window.location.pathname);
     setCode(null);
     setCaseStatus(null);
     setStatusColour(null);
@@ -436,16 +491,13 @@ function HelpFlow() {
 
   if (step === 4 && code) {
     return (
-      // Back keeps the request running: the start screen says so and leads back here.
+      // Going back keeps the request running: the start screen says so and leads back here.
       <Shell
         {...shell}
         step={4}
         tone={statusColour}
-        onBack={() => {
-          setConfirmNew(false);
-          clearForm();
-          setStep(1);
-        }}
+        // No back arrow once the request is sent: the phone's back button shows the
+        // start screen with the "still running" note, and the form stays closed.
         action={{ label: t(lang, "status.newRequest"), onClick: newRequest }}
       >
         {newBox}
@@ -466,7 +518,7 @@ function HelpFlow() {
 
   if (step === 3) {
     return (
-      <Shell {...shell} step={3} tone={a ? caseTone(a) : null} onBack={() => setStep(2)} action={{ label: sending ? t(lang, "where.sending") : a || assessFailed === assessKey ? t(lang, "where.send") : "…", onClick: send, busy: sending || (!a && assessFailed !== assessKey) }}>
+      <Shell {...shell} step={3} tone={a ? caseTone(a) : null} onBack={back(() => setStep(2))} action={{ label: sending ? t(lang, "where.sending") : a || assessFailed === assessKey ? t(lang, "where.send") : "…", onClick: send, busy: sending || (!a && assessFailed !== assessKey) }}>
         <StepWhere
           lang={lang}
           phone={phone}
@@ -492,7 +544,7 @@ function HelpFlow() {
         {...shell}
         step={2}
         tone="green"
-        onBack={() => setCalmView(false)}
+        onBack={back(() => setCalmView(false))}
         action={{
           label: t(lang, "calm.hospital"),
           onClick: () => {
@@ -509,7 +561,7 @@ function HelpFlow() {
 
   if (step === 2) {
     return (
-      <Shell {...shell} step={2} tone={a && !assessing ? caseTone(a) : null} onBack={() => setStep(1)} action={{ label: t(lang, "common.next"), onClick: next2, disabled: !a || assessing }}>
+      <Shell {...shell} step={2} tone={a && !assessing ? caseTone(a) : null} onBack={back(() => setStep(1))} action={{ label: t(lang, "common.next"), onClick: next2, disabled: !a || assessing }}>
         {a && (assessed?.key === assessKey || !assessFailed) ? (
           <StepCheck
             lang={lang}
