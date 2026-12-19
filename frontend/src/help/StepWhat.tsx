@@ -1,5 +1,6 @@
 "use client";
-// Screen 1: what happened? The text box, the wide mic pill under it, then
+// Screen 1: what happened? The wide mic pill first (the main way in) with the
+// Bangla/English switch beside it, the text box under it for typing, then
 // 10 smaller tiles, 3 per row, "Something else" across the last row.
 import { useRef } from "react";
 import { CheckIcon, TYPE_ICON } from "./icons";
@@ -41,6 +42,7 @@ export function StepWhat({
         <h1 className="text-[33px] font-bold leading-tight">{t(lang, "help.title")}</h1>
       </div>
 
+      <Voice lang={lang} onText={addText} />
       <label className="block">
         <span className="sr-only">{t(lang, "help.describe")}</span>
         <textarea
@@ -56,7 +58,6 @@ export function StepWhat({
           }`}
         />
       </label>
-      <Voice lang={lang} onText={addText} />
 
       <p className="text-sm font-semibold text-ink">{t(lang, "help.orTap")}</p>
 

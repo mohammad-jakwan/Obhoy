@@ -33,13 +33,14 @@ function inAppBrowser(): boolean {
 }
 
 const noSubscribe = () => () => {};
-/** Each voice language in its own script, as on the "Speaking:" line. */
-const NATIVE = { bn: "বাংলা", en: "English" } as const;
 
 type VoiceNote = null | "listening" | "nothing" | "blocked" | "failed" | "none";
 
 /** The longest one press keeps listening, pauses included. */
 const MAX_LISTEN_MS = 60_000;
+
+/** The switch's two labels, each in its own script. */
+const SHORT = { bn: "বাং", en: "EN" } as const;
 
 export function Voice({ lang, onText }: { lang: Lang; onText: (text: string) => void }) {
   // The speaking language starts as the screen's language and follows it, until the family changes it here.
@@ -167,43 +168,45 @@ export function Voice({ lang, onText }: { lang: Lang; onText: (text: string) => 
 
   return (
     <div className="flex flex-col gap-1.5">
-      <button
-        type="button"
-        onClick={listening ? stop : start}
-        aria-label={listening ? t(lang, "voice.stop") : t(lang, "voice.start")}
-        aria-pressed={listening}
-        className={`flex min-h-[64px] w-full items-center gap-3 rounded-full bg-wine py-2 pl-2.5 pr-5 text-left text-white shadow-[0_4px_14px_rgb(140_28_46/0.22)] ${listening ? "wave-on" : ""}`}
-      >
-        <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-white/85 ${listening ? "bg-white/20" : ""}`}>
-          <MicIcon />
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-lg font-bold leading-tight">{t(lang, listening ? "voice.pill.on" : "voice.pill")}</span>
-          <span className="text-sm leading-tight text-white/85">{t(lang, listening ? "voice.pill.onHint" : "voice.pill.hint")}</span>
-        </span>
-        {/* Sound-wave mark */}
-        <span className="flex h-6 items-center gap-[3px]" aria-hidden>
-          {[10, 18, 24, 16, 10].map((h, i) => (
-            <span key={i} className="wave-bar w-[3px] rounded-full bg-white/90" style={{ height: h }} />
-          ))}
-        </span>
-      </button>
-      <p className="flex flex-wrap items-center gap-x-1.5 px-1 text-sm text-ink-2">
-        <span>{t(lang, "voice.speaking")}</span>
-        <span lang={voiceLang} className="font-bold text-ink">
-          {NATIVE[voiceLang]}
-        </span>
-        <span aria-hidden>·</span>
+      <div className="flex items-stretch gap-2">
         <button
           type="button"
-          disabled={listening}
-          onClick={() => setVoiceLang((v) => (v === "bn" ? "en" : "bn"))}
-          aria-label={t(lang, "voice.change", { lang: NATIVE[voiceLang === "bn" ? "en" : "bn"] })}
-          className="min-h-11 font-semibold text-wine disabled:opacity-50"
+          onClick={listening ? stop : start}
+          aria-label={listening ? t(lang, "voice.stop") : t(lang, "voice.start")}
+          aria-pressed={listening}
+          className={`flex min-h-[64px] min-w-0 flex-1 items-center gap-3 rounded-full bg-wine py-2 pl-2.5 pr-5 max-[400px]:pr-3 text-left text-white shadow-[0_4px_14px_rgb(140_28_46/0.22)] ${listening ? "wave-on" : ""}`}
         >
-          {t(lang, "voice.changeShort")}
+          <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-white/85 ${listening ? "bg-white/20" : ""}`}>
+            <MicIcon />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-lg font-bold leading-tight">{t(lang, listening ? "voice.pill.on" : "voice.pill")}</span>
+            <span className="text-sm leading-tight text-white/85">{t(lang, listening ? "voice.pill.onHint" : "voice.pill.hint")}</span>
+          </span>
+          {/* Sound-wave mark */}
+          <span className="flex h-6 items-center gap-[3px] max-[400px]:hidden" aria-hidden>
+            {[10, 18, 24, 16, 10].map((h, i) => (
+              <span key={i} className="wave-bar w-[3px] rounded-full bg-white/90" style={{ height: h }} />
+            ))}
+          </span>
         </button>
-      </p>
+        <div role="radiogroup" aria-label={t(lang, "voice.speaking")} className="flex w-[60px] shrink-0 flex-col overflow-hidden rounded-[20px] border border-line bg-white/85">
+          {(["bn", "en"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              role="radio"
+              aria-checked={voiceLang === v}
+              disabled={listening}
+              onClick={() => setVoiceLang(v)}
+              lang={v}
+              className={`flex min-h-8 flex-1 items-center justify-center text-sm font-bold disabled:opacity-60 ${voiceLang === v ? "bg-wine text-white" : "text-ink-2"}`}
+            >
+              {SHORT[v]}
+            </button>
+          ))}
+        </div>
+      </div>
       {noteText ? (
         <div className="fixed inset-x-4 bottom-24 z-[1001] mx-auto max-w-[448px]">
           <Note tone={note === "listening" ? "grey" : "amber"}>{noteText}</Note>

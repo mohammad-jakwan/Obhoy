@@ -239,8 +239,6 @@ const T = {
   "voice.pill.on": { en: "Listening…", bn: "শুনছি…" },
   "voice.pill.onHint": { en: "Tap to stop", bn: "থামাতে চাপুন" },
   "voice.speaking": { en: "Speaking:", bn: "বলার ভাষা:" },
-  "voice.changeShort": { en: "Change", bn: "বদলান" },
-  "voice.change": { en: "Change the speaking language to {lang}", bn: "বলার ভাষা বদলে {lang} করুন" },
   "voice.start": { en: "Speak", bn: "বলুন" },
   "voice.stop": { en: "Stop", bn: "থামান" },
   "voice.lang": { en: "Language you speak", bn: "আপনি কোন ভাষায় বলবেন" },
