@@ -10,7 +10,7 @@ import { DANGER, NOW_QUESTION, NOW_QUESTION_ANY, TYPE_NAME, pick, t, type Lang, 
 
 /** Same order as the Triage desk: A+ B+ O+ AB+ / A- B- O- AB-. */
 const BLOOD_CHIPS = ["A+", "B+", "O+", "AB+", "A-", "B-", "O-", "AB-"];
-const TIME_CRITICAL = new Set(["heart", "stroke", "snakebite", "poisoning"]);
+const TIME_CRITICAL = new Set(["heart", "stroke", "snakebite", "poisoning", "breathing"]);
 
 const LEVEL_STYLE: Record<Level, string> = {
   red: "bg-danger text-white",

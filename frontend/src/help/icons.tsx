@@ -64,6 +64,23 @@ export const TYPE_ICON: Record<EmergencyType, ReactNode> = {
       <path d="M9.5 14.5 14.5 17M14.5 14.5 9.5 17" />
     </Icon>
   ),
+  breathing: (
+    <Icon>
+      <path d="M12 4v7M12 11c-1 2-4 2-5 5-.7 2 0 4 2 4 2.5 0 3-3 3-5M12 11c1 2 4 2 5 5 .7 2 0 4-2 4-2.5 0-3-3-3-5" />
+    </Icon>
+  ),
+  fever: (
+    <Icon>
+      <path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0Z" />
+      <path d="M12 9v7" />
+    </Icon>
+  ),
+  vomiting: (
+    <Icon>
+      <path d="M12 3c-3 4.5-5 7.5-5 10.5a5 5 0 0 0 10 0C17 10.5 15 7.5 12 3Z" />
+      <path d="M10 14.5a2 2 0 0 0 2 2" />
+    </Icon>
+  ),
   other: (
     <Icon>
       <path d="M12 3v18M3 12h18" />

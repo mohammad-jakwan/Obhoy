@@ -97,8 +97,8 @@ const T = {
   "foot.formula": { en: "Shortfall = expected ICU need from the last 28 days, minus ICU beds available.", bn: "ঘাটতি = গত ২৮ দিনের হিসাবে প্রত্যাশিত আইসিইউ প্রয়োজন, বাদ খালি আইসিইউ বেড।" },
   "foot.sources": { en: "Sources", bn: "উৎস" },
   "foot.sourcesText": {
-    en: "ICU beds: what each hospital's desk saves on Obhoy Triage. Need and couldn't place: emergencies sent through Obhoy Help. Emergencies that can need an ICU bed: injury, heart, stroke, burns, snakebite, poisoning. District boundaries: BBS / OCHA ROAP via geoBoundaries (CC BY 3.0 IGO). Map: © OpenStreetMap contributors.",
-    bn: "আইসিইউ বেড: প্রতিটি হাসপাতালের ডেস্ক Obhoy Triage-এ যা সংরক্ষণ করে। প্রয়োজন ও জায়গা না পাওয়া: Obhoy Help দিয়ে পাঠানো জরুরি অবস্থা। যেসব জরুরি অবস্থায় আইসিইউ লাগতে পারে: আঘাত, হৃদ্‌রোগ, স্ট্রোক, পোড়া, সাপে কাটা, বিষক্রিয়া। জেলার সীমানা: BBS / OCHA ROAP, geoBoundaries (CC BY 3.0 IGO)। মানচিত্র: © OpenStreetMap contributors।",
+    en: "ICU beds: what each hospital's desk saves on Obhoy Triage. Need and couldn't place: emergencies sent through Obhoy Help. Emergencies that can need an ICU bed: injury, heart, stroke, burns, snakebite, poisoning, breathing trouble. District boundaries: BBS / OCHA ROAP via geoBoundaries (CC BY 3.0 IGO). Map: © OpenStreetMap contributors.",
+    bn: "আইসিইউ বেড: প্রতিটি হাসপাতালের ডেস্ক Obhoy Triage-এ যা সংরক্ষণ করে। প্রয়োজন ও জায়গা না পাওয়া: Obhoy Help দিয়ে পাঠানো জরুরি অবস্থা। যেসব জরুরি অবস্থায় আইসিইউ লাগতে পারে: আঘাত, হৃদ্‌রোগ, স্ট্রোক, পোড়া, সাপে কাটা, বিষক্রিয়া, শ্বাসকষ্ট। জেলার সীমানা: BBS / OCHA ROAP, geoBoundaries (CC BY 3.0 IGO)। মানচিত্র: © OpenStreetMap contributors।",
   },
   "foot.demo": { en: "Demo data: the hospitals marked Demo and the history before today are fictional; real desks' beds and real Help cases are added in.", bn: "ডেমো ডেটা: 'ডেমো' চিহ্নিত হাসপাতাল ও আজকের আগের ইতিহাস কাল্পনিক; আসল ডেস্কের বেড ও আসল Help কেস যোগ করা আছে।" },
 
@@ -156,6 +156,10 @@ const T = {
   "type.dengue": { en: "Dengue", bn: "ডেঙ্গু" },
   "type.snakebite": { en: "Snakebite", bn: "সাপে কাটা" },
   "type.poisoning": { en: "Poisoning", bn: "বিষক্রিয়া" },
+  // NEW
+  "type.breathing": { en: "Breathing trouble", bn: "শ্বাসকষ্ট" },
+  "type.fever": { en: "High fever", bn: "তীব্র জ্বর" },
+  "type.vomiting": { en: "Diarrhoea or vomiting", bn: "ডায়রিয়া বা বমি" },
   "type.other": { en: "Something else", bn: "অন্য কিছু" },
   "unplaced.others": { en: "Others", bn: "অন্যান্য" },
   "unplaced.none": { en: "Every emergency in this division found a hospital in the last 7 days.", bn: "গত ৭ দিনে এই বিভাগের প্রতিটি জরুরি অবস্থা হাসপাতাল পেয়েছে।" },

@@ -17,7 +17,7 @@ export const isWaiting = (r: DeskRequest, now: number) => r.status === "waiting"
 /** True while the patient is on the way here (or the hold just ended). */
 export const isComing = (r: DeskRequest) => r.status === "accepted" && (r.case.status === "accepted" || r.case.status === "hold_expired");
 
-const TIME_CRITICAL = new Set(["heart", "stroke", "snakebite", "poisoning"]);
+const TIME_CRITICAL = new Set(["heart", "stroke", "snakebite", "poisoning", "breathing"]);
 const DOCTOR_KEY = "obhoy.triage.doctor";
 export const readDoctor = () => {
   try {

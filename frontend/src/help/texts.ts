@@ -5,9 +5,13 @@
 export type Lang = "bn" | "en";
 
 export const EMERGENCY_TYPES = [
-  "maternal", "injury", "child", "heart", "stroke", "burns", "dengue", "snakebite", "poisoning", "other",
+  "maternal", "injury", "child", "heart", "stroke", "burns", "dengue", "snakebite", "poisoning", "breathing", "fever", "vomiting", "other",
 ] as const;
 export type EmergencyType = (typeof EMERGENCY_TYPES)[number];
+
+/** The step 1 grid (as designed). The other types come from the words, or from the small "More" row under the grid. */
+export const TILE_TYPES: readonly EmergencyType[] = ["maternal", "injury", "child", "heart", "stroke", "burns", "dengue", "snakebite", "poisoning", "other"];
+export const MORE_TYPES: readonly EmergencyType[] = ["breathing", "fever", "vomiting"];
 
 type Pair = { en: string; bn: string };
 
@@ -25,6 +29,10 @@ export const TILES: Record<EmergencyType, { name: Pair; hint: Pair }> = {
   snakebite: { name: { en: "Snakebite", bn: "সাপে কাটা" }, hint: { en: "Any snake, even harmless-looking", bn: "যেকোনো সাপ, নিরীহ মনে হলেও" } },
   // NEW
   poisoning: { name: { en: "Poisoning", bn: "বিষক্রিয়া" }, hint: { en: "Pesticide, kerosene, too many pills", bn: "কীটনাশক, কেরোসিন, বেশি ওষুধ" } },
+  // NEW (not on the grid: shown in the small row under it)
+  breathing: { name: { en: "Breathing trouble", bn: "শ্বাসকষ্ট" }, hint: { en: "Asthma, can't catch breath", bn: "হাঁপানি, দম নিতে কষ্ট" } },
+  fever: { name: { en: "High fever", bn: "তীব্র জ্বর" }, hint: { en: "Fever that won't come down", bn: "জ্বর কমছে না" } },
+  vomiting: { name: { en: "Diarrhoea or vomiting", bn: "ডায়রিয়া বা বমি" }, hint: { en: "Loose motions, vomiting again and again", bn: "পাতলা পায়খানা, বারবার বমি" } },
   other: { name: { en: "Something else", bn: "অন্য কিছু" }, hint: { en: "Tell us in your own words", bn: "নিজের ভাষায় জানান" } },
 };
 
@@ -39,6 +47,10 @@ export const TYPE_NAME: Record<EmergencyType, Pair> = {
   dengue: { en: "Dengue", bn: "ডেঙ্গু" },
   snakebite: { en: "Snakebite", bn: "সাপে কাটা" },
   poisoning: { en: "Poisoning", bn: "বিষক্রিয়া" },
+  // NEW
+  breathing: { en: "Breathing trouble or asthma", bn: "শ্বাসকষ্ট বা হাঁপানি" },
+  fever: { en: "High fever", bn: "তীব্র জ্বর" },
+  vomiting: { en: "Diarrhoea or vomiting", bn: "ডায়রিয়া বা বমি" },
   other: { en: "Something else", bn: "অন্য কিছু" },
 };
 
@@ -110,6 +122,19 @@ export const DANGER: Record<string, Pair> = {
   "poisoning.fits": { en: "Having fits?", bn: "খিঁচুনি হচ্ছে?" },
   "poisoning.pesticide": { en: "Heavy sweating, drooling, or tiny pupils?", bn: "প্রচুর ঘাম, মুখ দিয়ে লালা পড়া, বা চোখের মণি খুব ছোট?" },
   "poisoning.corrosive": { en: "Swallowed kerosene, acid or a cleaning liquid?", bn: "কেরোসিন, এসিড বা পরিষ্কারের তরল খেয়ে ফেলেছেন?" },
+  // NEW (drafts from WHO triage danger signs)
+  "breathing.speak": { en: "Can't speak a full sentence because of breath?", bn: "দম নিয়ে পুরো বাক্য বলতে পারছেন না?" },
+  "breathing.blue": { en: "Lips or face blue or grey?", bn: "ঠোঁট বা মুখ নীল বা ধূসর হয়ে গেছে?" },
+  "breathing.chest": { en: "Breathing very fast or noisy, or the chest pulls in with each breath?", bn: "খুব দ্রুত বা শব্দ করে শ্বাস নিচ্ছেন, বা প্রতি শ্বাসে বুক ভেতরে ঢুকে যাচ্ছে?" },
+  "breathing.inhaler": { en: "Inhaler or nebuliser not helping?", bn: "ইনহেলার বা নেবুলাইজারে কাজ হচ্ছে না?" },
+  "fever.neck": { en: "Stiff neck, or a rash that doesn't fade when pressed with a glass?", bn: "ঘাড় শক্ত, বা গ্লাস দিয়ে চাপলেও না মেলানো ফুসকুড়ি?" },
+  "fever.sleepy": { en: "Very sleepy, confused or hard to wake?", bn: "খুব ঘুমঘুম, এলোমেলো কথা, বা জাগানো কঠিন?" },
+  "fever.fits": { en: "Fits or shaking they can't control?", bn: "খিঁচুনি হচ্ছে?" },
+  "fever.drink": { en: "Can't drink, or no urine for 8 hours or more?", bn: "কিছু খেতে পারছেন না, বা ৮ ঘণ্টার বেশি প্রস্রাব হয়নি?" },
+  "vomiting.water": { en: "Can't keep any water or saline down?", bn: "পানি বা স্যালাইন কিছুই পেটে থাকছে না?" },
+  "vomiting.weak": { en: "Very weak, sleepy or dizzy when standing?", bn: "খুব দুর্বল, ঘুমঘুম, বা দাঁড়ালে মাথা ঘোরে?" },
+  "vomiting.dry": { en: "Sunken eyes, very dry mouth, or no urine for 6 hours or more?", bn: "চোখ বসে গেছে, মুখ খুব শুকনো, বা ৬ ঘণ্টার বেশি প্রস্রাব হয়নি?" },
+  "vomiting.blood": { en: "Blood in the vomit or stool, or black stool?", bn: "বমি বা পায়খানায় রক্ত, বা কালো পায়খানা?" },
   "other.unconscious": { en: "Unconscious, or not breathing normally?", bn: "অজ্ঞান, বা স্বাভাবিকভাবে শ্বাস নিচ্ছেন না?" },
   "other.bleeding": { en: "Heavy bleeding?", bn: "প্রচুর রক্তপাত?" },
   "other.severe": { en: "Severe pain, fits, or suddenly very unwell?", bn: "তীব্র ব্যথা, খিঁচুনি, বা হঠাৎ খুব অসুস্থ?" },
@@ -132,6 +157,10 @@ export const TIPS: Record<EmergencyType, Pair> = {
     en: "Don't make them vomit. Bring the bottle or packet. Wash pesticide off the skin and remove soaked clothes. Lay an unconscious person on their side.",
     bn: "বমি করানোর চেষ্টা করবেন না। বোতল বা প্যাকেটটা সঙ্গে আনুন। ত্বক থেকে কীটনাশক ধুয়ে ফেলুন, ভেজা কাপড় খুলে দিন। অজ্ঞান হলে কাত করে শুইয়ে দিন।",
   },
+  // NEW
+  breathing: { en: "Help them sit upright and stay calm. If they have an inhaler, help them use it.", bn: "রোগীকে সোজা করে বসান, শান্ত রাখুন। ইনহেলার থাকলে ব্যবহার করতে সাহায্য করুন।" },
+  fever: { en: "Give small sips of water and paracetamol as the packet says. Cool them with a damp cloth.", bn: "অল্প অল্প পানি দিন, প্যাকেটের নিয়মে প্যারাসিটামল দিন। ভেজা কাপড় দিয়ে শরীর মুছে দিন।" },
+  vomiting: { en: "Give oral saline in small sips, often, even if they vomit. Keep giving fluids on the way.", bn: "বারবার অল্প অল্প করে খাবার স্যালাইন দিন, বমি হলেও। পথেও তরল দিতে থাকুন।" },
   other: { en: "Stay with the person. If breathing stops, call 999 now.", bn: "রোগীর পাশে থাকুন। শ্বাস বন্ধ হলে এখনই ৯৯৯-এ কল করুন।" },
 };
 
@@ -195,6 +224,8 @@ const T = {
 
   "help.title": { en: "What happened?", bn: "কী হয়েছে?" },
   "help.orTap": { en: "Or tap one", bn: "অথবা একটি বেছে নিন" },
+  // NEW
+  "help.more": { en: "More:", bn: "আরও:" },
   "help.describe": { en: "Tell us in your own words", bn: "নিজের ভাষায় জানান" },
   // NEW (Bangla)
   "help.describe.placeholder": { en: "Or type: my mother has chest pain...", bn: "অথবা লিখুন: মায়ের বুকে ব্যথা..." },

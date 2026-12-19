@@ -5,7 +5,7 @@ import { useRef } from "react";
 import { CheckIcon, TYPE_ICON } from "./icons";
 import { Note } from "./Shell";
 import { Voice } from "./Voice";
-import { EMERGENCY_TYPES, TILES, pick, t, type EmergencyType, type Lang } from "./texts";
+import { MORE_TYPES, TILES, TILE_TYPES, pick, t, type EmergencyType, type Lang } from "./texts";
 
 export function StepWhat({
   lang,
@@ -61,7 +61,7 @@ export function StepWhat({
       <p className="text-sm font-semibold text-ink">{t(lang, "help.orTap")}</p>
 
       <div className="glass grid grid-cols-3 gap-1.5 p-2">
-        {EMERGENCY_TYPES.map((k) => {
+        {TILE_TYPES.map((k) => {
           const selected = type === k;
           return (
             <button
@@ -83,6 +83,28 @@ export function StepWhat({
                   <CheckIcon />
                 </span>
               ) : null}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Three more types as small chips, so the grid stays as designed. */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-sm text-ink-2">{t(lang, "help.more")}</span>
+        {MORE_TYPES.map((k) => {
+          const selected = type === k;
+          return (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => choose(k)}
+              className={`flex h-9 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold ${
+                selected ? "border-wine bg-white text-wine" : "border-line bg-white/70 text-ink"
+              }`}
+            >
+              <span className={`[&>svg]:h-[18px] [&>svg]:w-[18px] ${selected ? "text-wine" : "text-ink-2"}`}>{TYPE_ICON[k]}</span>
+              {pick(lang, TILES[k].name)}
             </button>
           );
         })}
