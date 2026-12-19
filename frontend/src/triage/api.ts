@@ -42,6 +42,9 @@ export interface Desk {
   antivenomVials: number;
   antivenomUpdatedAt: string | null;
   prices: { emergencyType: EmergencyType; depositBdt: number; minBdt: number; maxBdt: number; updatedAt: string }[];
+  /** This hospital's named doctors, on duty first (missing on older servers; empty until the doctors migration). */
+  doctors?: Doctor[];
+  doctorsReady?: boolean;
   acceptedToday: number;
   avgAnswerSeconds: number | null;
   /** Mass casualty alerts for this hospital's district (missing on older servers). */
@@ -49,6 +52,18 @@ export interface Desk {
 }
 
 export type StockLabel = "None" | "Limited" | "Available";
+
+/** A named doctor at the hospital (fictional in the demo). */
+export interface Doctor {
+  id: string;
+  name: string;
+  specialty: string;
+  onDuty: boolean;
+  updatedAt: string;
+}
+
+/** Who sees the patient: one of the hospital's doctors, a typed name, or nobody yet. */
+export type DoctorPick = { doctorId?: string; doctorName?: string };
 
 /** What a case needs from a hospital (the same rule as the matching). */
 export interface Needs {
@@ -189,8 +204,8 @@ export const getRequests = (token: string) =>
   // serverTime is missing on servers older than the Triage desk API.
   call<{ serverTime?: string; requests: DeskRequest[]; unread: number | null }>("/triage/requests", token);
 export const markRead = (token: string, id: string) => post(`/triage/requests/${id}/read`, token);
-export const accept = (token: string, id: string, doctorName: string) =>
-  post<{ status: "accepted"; holdUntil: string }>(`/triage/requests/${id}/accept`, token, { doctorName });
+export const accept = (token: string, id: string, pick: DoctorPick) =>
+  post<{ status: "accepted"; holdUntil: string }>(`/triage/requests/${id}/accept`, token, pick);
 /** Forward: the next best hospital is asked at once (asked 0: nobody left to ask). */
 export const redirect = (token: string, id: string, reason: string) => post<{ status: string; asked?: number }>(`/triage/requests/${id}/redirect`, token, { reason });
 export const arrived = (token: string, id: string) => post(`/triage/requests/${id}/arrived`, token);

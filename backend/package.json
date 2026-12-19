@@ -20,6 +20,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:seed-radar": "tsx prisma/seed-radar-demo.ts",
+    "db:seed-doctors": "tsx prisma/seed-doctors.ts",
     "db:studio": "prisma studio",
     "test": "tsx --test --test-concurrency=1 \"test/**/*.test.ts\""
   },

@@ -324,11 +324,44 @@ export function DoctorsPage({ lang, desk, now }: { lang: Lang; desk: Desk; now: 
     </section>
   );
   const cap = (s: string) => (lang === "en" ? s[0]!.toUpperCase() + s.slice(1) : s);
+  const doctors = desk.doctors ?? [];
   return (
     <div className="flex flex-col gap-3">
+      <section className={`${PANEL} flex flex-col`} aria-label={tt(lang, "doc.named")}>
+        <h2 className="flex items-baseline justify-between border-b border-t-line px-5 py-3 text-lg font-semibold text-t-ink">
+          {tt(lang, "doc.named")}
+          {doctors.length ? (
+            <span className="text-[13px] font-normal text-t-ink-3">{tt(lang, "doc.count", { n: doctors.filter((d) => d.onDuty).length, total: doctors.length })}</span>
+          ) : null}
+        </h2>
+        {doctors.length ? (
+          <table className="w-full text-left">
+            <thead className="sr-only">
+              <tr>
+                <th>{tt(lang, "doc.doctors")}</th>
+                <th>{tt(lang, "doc.specialty")}</th>
+                <th>{tt(lang, "doc.on")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {doctors.map((d) => (
+                <tr key={d.id} className="border-b border-t-line last:border-0">
+                  <td className="px-5 py-3 text-[15px] font-medium text-t-ink">{d.name}</td>
+                  <td className="px-3 py-3 text-[15px] text-t-ink-2">{cap(pick(lang, SPEC[d.specialty] ?? { en: d.specialty, bn: d.specialty }))}</td>
+                  <td className="px-5 py-3 text-right">
+                    <OnOff on={d.onDuty} onText={tt(lang, "doc.on")} offText={tt(lang, "doc.off")} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="px-5 py-4 text-sm text-t-ink-2">{tt(lang, desk.doctorsReady === false ? "doc.namedNotReady" : "doc.namedNone")}</p>
+        )}
+      </section>
       <div className="grid gap-4 lg:grid-cols-2">
         {list(
-          tt(lang, "doc.doctors"),
+          tt(lang, "doc.specialists"),
           desk.specialists,
           (s) => ({ key: s.specialty, name: cap(pick(lang, SPEC[s.specialty] ?? { en: s.specialty, bn: s.specialty })), on: s.onDuty, at: s.updatedAt }),
           tt(lang, "doc.on"),

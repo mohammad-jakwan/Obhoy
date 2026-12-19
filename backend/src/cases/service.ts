@@ -380,10 +380,23 @@ export class CaseService {
 
   // ------------------------------------------------------------ hospital desk
 
-  async accept(user: AuthUser, requestId: string, doctorName: string) {
+  /**
+   * Take the patient. The doctor is optional: one of this hospital's doctors
+   * (doctorId), or a typed name; the family sees "Dr X will see you".
+   */
+  async accept(user: AuthUser, requestId: string, pick: { doctorId?: string; doctorName?: string } = {}) {
     const now = this.now();
     const out = await this.inTx(async (tx) => {
       const { q, c } = await this.lockRequest(tx, user, requestId);
+      let doctorName: string | null = pick.doctorName?.trim() || null;
+      if (pick.doctorId) {
+        const d = await tx.doctor.findFirst({ where: { id: pick.doctorId, hospitalId: q.hospitalId }, select: { name: true } }).catch((err) => {
+          if (isMissingTable(err)) return null; // doctors migration not run yet
+          throw err;
+        });
+        if (!d) throw new HttpError(400, "No such doctor at this hospital", { reason: "unknown_doctor" });
+        doctorName = d.name;
+      }
       if (c.status !== "asking") {
         throw new HttpError(409, c.acceptedHospitalId && c.acceptedHospitalId !== q.hospitalId ? "Another hospital has already taken this patient" : "This case is closed", {
           reason: c.acceptedHospitalId && c.acceptedHospitalId !== q.hospitalId ? "already_taken" : "closed",
@@ -413,7 +426,7 @@ export class CaseService {
         data: { status: "accepted", acceptedHospitalId: q.hospitalId, acceptedUnit: unit, acceptedAt: now, doctorName, holdUntil, bedHeld, roundDeadline: null },
       });
 
-      await this.event(tx, c.id, "accepted", { hospitalId: q.hospitalId, doctorName, unit, holdUntil, bedHeld }, now);
+      await this.event(tx, c.id, "accepted", { hospitalId: q.hospitalId, doctorName, ...(pick.doctorId ? { doctorId: pick.doctorId } : {}), unit, holdUntil, bedHeld }, now);
       if (others.length) await this.event(tx, c.id, "withdrawn", { hospitals: others.map((o) => o.hospitalId) }, now);
       return { caseId: c.id, touched: [q.hospitalId, ...others.map((o) => o.hospitalId)], holdUntil };
     });

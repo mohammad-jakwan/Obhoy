@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { ambulanceAt, demoTripMs } from "@/help/ambulance";
 import { PhoneIcon } from "@/help/icons";
 import { DANGER, EQUIP, SPEC, TYPE_NAME, UNIT, missingBloodLabel, pick, type EmergencyType, type Lang } from "@/help/texts";
-import { BLOOD_GROUPS, type DeskRequest, type Level, type Missing, type Needs, type RoadRoute } from "./api";
+import { BLOOD_GROUPS, type DeskRequest, type Doctor, type DoctorPick, type Level, type Missing, type Needs, type RoadRoute } from "./api";
 import { TriageMap } from "./TriageMap";
 import { ago, clock, groupPhone, num, timeOfDay, tt, type TriageKey } from "./texts";
 import { AskedTag, CheckIcon, CheckTag, ForwardIcon, TIME_TEXT, TimeBar, UrgencyPill, timeTone } from "./ui";
@@ -109,7 +109,7 @@ const INPUT = "h-11 w-full rounded-[4px] border border-t-line bg-white px-3 text
 export type AcceptResult = { refused: Missing[] } | undefined;
 
 export interface Actions {
-  accept: (id: string, doctorName: string) => Promise<AcceptResult>;
+  accept: (id: string, pick: DoctorPick) => Promise<AcceptResult>;
   forward: (id: string, reason: string) => Promise<void>;
   change: (id: string, level: Level, type: EmergencyType, reason: string) => Promise<void>;
   arrived: (id: string) => Promise<void>;
@@ -137,35 +137,50 @@ function useRoad(id: string, load: Actions["route"]) {
   return road.route;
 }
 
-/** The doctor's name, filled in with the last one used, then Confirm. A refusal says what is gone and offers Forward. */
+/**
+ * Accept: pick the doctor who will see the patient (optional) from the
+ * hospital's list, on duty first; with no list, a name can be typed (also
+ * optional). A refusal says what is gone and offers Forward.
+ */
 function AcceptBox({
   lang,
+  doctors,
   onAccept,
   onCancel,
   onForwardInstead,
   compact = false,
 }: {
   lang: Lang;
-  onAccept: (doctor: string) => Promise<AcceptResult>;
+  doctors: Doctor[];
+  onAccept: (pick: DoctorPick) => Promise<AcceptResult>;
   onCancel: () => void;
   onForwardInstead: () => void;
   compact?: boolean;
 }) {
-  const [doctor, setDoctor] = useState(readDoctor);
+  const [doctorId, setDoctorId] = useState("");
+  const [typed, setTyped] = useState(readDoctor);
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<Missing[] | null>(null);
-  const ok = doctor.trim().length >= 2;
+  const useList = doctors.length > 0;
+  // A typed name is optional, but one letter is not a name.
+  const ok = useList || typed.trim().length === 0 || typed.trim().length >= 2;
   async function go() {
     if (!ok) return;
     setBusy(true);
     try {
-      saveDoctor(doctor.trim());
-      const out = await onAccept(doctor.trim());
+      let pick: DoctorPick = {};
+      if (useList) pick = doctorId ? { doctorId } : {};
+      else if (typed.trim()) {
+        saveDoctor(typed.trim());
+        pick = { doctorName: typed.trim() };
+      }
+      const out = await onAccept(pick);
       setRefused(out?.refused ?? null);
     } finally {
       setBusy(false);
     }
   }
+  const spec = (d: Doctor) => pick(lang, SPEC[d.specialty] ?? { en: d.specialty, bn: d.specialty });
   if (refused) {
     const items = refused.length ? refused.map((m) => missingText(lang, m)).join(", ") : tt(lang, "needs.what");
     return (
@@ -192,8 +207,20 @@ function AcceptBox({
       className={`flex flex-col gap-2 ${compact ? "" : "rounded-[4px] border border-t-line bg-white p-3"}`}
     >
       <label className="flex flex-col gap-1 text-sm font-semibold text-t-ink-2">
-        {tt(lang, "accept.doctor")}
-        <input autoFocus value={doctor} onChange={(e) => setDoctor(e.target.value)} maxLength={80} placeholder="Dr. …" className={INPUT} />
+        {tt(lang, "accept.pickDoctor")}
+        {useList ? (
+          <select autoFocus value={doctorId} onChange={(e) => setDoctorId(e.target.value)} className={`${INPUT} font-normal`}>
+            <option value="">{tt(lang, "accept.noDoctor")}</option>
+            {doctors.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name} · {spec(d)}
+                {d.onDuty ? "" : ` · ${tt(lang, "accept.offDuty")}`}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <input autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={80} placeholder="Dr. …" className={INPUT} />
+        )}
       </label>
       {!compact ? <p className="text-xs text-t-ink-3">{tt(lang, "accept.note")}</p> : null}
       <div className="flex gap-2">
@@ -369,6 +396,7 @@ export function CaseRow({
   onOpen,
   actions,
   withForward = false,
+  doctors = [],
 }: {
   lang: Lang;
   r: DeskRequest;
@@ -376,6 +404,8 @@ export function CaseRow({
   selected: boolean;
   onOpen: () => void;
   actions: Actions | null;
+  /** The hospital's doctors, for the pick on Accept. */
+  doctors?: Doctor[];
   /** Incoming cases: Forward beside Accept on each waiting row. */
   withForward?: boolean;
 }) {
@@ -447,7 +477,7 @@ export function CaseRow({
       </div>
       {waiting && accepting && actions ? (
         <div className="px-4 pb-3">
-          <AcceptBox lang={lang} compact onAccept={(d) => actions.accept(r.id, d)} onCancel={() => setOpen("none")} onForwardInstead={() => setOpen("forward")} />
+          <AcceptBox lang={lang} compact doctors={doctors} onAccept={(d) => actions.accept(r.id, d)} onCancel={() => setOpen("none")} onForwardInstead={() => setOpen("forward")} />
         </div>
       ) : null}
       {waiting && open === "forward" && actions ? (
@@ -477,12 +507,15 @@ export function CaseDetail({
   now,
   actions,
   hospital,
+  doctors = [],
 }: {
   lang: Lang;
   r: DeskRequest;
   now: number;
   actions: Actions;
   hospital: { lat: number; lng: number } | null;
+  /** The hospital's doctors, for the pick on Accept. */
+  doctors?: Doctor[];
 }) {
   const [mode, setMode] = useState<"none" | "accept" | "forward">("none");
   const [changing, setChanging] = useState(false);
@@ -673,7 +706,7 @@ export function CaseDetail({
       {waiting ? (
         <div className="shrink-0 pt-4">
         {mode === "accept" ? (
-          <AcceptBox lang={lang} onAccept={(d) => actions.accept(r.id, d)} onCancel={() => setMode("none")} onForwardInstead={() => setMode("forward")} />
+          <AcceptBox lang={lang} doctors={doctors} onAccept={(d) => actions.accept(r.id, d)} onCancel={() => setMode("none")} onForwardInstead={() => setMode("forward")} />
         ) : mode === "forward" ? (
           <ForwardBox lang={lang} onForward={(reason) => actions.forward(r.id, reason)} onCancel={() => setMode("none")} />
         ) : (

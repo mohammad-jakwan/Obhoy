@@ -16,6 +16,7 @@
 import { prisma } from "../src/db.js";
 import { hashPassword } from "../src/lib/password.js";
 import { DISTRICTS, DIVISIONS } from "../src/lib/bdDistricts.js";
+import { seedDoctors } from "./doctors.js";
 import type {
   AmbulanceKind,
   BloodGroup,
@@ -359,6 +360,10 @@ async function main() {
     data: { role: "ADMIN", email: "radar@obhoy.test", displayName: "Health officials (demo)", passwordHash: await hashPassword(adminPassword) },
   });
   logins.push({ login: "Obhoy Radar (ADMIN)", email: "radar@obhoy.test" });
+
+  // Fictional named doctors for the Doctors page and the pick on Accept.
+  const doctors = await seedDoctors(prisma);
+  console.log(`Seeded ${doctors} demo doctors.`);
 
   console.log(
     `Seeded ${districts.length} districts, ${areas.length} areas, ${hospitals.length} hospitals, ${ambulances.length} ambulances.`,

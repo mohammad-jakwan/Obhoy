@@ -344,11 +344,11 @@ function Desk() {
   const actions: Actions | null = token
     ? {
         // The server checks the bed, blood and equipment again: a refusal comes back to offer Forward.
-        accept: async (id, doctorName) => {
+        accept: async (id, pick) => {
           let refused: api.Missing[] | null = null;
           await guard(async () => {
             try {
-              await api.accept(token, id, doctorName);
+              await api.accept(token, id, pick);
             } catch (e) {
               if (e instanceof api.ApiError && e.body.reason === "no_longer") refused = (e.body.missing as api.Missing[] | undefined) ?? [];
               else throw e;
@@ -474,7 +474,7 @@ function Desk() {
 
   const caseList = (rows: api.DeskRequest[], withForward = false) =>
     rows.map((r) => (
-      <CaseRow key={r.id} lang={lang} r={r} now={serverNow} selected={selected?.id === r.id} onOpen={() => open(r)} actions={actions} withForward={withForward} />
+      <CaseRow key={r.id} lang={lang} r={r} now={serverNow} selected={selected?.id === r.id} onOpen={() => open(r)} actions={actions} withForward={withForward} doctors={desk?.doctors ?? []} />
     ));
 
   const detail = (
@@ -485,7 +485,7 @@ function Desk() {
         </button>
       ) : null}
       {selected && actions ? (
-        <CaseDetail key={selected.id} lang={lang} r={selected} now={serverNow} actions={actions} hospital={hospitalPoint} />
+        <CaseDetail key={selected.id} lang={lang} r={selected} now={serverNow} actions={actions} hospital={hospitalPoint} doctors={desk?.doctors ?? []} />
       ) : (
         <p className="py-10 text-center text-[15px] text-t-ink-2">{tt(lang, "list.pick")}</p>
       )}

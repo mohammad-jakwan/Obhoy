@@ -255,6 +255,22 @@ const T = {
   "doc.broken": { en: "Not working", bn: "বন্ধ" },
   "doc.none": { en: "Nothing on record.", bn: "কোনো তথ্য নেই।" },
   "doc.count": { en: "{n} of {total}", bn: "{total}টির মধ্যে {n}টি" },
+  // NEW
+  "doc.named": { en: "Doctors at this hospital", bn: "এই হাসপাতালের ডাক্তার" },
+  // NEW
+  "doc.namedNone": { en: "No doctors listed yet.", bn: "এখনো কোনো ডাক্তারের নাম নেই।" },
+  // NEW
+  "doc.namedNotReady": { en: "The doctors list appears once the database update has run.", bn: "ডাটাবেস হালনাগাদ হলে ডাক্তারের তালিকা দেখা যাবে।" },
+  // NEW
+  "doc.specialty": { en: "Speciality", bn: "বিশেষত্ব" },
+  // NEW
+  "doc.specialists": { en: "Specialists on duty", bn: "ডিউটিতে বিশেষজ্ঞ" },
+  // NEW
+  "accept.pickDoctor": { en: "Doctor who will see the patient (optional)", bn: "যে ডাক্তার রোগী দেখবেন (ঐচ্ছিক)" },
+  // NEW
+  "accept.noDoctor": { en: "Not chosen yet", bn: "এখনো বাছাই হয়নি" },
+  // NEW
+  "accept.offDuty": { en: "Off duty", bn: "ডিউটিতে নেই" },
 
   "forecast.empty": { en: "No forecast yet", bn: "এখনো কোনো পূর্বাভাস নেই" },
   "forecast.body": {

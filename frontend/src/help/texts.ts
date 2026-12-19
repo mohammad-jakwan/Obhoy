@@ -378,7 +378,10 @@ const T = {
     en: "Call 999 now, and go to the nearest emergency room below. We are still asking the 3 closest hospitals; each shows what it lacks.",
     bn: "এখনই ৯৯৯-এ কল করুন, আর নিচের সবচেয়ে কাছের জরুরি বিভাগে যান। তবুও সবচেয়ে কাছের ৩টি হাসপাতালকে জিজ্ঞেস করা হচ্ছে; প্রতিটিতে কী নেই তা দেখানো আছে।",
   },
-  "status.acceptedBy": { en: "{doctor} at {hospital} has accepted.", bn: "{hospital}: {doctor} গ্রহণ করেছেন।" },
+  // NEW (Bangla): accepted with no doctor chosen yet, and the doctor the desk picked.
+  "status.acceptedAt": { en: "{hospital} has accepted.", bn: "{hospital} গ্রহণ করেছে।" },
+  // NEW (Bangla)
+  "status.doctorWillSee": { en: "{doctor} will see you.", bn: "{doctor} আপনাদের দেখবেন।" },
   "status.goNow": { en: "Go to {hospital} now.", bn: "এখনই রওনা দিন: {hospital}" },
   "status.holdUntil": { en: "Your bed is held for", bn: "আপনার বেড ধরে রাখা আছে আরও" },
   "status.arrived": { en: "Patient arrived at {hospital}", bn: "রোগী পৌঁছেছেন: {hospital}" },

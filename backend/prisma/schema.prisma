@@ -310,6 +310,7 @@ model Hospital {
 
   units         HospitalUnit[]
   specialists   Specialist[]
+  doctors       Doctor[]
   equipment     Equipment[]
   bloodStock    BloodStock[]
   antivenom     AntivenomStock?
@@ -338,6 +339,21 @@ model HospitalUnit {
 }
 
 /// Which specialists are on duty right now.
+/// A named doctor at a hospital (fictional in the demo): the Doctors page lists
+/// them, and on Accept the desk may pick one, who the family sees ("Dr X will see you").
+model Doctor {
+  id         String    @id @default(uuid()) @db.Uuid
+  hospitalId String    @map("hospital_id")
+  hospital   Hospital  @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  name       String
+  specialty  Specialty
+  onDuty     Boolean   @default(false) @map("on_duty")
+  updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([hospitalId])
+  @@map("doctors")
+}
+
 model Specialist {
   hospitalId String    @map("hospital_id")
   hospital   Hospital  @relation(fields: [hospitalId], references: [id], onDelete: Cascade)

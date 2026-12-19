@@ -498,7 +498,8 @@ export function StatusView({
           ) : (
             <p className="text-xl font-bold text-wine">{t(lang, "status.acceptedEarlier")}</p>
           )}
-          <p>{t(lang, "status.acceptedBy", { doctor: s.accepted.doctorName ?? "", hospital: hName(s.accepted.hospital) })}</p>
+          <p>{t(lang, "status.acceptedAt", { hospital: hName(s.accepted.hospital) })}</p>
+          {s.accepted.doctorName ? <p className="font-semibold">{t(lang, "status.doctorWillSee", { doctor: s.accepted.doctorName })}</p> : null}
           {s.status === "accepted" ? <p className="text-lg font-semibold">{t(lang, "status.goNow", { hospital: hName(s.accepted.hospital) })}</p> : null}
           {s.status === "accepted" && s.accepted.holdUntil ? (
             <p className="flex items-baseline gap-2">

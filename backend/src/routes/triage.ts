@@ -6,7 +6,7 @@ import { assertHospitalAccess, authOf, requireRole } from "../auth/middleware.js
 import { BLOOD_LABEL, DONORS, EMERGENCY_TYPES, assessDanger, checkReasons, stockLabel, type AiReading } from "../lib/catalog.js";
 import { caseNeeds } from "../lib/plan.js";
 import { RoadRouter } from "../lib/roadRoute.js";
-import { GROUP_EVENTS, LIVE_EVENT, livePoint, pendingGroupAsk, type CaseService } from "../cases/service.js";
+import { GROUP_EVENTS, LIVE_EVENT, isMissingTable, livePoint, pendingGroupAsk, type CaseService } from "../cases/service.js";
 
 const BLOOD_IN: Record<string, BloodGroup> = {
   "A+": "A_POS", "A-": "A_NEG", "B+": "B_POS", "B-": "B_NEG", "AB+": "AB_POS", "AB-": "AB_NEG", "O+": "O_POS", "O-": "O_NEG",
@@ -26,7 +26,11 @@ const StockBody = z.object({
     .optional(),
   antivenomVials: z.number().int().min(0).max(10_000).optional(),
 });
-const AcceptBody = z.object({ doctorName: z.string().trim().min(2).max(80) });
+/** The doctor is optional: one of the hospital's doctors, or a typed name. */
+const AcceptBody = z.object({
+  doctorId: z.string().uuid().optional(),
+  doctorName: z.string().trim().min(2).max(80).optional(),
+});
 const RedirectBody = z.object({ reason: z.string().trim().min(2).max(200) });
 const ChangeBody = z.object({
   level: z.enum(Object.values(CaseLevel) as [CaseLevel, ...CaseLevel[]]),
@@ -203,6 +207,15 @@ export function triageRoutes(prisma: PrismaClient, service: CaseService, roads: 
       select: { id: true, note: true, createdAt: true, district: { select: { nameBn: true, nameEn: true } } },
     });
     const waits = accepted.map((q) => (q.answeredAt!.getTime() - q.sentAt.getTime()) / 1000).filter((s) => s >= 0);
+    // Named doctors (fictional in the demo); none until the doctors migration has run.
+    let doctorsReady = true;
+    const doctors = await prisma.doctor
+      .findMany({ where: { hospitalId }, orderBy: [{ onDuty: "desc" }, { specialty: "asc" }, { name: "asc" }], select: { id: true, name: true, specialty: true, onDuty: true, updatedAt: true } })
+      .catch((err) => {
+        if (!isMissingTable(err)) throw err;
+        doctorsReady = false;
+        return [];
+      });
     const { bloodStock, antivenom, ...rest } = h;
     res.json({
       ...rest,
@@ -210,6 +223,8 @@ export function triageRoutes(prisma: PrismaClient, service: CaseService, roads: 
       antivenomVials: antivenom?.vials ?? 0,
       antivenomUpdatedAt: antivenom?.updatedAt ?? null,
       alerts: alerts.map(({ district, ...a }) => ({ ...a, nameBn: district.nameBn, nameEn: district.nameEn })),
+      doctors,
+      doctorsReady,
       acceptedToday: accepted.length,
       avgAnswerSeconds: waits.length ? Math.round(waits.reduce((a, b) => a + b, 0) / waits.length) : null,
       dayStart,
@@ -268,8 +283,7 @@ export function triageRoutes(prisma: PrismaClient, service: CaseService, roads: 
 
   /** Take the patient: first accept wins, the bed is held 30 minutes. */
   r.post("/requests/:id/accept", requireRole("HOSPITAL_STAFF"), async (req, res) => {
-    const { doctorName } = AcceptBody.parse(req.body);
-    res.json(await service.accept(authOf(res), parseUuid(param(req.params.id)), doctorName));
+    res.json(await service.accept(authOf(res), parseUuid(param(req.params.id)), AcceptBody.parse(req.body ?? {})));
   });
 
   /** Can't take the patient, with a reason. Once nobody in the round is left waiting, the next round goes out. */
