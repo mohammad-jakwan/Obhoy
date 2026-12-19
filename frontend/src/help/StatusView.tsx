@@ -238,12 +238,6 @@ function CancelBox({ lang, code, accepted, onDone }: { lang: Lang; code: string;
   );
 }
 
-/**
- * The screen's colour on the status page: green once a bed is confirmed (or
- * the patient arrived), red when 999 comes first (nobody could take it, the
- * hold ran out, or no hospital nearby has everything), else the case's level.
- * Neutral after the family cancelled.
- */
 /** "While you wait": the card's 2 or 3 steps, its call-999 line, the sources and the disclaimer. */
 function FirstAidBox({ lang, card }: { lang: Lang; card: FirstAidCard }) {
   const sources = card.sources.join(t(lang, "aid.and"));
@@ -269,7 +263,15 @@ function FirstAidBox({ lang, card }: { lang: Lang; card: FirstAidCard }) {
   );
 }
 
+/**
+ * The screen's colour on the status page: green once a bed is confirmed (or
+ * the patient arrived), red when 999 comes first (nobody could take it, the
+ * hold ran out, or no hospital nearby has everything), else the case's level.
+ * Neutral after the family cancelled, and for a Critical case a hospital has
+ * taken: it is still an emergency, so only the "Bed confirmed" badge is green.
+ */
 export function statusTone(s: FamilyStatus): CaseTone | null {
+  if (s.status === "accepted" && s.level === "red") return null;
   if (s.status === "accepted" || s.status === "arrived") return "green";
   if (s.status === "cancelled") return null;
   if (s.status !== "asking" || s.match === "partial") return "red";
@@ -452,7 +454,11 @@ export function StatusView({
 
       {s.status === "cancelled" ? <Note>{t(lang, "cancel.done")}</Note> : null}
 
-      {s.red && !s.notice && s.status !== "cancelled" ? <Note tone="red">{t(lang, "status.red")}</Note> : null}
+      {s.status === "accepted" && s.level === "red" ? (
+        <Note tone="red">{t(lang, "status.redAccepted")}</Note>
+      ) : s.red && !s.notice && s.status !== "cancelled" ? (
+        <Note tone="red">{t(lang, "status.red")}</Note>
+      ) : null}
 
       {s.notice ? (
         <Call999 lang={lang} title={s.notice.title[lang]} body={s.notice.body[lang]} />
@@ -486,7 +492,11 @@ export function StatusView({
 
       {s.accepted && (s.status === "accepted" || s.status === "hold_expired") ? (
         <section className="glass flex flex-col gap-2 border-2 border-wine p-4">
-          <p className="text-xl font-bold text-wine">{t(lang, s.status === "accepted" ? "status.accepted" : "status.acceptedEarlier")}</p>
+          {s.status === "accepted" ? (
+            <p className="self-start rounded-full border border-ok/30 bg-ok-soft px-3 py-1 text-xl font-bold text-ok">{t(lang, "status.accepted")}</p>
+          ) : (
+            <p className="text-xl font-bold text-wine">{t(lang, "status.acceptedEarlier")}</p>
+          )}
           <p>{t(lang, "status.acceptedBy", { doctor: s.accepted.doctorName ?? "", hospital: hName(s.accepted.hospital) })}</p>
           {s.status === "accepted" ? <p className="text-lg font-semibold">{t(lang, "status.goNow", { hospital: hName(s.accepted.hospital) })}</p> : null}
           {s.status === "accepted" && s.accepted.holdUntil ? (

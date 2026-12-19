@@ -343,6 +343,11 @@ const T = {
   "status.holdUntil": { en: "Your bed is held for", bn: "আপনার বেড ধরে রাখা আছে আরও" },
   "status.arrived": { en: "Patient arrived at {hospital}", bn: "রোগী পৌঁছেছেন: {hospital}" },
   "status.red": { en: "Danger signs: call 999 now if you can, and keep this page open.", bn: "বিপদের লক্ষণ: পারলে এখনই ৯৯৯-এ কল করুন, আর এই পেজটি খোলা রাখুন।" },
+  // NEW (Bangla): a Critical case after a hospital accepted.
+  "status.redAccepted": {
+    en: "Still an emergency. Keep doing first aid, and call 999 if they get worse.",
+    bn: "এখনও জরুরি অবস্থা। প্রাথমিক চিকিৎসা চালিয়ে যান, আর অবস্থা খারাপ হলে ৯৯৯-এ কল করুন।",
+  },
   "status.nearestEr": { en: "Nearest emergency room", bn: "সবচেয়ে কাছের জরুরি বিভাগ" },
   "status.hospitals": { en: "Hospitals asked", bn: "যেসব হাসপাতালকে জিজ্ঞেস করা হয়েছে" },
   "status.req.waiting": { en: "Waiting for an answer", bn: "উত্তরের অপেক্ষা" },
