@@ -14,6 +14,10 @@ const T = {
   "common.min": { en: "{n} min", bn: "{n} মিনিট" },
   "common.km": { en: "{n} km", bn: "{n} কিমি" },
   "common.cancel": { en: "Cancel", bn: "বাতিল" },
+  // NEW (Bangla)
+  "common.yes": { en: "Yes", bn: "হ্যাঁ" },
+  // NEW (Bangla)
+  "common.no": { en: "No", bn: "না" },
   "common.back": { en: "All cases", bn: "সব কেস" },
   "common.updated": { en: "Updated {ago}", bn: "হালনাগাদ {ago}" },
   "common.readOnly": { en: "This comes from the hospital's record. Changing it from the desk comes later.", bn: "এটি হাসপাতালের রেকর্ড থেকে আসে। ডেস্ক থেকে বদলানোর ব্যবস্থা পরে আসবে।" },
@@ -192,6 +196,8 @@ const T = {
   "hold.ended": { en: "The 30-minute hold ended and the bed was freed. The patient may still come.", bn: "৩০ মিনিট শেষ, বেড ছেড়ে দেওয়া হয়েছে। রোগী তবুও আসতে পারেন।" },
   "hold.by": { en: "Accepted by {doctor}", bn: "{doctor} গ্রহণ করেছেন" },
   "arrived.go": { en: "Patient arrived", bn: "রোগী এসে গেছেন" },
+  // NEW (Bangla)
+  "arrived.ask": { en: "Mark as arrived?", bn: "রোগী এসেছেন বলে চিহ্নিত করবেন?" },
   "arrived.done": { en: "Patient arrived at {time}", bn: "রোগী {time}-এ এসেছেন" },
 
   "blood.title": { en: "Ask the family for blood donors", bn: "পরিবারকে রক্তদাতা আনতে বলুন" },

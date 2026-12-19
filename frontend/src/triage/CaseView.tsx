@@ -778,8 +778,16 @@ const DONOR_ASK_WAIT_MS = 30 * 60_000;
 function Hold({ lang, r, now, actions }: { lang: Lang; r: DeskRequest; now: number; actions: Actions }) {
   const c = r.case;
   const [busy, setBusy] = useState(false);
-  const [group, setGroup] = useState(c.bloodGroup && c.bloodGroup !== "unknown" ? c.bloodGroup : "");
+  // The family's answer can arrive live: fill the group in if the nurse hasn't chosen one yet.
+  const familyGroup = (BLOOD_GROUPS as readonly string[]).includes(c.bloodGroup ?? "") ? c.bloodGroup! : "";
+  const [group, setGroup] = useState(familyGroup);
+  const [seenGroup, setSeenGroup] = useState(familyGroup);
+  if (familyGroup !== seenGroup) {
+    setSeenGroup(familyGroup);
+    if (!group && familyGroup) setGroup(familyGroup);
+  }
   const [bags, setBags] = useState(1);
+  const [confirmArrived, setConfirmArrived] = useState(false);
   // One ask at a time: the newest waits for the family's answer (or 30 min).
   const lastAsk = r.bloodRequests[0];
   const askWaiting = !!lastAsk && !lastAsk.reply && now - Date.parse(lastAsk.at) < DONOR_ASK_WAIT_MS;
@@ -814,8 +822,30 @@ function Hold({ lang, r, now, actions }: { lang: Lang; r: DeskRequest; now: numb
         <p className="text-lg font-semibold text-t-ink">{tt(lang, "arrived.done", { time: timeOfDay(lang, c.arrivedAt) })}</p>
       ) : null}
 
-      {c.status === "accepted" || c.status === "hold_expired" ? (
-        <button type="button" disabled={busy} aria-busy={busy} onClick={() => run(() => actions.arrived(r.id))} className={`${PRIMARY} h-[50px] text-base`}>
+      {(c.status === "accepted" || c.status === "hold_expired") && confirmArrived ? (
+        <div role="group" aria-label={tt(lang, "arrived.ask")} className="flex flex-col gap-2 rounded-[4px] border border-t-line bg-white p-3">
+          <p className="text-[15px] font-semibold text-t-ink">{tt(lang, "arrived.ask")}</p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              autoFocus
+              disabled={busy}
+              aria-busy={busy}
+              onClick={() => run(async () => {
+                await actions.arrived(r.id);
+                setConfirmArrived(false);
+              })}
+              className={`${PRIMARY} h-11 flex-1 px-4 text-[15px]`}
+            >
+              {tt(lang, "common.yes")}
+            </button>
+            <button type="button" onClick={() => setConfirmArrived(false)} className={`${SECONDARY} h-11 px-4 text-[15px]`}>
+              {tt(lang, "common.no")}
+            </button>
+          </div>
+        </div>
+      ) : c.status === "accepted" || c.status === "hold_expired" ? (
+        <button type="button" disabled={busy} onClick={() => setConfirmArrived(true)} className={`${PRIMARY} h-[50px] text-base`}>
           {tt(lang, "arrived.go")}
         </button>
       ) : null}
