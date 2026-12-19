@@ -599,12 +599,12 @@ export function StatusView({
 
       {aidCard ? (
         <FirstAidBox lang={lang} card={aidCard} />
-      ) : (
+      ) : s.status !== "arrived" ? (
         <section className="glass p-4">
           <p className="font-semibold">{t(lang, "status.tip")}</p>
           <p className="text-[15px] text-ink">{pick(lang, TIPS[s.type])}</p>
         </section>
-      )}
+      ) : null}
     </div>
   );
 }
